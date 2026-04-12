@@ -64,7 +64,7 @@ jobs:
           ls -lh dist/ | grep "^-" | awk '{print "| `" $9 "` | " $5 " |"}' >> $GITHUB_STEP_SUMMARY
 
       - name: Upload Release Artifacts
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ needs.release-please.outputs.tag_name }}
           files: dist/*
