@@ -1,0 +1,65 @@
+---
+const base = import.meta.env.BASE_URL.endsWith('/')
+	? import.meta.env.BASE_URL
+	: `${import.meta.env.BASE_URL}/`;
+---
+
+<section class="fgce-featurelist-section">
+	<div class="fgce-featurelist-container">
+		<div class="fgce-featurelist-inner">
+			<header class="fgce-license-name-block">
+				<h2 class="fgce-license-name">Features &ndash; Free &amp; Open Source</h2>
+			</header>
+
+			<div class="fgce-featurelist-body">
+				<div class="fgce-feature-grid">
+					<div>
+						<div class="fgce-feature-column-title">Core Extraction</div>
+						<ul class="fgce-feature-list">
+							<li>Streams campaign-wide <code>db.xml</code> files without loading them fully into memory</li>
+							<li>Extracts every <code>&lt;character&gt;</code> element into its own document</li>
+							<li>Filters session metadata such as <code>&lt;public&gt;</code> and <code>&lt;holder&gt;</code> tags</li>
+							<li>Validated against D&amp;D 5E and 2024 character sheets</li>
+							<li>Preserves the original character data and whitespace</li>
+						</ul>
+					</div>
+
+					<div>
+						<div class="fgce-feature-column-title">Clean Output</div>
+						<ul class="fgce-feature-list">
+							<li>One file per character, named <code>character_&lt;ID&gt;_&lt;Level&gt;.xml</code></li>
+							<li>Wraps each sheet in a valid <code>&lt;root&gt;</code> envelope</li>
+							<li>Adds calculated skill totals for easy analysis</li>
+							<li>Escapes XML entities correctly on write</li>
+							<li>Ready to diff, back up or parse with your own tools</li>
+						</ul>
+					</div>
+
+					<div>
+						<div class="fgce-feature-column-title">CLI &amp; Automation</div>
+						<ul class="fgce-feature-list">
+							<li>Single positional argument &mdash; the path to <code>db.xml</code></li>
+							<li>Deterministic exit codes for scripting</li>
+							<li>Clear, actionable error messages</li>
+							<li>Runs the same on macOS, Windows and Linux</li>
+							<li>Ideal for scheduled campaign backups</li>
+						</ul>
+					</div>
+
+					<div>
+						<div class="fgce-feature-column-title">Development</div>
+						<ul class="fgce-feature-list">
+							<li>Go 1.25 with the standard library only</li>
+							<li>Golden-file tests compare output byte for byte</li>
+							<li>Build for every platform with <code>task build-all</code></li>
+							<li>Reproducible toolchain managed by devbox</li>
+							<li>
+								<a href={`${base}contributing-guide/`}>Contributions are welcome</a>
+							</li>
+						</ul>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</section>

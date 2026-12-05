@@ -1,11 +1,7 @@
 ---
 import config from 'virtual:starlight/user-config';
-
-import LanguageSelect from 'virtual:starlight/components/LanguageSelect';
 import Search from 'virtual:starlight/components/Search';
-import SiteTitle from 'virtual:starlight/components/SiteTitle';
-import SocialIcons from 'virtual:starlight/components/SocialIcons';
-import ThemeSelect from 'virtual:starlight/components/ThemeSelect';
+import Logo from './Logo.astro';
 
 const rawBase = import.meta.env.BASE_URL;
 const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
@@ -14,125 +10,366 @@ const shouldRenderSearch =
 	config.pagefind ||
 	config.components.Search !== '@astrojs/starlight/components/Search.astro';
 
-interface NavLink {
+const pathname = Astro.url.pathname;
+const hasSidebar = Astro.locals.starlightRoute.hasSidebar;
+
+interface NavItem {
 	label: string;
 	href: string;
-	/** Only highlight when the pathname matches exactly (used for the home link). */
-	exact: boolean;
 }
 
-const navLinks: NavLink[] = [
-	{ label: 'Home', href: base, exact: true },
-	{ label: 'Get Started', href: `${base}introduction/`, exact: false },
-	{ label: 'Usage', href: `${base}command-reference/`, exact: false },
-	{ label: 'Development', href: `${base}building-the-project/`, exact: false },
+interface NavGroup {
+	label: string;
+	items: NavItem[];
+}
+
+const navGroups: NavGroup[] = [
+	{
+		label: 'Get Started',
+		items: [
+			{ label: 'Introduction', href: `${base}introduction/` },
+			{ label: 'Installation', href: `${base}installation/` },
+			{ label: 'Quickstart', href: `${base}quickstart/` },
+		],
+	},
+	{
+		label: 'Usage',
+		items: [
+			{ label: 'Command Reference', href: `${base}command-reference/` },
+			{ label: 'Output Format', href: `${base}output-format/` },
+			{ label: 'Usage Examples', href: `${base}usage-examples/` },
+		],
+	},
+	{
+		label: 'Development',
+		items: [
+			{ label: 'Building the Project', href: `${base}building-the-project/` },
+			{ label: 'Testing Guide', href: `${base}testing-guide/` },
+			{ label: 'Contributing Guide', href: `${base}contributing-guide/` },
+		],
+	},
 ];
 
-const pathname = Astro.url.pathname;
-
-function isActive(link: NavLink): boolean {
-	return link.exact ? pathname === link.href : pathname.startsWith(link.href);
-}
-
-function current(link: NavLink): 'page' | 'location' | undefined {
-	if (!isActive(link)) return undefined;
-	return link.exact ? 'page' : 'location';
+function isGroupActive(group: NavGroup): boolean {
+	return group.items.some((item) => pathname.startsWith(item.href));
 }
 ---
 
-<div class="header">
-	<div class="title-wrapper sl-flex">
-		<SiteTitle />
-	</div>
+<div class="fgce-header">
+	<a href={base} class="fgce-brand" aria-label="FG Character Extractor home">
+		<Logo height={46} class="fgce-brand-logo" />
+	</a>
 
-	<nav class="nav-links sl-hidden lg:sl-flex" aria-label="Main">
+	<nav class="fgce-nav" aria-label="Main">
+		<a
+			href={base}
+			class:list={['fgce-nav-link', { 'is-active': pathname === base }]}
+			aria-current={pathname === base ? 'page' : undefined}
+		>
+			Home
+		</a>
+
 		{
-			navLinks.map((link) => (
-				<a
-					href={link.href}
-					aria-current={current(link)}
-					class:list={{ active: isActive(link) }}
-				>
-					{link.label}
-				</a>
+			navGroups.map((group) => (
+				<div class:list={['fgce-dropdown', { 'is-active': isGroupActive(group) }]}>
+					<button class="fgce-nav-link fgce-nav-toggle" type="button" aria-haspopup="true">
+						{group.label}
+						<svg viewBox="0 0 12 8" aria-hidden="true" width="10" height="7">
+							<path d="M1 1l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" />
+						</svg>
+					</button>
+					<div class="fgce-dropdown-menu">
+						{group.items.map((item) => (
+							<a
+								href={item.href}
+								class:list={['fgce-dropdown-link', { 'is-active': pathname === item.href }]}
+								aria-current={pathname === item.href ? 'page' : undefined}
+							>
+								{item.label}
+							</a>
+						))}
+					</div>
+				</div>
 			))
 		}
+
+		<a
+			href="https://github.com/sdelrio/fg-char-extract"
+			class="fgce-nav-link"
+			target="_blank"
+			rel="noreferrer"
+		>
+			GitHub
+		</a>
+
+		<a
+			href="https://github.com/sdelrio/fg-char-extract/releases"
+			class="fgce-nav-link fgce-nav-download"
+			target="_blank"
+			rel="noreferrer"
+		>
+			Download
+		</a>
 	</nav>
 
-	<div class="sl-flex print:hidden">{shouldRenderSearch && <Search />}</div>
+	<div class="fgce-header-end">
+		{shouldRenderSearch && <div class="fgce-search"><Search /></div>}
 
-	<div class="sl-hidden md:sl-flex print:hidden right-group">
-		<div class="sl-flex social-icons">
-			<SocialIcons />
-		</div>
-		<ThemeSelect />
-		<LanguageSelect />
+		{
+			!hasSidebar && (
+				<details class="fgce-mobile-menu">
+					<summary aria-label="Open menu">
+						<svg viewBox="0 0 24 24" aria-hidden="true" width="22" height="22">
+							<path d="M3 6h18M3 12h18M3 18h18" fill="none" stroke="currentColor" stroke-width="2" />
+						</svg>
+					</summary>
+					<nav class="fgce-mobile-panel" aria-label="Mobile">
+						<a href={base}>Home</a>
+						{navGroups.map((group) => (
+							<>
+								<div class="fgce-mobile-group">{group.label}</div>
+								{group.items.map((item) => (
+									<a href={item.href}>{item.label}</a>
+								))}
+							</>
+						))}
+						<div class="fgce-mobile-group">Project</div>
+						<a href="https://github.com/sdelrio/fg-char-extract" target="_blank" rel="noreferrer">
+							GitHub
+						</a>
+						<a
+							href="https://github.com/sdelrio/fg-char-extract/releases"
+							target="_blank"
+							rel="noreferrer"
+						>
+							Download
+						</a>
+					</nav>
+				</details>
+			)
+		}
 	</div>
 </div>
 
 <style>
 	@layer starlight.core {
-		.header {
+		.fgce-header {
 			display: flex;
-			gap: var(--sl-nav-gap);
-			justify-content: space-between;
+			gap: 2rem;
 			align-items: center;
+			justify-content: space-between;
 			height: 100%;
 		}
 
-		.title-wrapper {
-			overflow: clip;
-			padding: 0.25rem;
-			margin: -0.25rem;
-			min-width: 0;
-		}
-
-		.nav-links {
+		.fgce-brand {
 			display: flex;
-			gap: 0.05rem;
+			flex-shrink: 0;
+			gap: 0.75rem;
 			align-items: center;
-		}
-
-		.nav-links a {
-			color: var(--sl-color-text);
+			color: #fff;
 			text-decoration: none;
-			font-size: var(--sl-text-sm);
-			font-weight: 400;
-			padding: 0.5rem 0.75rem;
-			border-radius: 4px;
-			transition:
-				background-color 0.2s,
-				color 0.2s;
 		}
 
-		.nav-links a:hover {
-			background-color: rgba(0, 0, 0, 0.12);
-			color: var(--sl-color-text);
+		.fgce-brand-logo {
+			width: auto;
+			height: 46px;
 		}
 
-		:global([data-theme='dark']) .nav-links a:hover {
-			background-color: rgba(255, 255, 255, 0.12);
+		.fgce-nav {
+			display: flex;
+			gap: 0.15rem;
+			align-items: center;
+			height: 60px;
+			margin-left: auto;
 		}
 
-		.nav-links a:focus-visible {
-			outline: 2px solid var(--sl-color-text-accent);
-			outline-offset: 2px;
+		.fgce-nav-link {
+			display: inline-flex;
+			gap: 0.35rem;
+			align-items: center;
+			padding: 0.55rem 0.7rem;
+			border: 0;
+			background: transparent;
+			color: #fff;
+			font-family: var(--fgce-font-heading);
+			font-size: 15px;
+			font-weight: 700;
+			line-height: 1.2;
+			text-decoration: none;
+			text-transform: uppercase;
+			cursor: pointer;
+			transition: color 0.15s ease, background-color 0.15s ease;
 		}
 
-		.nav-links a.active {
-			font-weight: 600;
+		.fgce-nav-link:hover,
+		.fgce-nav-link.is-active,
+		.fgce-dropdown.is-active > .fgce-nav-toggle {
+			color: var(--fgce-gold);
 		}
 
-		.right-group,
-		.social-icons {
+		.fgce-dropdown {
+			position: relative;
+		}
+
+		.fgce-dropdown-menu {
+			position: absolute;
+			top: 100%;
+			left: 0;
+			z-index: 30;
+			display: none;
+			min-width: 235px;
+			padding: 0;
+			border: 1px solid #daa521;
+			border-radius: 0 0 8px 8px;
+			background-color: #151515;
+			box-shadow: 0 4px 8px 16px rgba(0, 0, 0, 0.3);
+		}
+
+		.fgce-dropdown:hover .fgce-dropdown-menu,
+		.fgce-dropdown:focus-within .fgce-dropdown-menu {
+			display: block;
+		}
+
+		.fgce-dropdown-link {
+			display: block;
+			padding: 0.7rem 1rem;
+			border-top: 1px solid #616161;
+			color: #fff;
+			font-family: var(--fgce-font-body);
+			font-size: 13px;
+			font-weight: 700;
+			text-decoration: none;
+			text-transform: uppercase;
+		}
+
+		.fgce-dropdown-link:hover {
+			background: #252525;
+			color: var(--fgce-gold);
+		}
+
+		.fgce-dropdown-link.is-active {
+			color: var(--fgce-teal-light);
+		}
+
+		.fgce-nav-download {
+			margin-left: 0.35rem;
+			border: 1px solid rgba(0, 191, 255, 0.6);
+			border-radius: 8px;
+			background-color: var(--fgce-teal);
+			padding-inline: 1rem;
+		}
+
+		.fgce-nav-download:hover {
+			background-color: #d17600;
+			color: #fff;
+		}
+
+		.fgce-header-end {
+			display: flex;
+			flex-shrink: 0;
 			gap: 1rem;
 			align-items: center;
 		}
 
-		.social-icons::after {
+		.fgce-search {
+			width: 12rem;
+		}
+
+		.fgce-mobile-menu {
+			display: none;
+			position: relative;
+		}
+
+		.fgce-mobile-menu summary {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			width: 40px;
+			height: 40px;
+			border: 1px solid rgba(131, 131, 131, 0.55);
+			border-radius: 6px;
+			color: #fff;
+			cursor: pointer;
+			list-style: none;
+		}
+
+		.fgce-mobile-menu summary::-webkit-details-marker,
+		.fgce-mobile-menu summary::marker {
+			display: none;
 			content: '';
-			height: 2rem;
-			border-inline-end: 1px solid var(--sl-color-gray-5);
+		}
+
+		.fgce-mobile-menu[open] summary {
+			border-color: var(--fgce-gold);
+			color: var(--fgce-gold);
+		}
+
+		.fgce-mobile-panel {
+			position: absolute;
+			top: calc(100% + 10px);
+			right: 0;
+			z-index: 50;
+			width: min(85vw, 330px);
+			max-height: 72vh;
+			padding: 6px 0;
+			overflow-y: auto;
+			border: 1px solid #daa521;
+			border-radius: 0 0 8px 8px;
+			background: #151515;
+			box-shadow: 0 4px 8px 16px rgba(0, 0, 0, 0.3);
+		}
+
+		.fgce-mobile-panel a {
+			display: block;
+			padding: 0.7rem 1rem;
+			border-top: 1px solid #616161;
+			color: #fff;
+			font-family: var(--fgce-font-body);
+			font-size: 13px;
+			font-weight: 700;
+			text-decoration: none;
+			text-transform: uppercase;
+		}
+
+		.fgce-mobile-panel a:hover {
+			background: #252525;
+			color: var(--fgce-gold);
+		}
+
+		.fgce-mobile-group {
+			padding: 0.6rem 1rem 0.35rem;
+			background: #101010;
+			color: var(--fgce-gold);
+			font-family: var(--fgce-font-heading);
+			font-size: 11px;
+			font-weight: 700;
+			letter-spacing: 0.06em;
+			text-transform: uppercase;
+		}
+
+		@media (max-width: 1200px) {
+			.fgce-nav-link {
+				font-size: 13px;
+				padding-inline: 0.5rem;
+			}
+
+			.fgce-search {
+				width: 9rem;
+			}
+		}
+
+		@media (max-width: 900px) {
+			.fgce-nav {
+				display: none;
+			}
+
+			.fgce-mobile-menu {
+				display: block;
+			}
+
+			.fgce-search {
+				width: auto;
+			}
 		}
 	}
 </style>

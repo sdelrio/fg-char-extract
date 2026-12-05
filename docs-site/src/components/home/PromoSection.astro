@@ -1,0 +1,19 @@
+---
+const base = import.meta.env.BASE_URL.endsWith('/')
+	? import.meta.env.BASE_URL
+	: `${import.meta.env.BASE_URL}/`;
+---
+
+<section class="fgce-promo-section" aria-labelledby="fgce-promo-title">
+	<div class="fgce-promo-container">
+		<div class="fgce-promo-inner">
+			<h2 class="fgce-heading" id="fgce-promo-title">Single Binary. Zero Dependencies.</h2>
+			<p class="fgce-text">
+				The extractor is built on Go's standard library alone. No packages to install, no runtime
+				to manage and no configuration file to learn &mdash; just one small executable for macOS,
+				Windows and Linux.
+			</p>
+			<a href={`${base}installation/`} class="fgce-hero-button fgce-hero-button--purple">Install Now</a>
+		</div>
+	</div>
+</section>

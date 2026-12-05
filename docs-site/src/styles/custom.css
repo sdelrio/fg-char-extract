@@ -1,205 +1,629 @@
+/*
+ * Fantasy Grounds theme for Starlight.
+ *
+ * Typography and colour values are lifted from fantasygrounds.com:
+ *   - headings: Poppins, uppercase
+ *   - body:     Lato
+ *   - gold:     #daa520 / #ffc229
+ *   - teal:     #006a74 / #7ac5cc
+ *   - page:     #171a21 over gradient #101010 -> #171a21 -> #3d4566
+ *
+ * The original site only ships a dark palette, so both Starlight themes
+ * resolve to the same values.
+ */
+
 :root {
-  --sl-font: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color-scheme: dark;
+
+  /* Fantasy Grounds palette */
+  --fgce-black: #101010;
+  --fgce-body: #171a21;
+  --fgce-slate: #3d4566;
+  --fgce-gold: #daa520;
+  --fgce-gold-bright: #ffc229;
+  --fgce-teal: #006a74;
+  --fgce-teal-light: #7ac5cc;
+  --fgce-blue: #00bfff;
+  --fgce-card: #282d43;
+  --fgce-border: rgba(131, 131, 131, 0.7);
+  --fgce-font-heading: 'Poppins', sans-serif;
+  --fgce-font-body: 'Lato', sans-serif;
+
+  /* Starlight design tokens */
+  --sl-font: var(--fgce-font-body);
+  --sl-font-mono: 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+
+  --sl-color-white: #ffffff;
+  --sl-color-gray-1: #ffffff;
+  --sl-color-gray-2: #e9e9e9;
+  --sl-color-gray-3: #b9b9b9;
+  --sl-color-gray-4: #8b8b8b;
+  --sl-color-gray-5: #3a4056;
+  --sl-color-gray-6: #1d2130;
+  --sl-color-gray-7: #141721;
+  --sl-color-black: #0d0f15;
+
+  --sl-color-text: #e9e9e9;
+  --sl-color-text-accent: var(--fgce-teal-light);
+  --sl-color-text-invert: #101010;
+  --sl-color-bg: var(--fgce-body);
+  --sl-color-bg-nav: #000000;
+  --sl-color-bg-sidebar: var(--fgce-black);
+  --sl-color-bg-inline-code: #232838;
+  --sl-color-bg-accent: var(--fgce-teal);
+  --sl-color-hairline-light: #343a4e;
+  --sl-color-hairline: #2a2f40;
+  --sl-color-hairline-shade: #000000;
+
+  --sl-color-accent-low: #0d3a40;
+  --sl-color-accent: var(--fgce-teal);
+  --sl-color-accent-high: var(--fgce-teal-light);
+
+  --sl-color-blue-low: #102c3a;
+  --sl-color-blue: #00bfff;
+  --sl-color-blue-high: #9ddcf5;
+
+  --sl-color-orange-low: #3a2c0c;
+  --sl-color-orange: var(--fgce-gold);
+  --sl-color-orange-high: #f3d998;
+
+  --sl-color-green-low: #16341d;
+  --sl-color-green: #00d740;
+  --sl-color-green-high: #a8e9b7;
+
+  --sl-color-red-low: #3a1518;
+  --sl-color-red: #ff5b60;
+  --sl-color-red-high: #ffb3b5;
+
+  --sl-color-purple-low: #2a1640;
+  --sl-color-purple: #a855f7;
+  --sl-color-purple-high: #d8b4fe;
+
+  --sl-color-backdrop-overlay: rgba(10, 12, 18, 0.72);
+
+  --sl-border-radius-sm: 6px;
+  --sl-border-radius-md: 10px;
+  --sl-border-radius-lg: 16px;
+
+  --sl-nav-height: 3.8125rem; /* 61px — FG navbar is 60px + 1.5px rule */
+  --sl-nav-pad-x: 1.5rem;
+  --sl-nav-pad-y: 0.5rem;
   --sl-content-width: 50rem;
-  --sl-content-pad-x: 2rem;
-  --sl-nav-height: 4rem;
-  --sl-border-radius-sm: 4px;
-  --sl-border-radius-md: 8px;
-  --sl-border-radius-lg: 12px;
+  --sl-content-pad-x: 1.5rem;
+  --sl-line-height: 1.7;
+
+  --sl-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --sl-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45);
+  --sl-shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+/* The original site has a single, dark look. Mirror the tokens for "light". */
+[data-theme='light'] {
+  --sl-color-white: #ffffff;
+  --sl-color-gray-1: #ffffff;
+  --sl-color-gray-2: #e9e9e9;
+  --sl-color-gray-3: #b9b9b9;
+  --sl-color-gray-4: #8b8b8b;
+  --sl-color-gray-5: #3a4056;
+  --sl-color-gray-6: #1d2130;
+  --sl-color-gray-7: #141721;
+  --sl-color-black: #0d0f15;
+
+  --sl-color-text: #e9e9e9;
+  --sl-color-text-accent: var(--fgce-teal-light);
+  --sl-color-text-invert: #101010;
+  --sl-color-bg: var(--fgce-body);
+  --sl-color-bg-nav: #000000;
+  --sl-color-bg-sidebar: var(--fgce-black);
+  --sl-color-bg-inline-code: #232838;
+  --sl-color-bg-accent: var(--fgce-teal);
+  --sl-color-hairline-light: #343a4e;
+  --sl-color-hairline: #2a2f40;
+  --sl-color-hairline-shade: #000000;
+  --sl-color-accent-low: #0d3a40;
+  --sl-color-accent: var(--fgce-teal);
+  --sl-color-accent-high: var(--fgce-teal-light);
+  --sl-color-backdrop-overlay: rgba(10, 12, 18, 0.72);
 }
 
 @media (min-width: 72rem) {
   :root {
-    --sl-nav-height: 5rem;
+    --sl-nav-height: 3.8125rem;
   }
 }
 
-@media (min-width: 1200px) {
-  :root {
-    --sl-content-width: 55rem;
-    --sl-content-pad-x: 2.5rem;
-  }
+html {
+  background-color: var(--fgce-body);
 }
 
-:root,
-[data-theme='light'] {
-  --sl-hue-blue: 354;
-  --sl-color-accent-low: hsl(354, 80%, 90%);
-  --sl-color-accent: hsl(354, 90%, 40%);
-  --sl-color-accent-high: hsl(354, 80%, 30%);
-
-  --sl-color-gray-1: hsl(30, 12%, 20%);
-  --sl-color-gray-2: hsl(30, 10%, 40%);
-  --sl-color-gray-3: hsl(30, 8%, 55%);
-  --sl-color-gray-4: hsl(30, 8%, 75%);
-  --sl-color-gray-5: hsl(30, 15%, 89%);
-  --sl-color-gray-6: hsl(30, 15%, 93%);
-  --sl-color-gray-7: hsl(30, 12%, 95%);
-  --sl-color-black: hsl(30, 8%, 96%);
-  --sl-color-white: hsl(30, 14%, 12%);
+body {
+  background-color: transparent;
+  color: var(--sl-color-text);
+  font-family: var(--fgce-font-body);
 }
 
-[data-theme='light'] {
-  --sl-color-text: hsl(30, 15%, 20%);
-  --sl-color-text-accent: hsl(354, 90%, 45%);
-  --sl-color-bg-sidebar: hsl(0, 0%, 100%);
-  --sl-color-bg-nav: hsl(220, 20%, 96%);
-  --sl-color-border: hsl(220, 10%, 87%);
+/* `background-attachment: fixed` makes the browser re-rasterise the whole
+   multi-thousand-pixel body on every scroll frame. Painting the same artwork
+   in a viewport-sized fixed layer keeps it stationary and lets the compositor
+   move it cheaply. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    url('/fg-char-extract/images/fgce-body-bg-moon-book-sheet.webp'),
+    linear-gradient(180deg, #101010, #171a21, #3d4566);
+  background-position:
+    top 0 center,
+    top center;
+  background-repeat: no-repeat;
+  background-size:
+    1920px,
+    contain;
 }
 
-[data-theme='dark'] {
-  --sl-hue-blue: 354;
-  --sl-color-accent-low: hsl(354, 50%, 20%);
-  --sl-color-accent: hsl(354, 100%, 60%);
-  --sl-color-accent-high: hsl(354, 100%, 80%);
+/* ------------------------------------------------------------------ */
+/* Typography                                                          */
+/* ------------------------------------------------------------------ */
 
-  --sl-color-gray-1: hsl(30, 5%, 94%);
-  --sl-color-gray-2: hsl(30, 4%, 77%);
-  --sl-color-gray-3: hsl(30, 3%, 56%);
-  --sl-color-gray-4: hsl(30, 4%, 36%);
-  --sl-color-gray-5: hsl(30, 6%, 23%);
-  --sl-color-gray-6: hsl(30, 8%, 16%);
-  --sl-color-gray-7: hsl(30, 8%, 12%);
-  --sl-color-black: hsl(30, 8%, 10%);
-  --sl-color-white: hsl(0, 0%, 100%);
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.sl-markdown-content h1,
+.sl-markdown-content h2,
+.sl-markdown-content h3,
+.sl-markdown-content h4 {
+  font-family: var(--fgce-font-heading);
+  letter-spacing: 0.01em;
 }
 
-[data-theme='light'] .sl-code,
-[data-theme='light'] pre {
-  background: hsl(220, 20%, 97%);
-  border: 1px solid hsl(220, 10%, 87%);
-  border-radius: var(--sl-border-radius-md);
-  color: hsl(220, 15%, 20%);
+.sl-markdown-content {
+  color: var(--sl-color-text);
+  font-family: var(--fgce-font-body);
+  font-size: 1.0625rem; /* 17px */
+  line-height: 1.7;
 }
 
-[data-theme='light'] code {
-  background: hsl(220, 20%, 94%);
-  padding: 0.15em 0.3em;
-  border-radius: var(--sl-border-radius-sm);
-  font-size: 0.875em;
+.sl-markdown-content h1 {
+  color: #fff;
+  font-weight: 700;
+  text-transform: uppercase;
 }
 
-:root,
-[data-theme='light'] {
-  --sl-color-error: hsl(0, 60%, 50%);
-  --sl-color-error-text: hsl(0, 60%, 45%);
+.sl-markdown-content h2 {
+  margin-top: 2.5rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid rgba(218, 165, 32, 0.35);
+  color: var(--fgce-gold);
+  font-size: 1.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
 }
 
-[data-theme='dark'] {
-  --sl-color-error: hsl(0, 60%, 60%);
-  --sl-color-error-text: hsl(0, 60%, 65%);
+.sl-markdown-content h3 {
+  margin-top: 1.75rem;
+  color: var(--fgce-gold-bright);
+  font-size: 1.3rem;
+  font-weight: 700;
 }
 
-@layer starlight.core {
-  .hero {
-    background: var(--sl-color-bg, hsl(0 0% 100%));
-    text-align: center;
-    padding: 3rem 1rem 4rem;
-  }
-
-  .hero-title {
-    font-size: clamp(2rem, 5vw, 3.5rem);
-    font-weight: 700;
-    line-height: 1.2;
-    margin-bottom: 1rem;
-  }
-
-  .hero-tagline {
-    font-size: clamp(1rem, 2.5vw, 1.35rem);
-    color: var(--sl-color-gray-2);
-    max-width: 42rem;
-    margin: 0 auto 2rem;
-    line-height: 1.6;
-  }
-
-  .hero .sl-flex {
-    justify-content: center;
-  }
-
-  .card {
-    border-radius: var(--sl-border-radius-md);
-  }
-
-  .aside {
-    border-radius: var(--sl-border-radius-md);
-  }
-
-  /* Admonitions - muted palette */
-  .starlight-aside {
-    border-radius: var(--sl-border-radius-md);
-    border-left-width: 4px;
-  }
-
-  .starlight-aside--note {
-    background: hsl(220, 20%, 95%);
-    border-left-color: hsl(220, 30%, 60%);
-  }
-
-  [data-theme='dark'] .starlight-aside--note {
-    background: hsl(220, 10%, 15%);
-    border-left-color: hsl(220, 20%, 50%);
-  }
-
-  .starlight-aside--tip {
-    background: hsl(150, 20%, 94%);
-    border-left-color: hsl(150, 30%, 55%);
-  }
-
-  [data-theme='dark'] .starlight-aside--tip {
-    background: hsl(150, 10%, 14%);
-    border-left-color: hsl(150, 20%, 48%);
-  }
-
-  .starlight-aside--caution {
-    background: hsl(38, 25%, 94%);
-    border-left-color: hsl(38, 40%, 55%);
-  }
-
-  [data-theme='dark'] .starlight-aside--caution {
-    background: hsl(38, 12%, 14%);
-    border-left-color: hsl(38, 25%, 48%);
-  }
-
-  .starlight-aside--danger {
-    background: hsl(0, 25%, 94%);
-    border-left-color: hsl(0, 35%, 58%);
-  }
-
-  [data-theme='dark'] .starlight-aside--danger {
-    background: hsl(0, 12%, 14%);
-    border-left-color: hsl(0, 25%, 50%);
-  }
-
-  button {
-    border-radius: var(--sl-border-radius-sm);
-  }
-
-  .sl-code,
-  pre {
-    border-radius: var(--sl-border-radius-md);
-  }
-
-  :root {
-    --sl-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06);
-    --sl-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
-    --sl-shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.1);
-  }
-
-  /* Footer tweaks */
-  .footer-section code {
-    background: rgba(0, 0, 0, 0.08);
-    padding: 0.1em 0.25em;
-    border-radius: var(--sl-border-radius-sm);
-    font-size: 0.85em;
-  }
-
-  [data-theme='dark'] .footer-section code {
-    background: rgba(255, 255, 255, 0.1);
-  }
-
-  /* Tables */
-  table {
-    border-radius: var(--sl-border-radius-md);
-    overflow: hidden;
-  }
+.sl-markdown-content h4 {
+  color: var(--fgce-teal-light);
+  font-size: 1.1rem;
+  font-weight: 700;
+  text-transform: uppercase;
 }
+
+.sl-markdown-content a:not(:where(.not-content *)) {
+  color: var(--fgce-teal-light);
+  text-decoration-color: rgba(122, 197, 204, 0.45);
+  text-underline-offset: 0.15em;
+}
+
+.sl-markdown-content a:not(:where(.not-content *)):hover {
+  color: var(--fgce-gold-bright);
+  text-decoration-color: currentColor;
+}
+
+.sl-markdown-content strong {
+  color: #fff;
+}
+
+.sl-markdown-content blockquote {
+  border-inline-start: 3px solid var(--fgce-gold);
+  background: rgba(0, 0, 0, 0.28);
+  color: #e2e2e2;
+}
+
+.sl-markdown-content hr {
+  border-color: rgba(218, 165, 32, 0.3);
+}
+
+/* Page title */
+h1#_top {
+  font-family: var(--fgce-font-heading);
+  color: #fff;
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------------ */
+/* Code                                                                */
+/* ------------------------------------------------------------------ */
+
+.sl-markdown-content code:not(pre code) {
+  background: var(--sl-color-bg-inline-code);
+  border: 1px solid rgba(122, 197, 204, 0.18);
+  border-radius: 4px;
+  color: #ffd47d;
+  font-size: 0.85em;
+  padding: 0.1em 0.35em;
+}
+
+.sl-markdown-content pre {
+  border: 1px solid rgba(131, 131, 131, 0.35);
+  border-radius: 10px;
+  background: #0d0f15;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.02);
+}
+
+.expressive-code {
+  --ec-frm-edActTabBg: #141721;
+  --ec-frm-edActTabFg: #ffd47d;
+}
+
+/* ------------------------------------------------------------------ */
+/* Sidebar                                                             */
+/* ------------------------------------------------------------------ */
+
+.sidebar-pane {
+  background-color: var(--fgce-black);
+}
+
+.sidebar-content {
+  padding-top: 1.25rem;
+}
+
+.sidebar-content a {
+  font-family: var(--fgce-font-body);
+  font-size: 0.95rem;
+}
+
+.sidebar-content a[aria-current='page'],
+.sidebar-content a[aria-current='page']:hover {
+  background: rgba(0, 106, 116, 0.55);
+  color: #fff;
+  font-weight: 700;
+}
+
+.sidebar-content a:hover {
+  color: var(--fgce-gold);
+}
+
+.sidebar-content summary,
+.sidebar-content .group-label > span {
+  color: var(--fgce-gold);
+  font-family: var(--fgce-font-heading);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ------------------------------------------------------------------ */
+/* Asides                                                              */
+/* ------------------------------------------------------------------ */
+
+.starlight-aside {
+  border-radius: 10px;
+  border-inline-start-width: 4px;
+  background: rgba(0, 0, 0, 0.32);
+}
+
+.starlight-aside .starlight-aside__title {
+  font-family: var(--fgce-font-heading);
+  text-transform: uppercase;
+}
+
+/* Note asides borrow the blue "Find Your DB" card treatment: textured
+   background, teal title band, blue top edge and card-style corners. */
+.starlight-aside--note {
+  overflow: hidden;
+  border: 0;
+  border-top: 1px solid #0084ff;
+  border-radius: 24px 24px 6px 6px;
+  background-color: #000;
+  background-image: url('/fg-char-extract/images/blue-texture.jpg');
+  background-position: 50% 100%;
+  background-size: auto;
+}
+
+.starlight-aside--note .starlight-aside__title {
+  margin: -1rem -1rem 0;
+  padding: 8px 20px;
+  border-radius: 23px 23px 0 0;
+  background: rgba(0, 106, 116, 0.75);
+  color: #fff;
+}
+
+.starlight-aside--note .starlight-aside__title + .starlight-aside__content {
+  margin-top: 1rem;
+}
+
+/* Tip asides borrow the green "Extract" card treatment: textured
+   background, green title band, green top edge and card-style corners. */
+.starlight-aside--tip {
+  overflow: hidden;
+  border: 0;
+  border-top: 1px solid #00d740;
+  border-radius: 24px 24px 6px 6px;
+  background-color: #000;
+  background-image: url('/fg-char-extract/images/green-texture.jpg');
+  background-position: 50% 100%;
+  background-size: auto;
+}
+
+.starlight-aside--tip .starlight-aside__title {
+  margin: -1rem -1rem 0;
+  padding: 8px 20px;
+  border-radius: 23px 23px 0 0;
+  background: rgba(0, 100, 27, 0.6);
+  color: #fff;
+}
+
+.starlight-aside--tip .starlight-aside__title + .starlight-aside__content {
+  margin-top: 1rem;
+}
+
+/* Caution asides borrow the brown "Open & Share" card treatment: textured
+   background, brown title band, gold top edge and card-style corners. */
+.starlight-aside--caution {
+  overflow: hidden;
+  border: 0;
+  border-top: 1px solid var(--fgce-gold);
+  border-radius: 24px 24px 6px 6px;
+  background-color: #000;
+  /* Darken the straw texture so the light body text keeps card-level contrast. */
+  background-image:
+    linear-gradient(rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.35)),
+    url('/fg-char-extract/images/brown-texture.jpg');
+  background-position: 50% 100%;
+  background-size: auto;
+}
+
+.starlight-aside--caution .starlight-aside__title {
+  margin: -1rem -1rem 0;
+  padding: 8px 20px;
+  border-radius: 23px 23px 0 0;
+  background: rgba(129, 114, 0, 0.6);
+  color: #fff;
+}
+
+.starlight-aside--caution .starlight-aside__title + .starlight-aside__content {
+  margin-top: 1rem;
+}
+
+.starlight-aside--danger {
+  border-inline-start-color: #ff5b60;
+}
+
+/* ------------------------------------------------------------------ */
+/* Tables, cards and pagination                                        */
+/* ------------------------------------------------------------------ */
+
+.sl-markdown-content table {
+  border: 1px solid rgba(131, 131, 131, 0.4);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.sl-markdown-content th {
+  background: #101010;
+  color: #fff;
+  font-family: var(--fgce-font-heading);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+}
+
+.sl-markdown-content td,
+.sl-markdown-content th {
+  border-color: rgba(131, 131, 131, 0.28);
+}
+
+.card {
+  border-radius: 16px;
+  border: 1px solid rgba(131, 131, 131, 0.5);
+  background:
+    linear-gradient(rgba(16, 16, 16, 0.85), rgba(16, 16, 16, 0.2)),
+    var(--fgce-card);
+}
+
+.card .title {
+  font-family: var(--fgce-font-heading);
+  color: #fff;
+}
+
+.card:hover {
+  border-color: #67c1f5;
+  filter: brightness(1.08);
+}
+
+/* Starlight adds a top margin to every element that follows a sibling; inside
+   a CardGrid that pushes every card except the first one down its row. */
+.sl-markdown-content .card-grid > * {
+  margin-block-start: 0;
+}
+
+.pagination-links a {
+  border-color: rgba(131, 131, 131, 0.45);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.pagination-links a:hover {
+  border-color: var(--fgce-gold);
+}
+
+/* Right-hand table of contents */
+.right-sidebar {
+  background: rgba(16, 16, 16, 0.55);
+}
+
+starlight-toc a[aria-current='true'] {
+  color: var(--fgce-gold-bright);
+}
+
+/* ------------------------------------------------------------------ */
+/* Search                                                              */
+/* ------------------------------------------------------------------ */
+
+site-search button[data-open-modal] {
+  border: 1px solid rgba(131, 131, 131, 0.45);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.35);
+  color: #cfcfcf;
+}
+
+site-search button[data-open-modal]:hover {
+  border-color: var(--fgce-gold);
+  color: #fff;
+}
+
+/* ------------------------------------------------------------------ */
+/* Footer (Starlight meta footer)                                      */
+/* ------------------------------------------------------------------ */
+
+footer.sl-flex {
+  color: var(--sl-color-gray-3);
+}
+
+footer.sl-flex a {
+  color: var(--fgce-teal-light);
+}
+
+/* ------------------------------------------------------------------ */
+/* Misc                                                                */
+/* ------------------------------------------------------------------ */
+
+::selection {
+  background: rgba(0, 106, 116, 0.8);
+  color: #fff;
+}
+
+:focus-visible {
+  outline: 2px solid var(--fgce-gold-bright);
+  outline-offset: 2px;
+}
+
+/* Home page strips the Starlight chrome so the FG layout can breathe. */
+main:has(.fgce-home) .content-panel {
+  padding: 0;
+  border: 0;
+}
+
+main:has(.fgce-home) .content-panel:first-child {
+  display: none;
+}
+
+main:has(.fgce-home) .sl-container {
+  max-width: none;
+  margin-inline: 0;
+}
+
+main:has(.fgce-home) .sl-container > * + * {
+  margin-top: 0;
+}
+
+main:has(.fgce-home) footer.sl-flex {
+  display: none;
+}
+
+/* FAQ disclosure marker: the source design uses its own +/- glyph. */
+.fgce-faq-inner summary::marker,
+.fgce-faq-inner summary::-webkit-details-marker {
+  display: none;
+  content: '';
+}
+
+/* Starlight's mobile sidebar toggle, restyled for the FG navbar. */
+.sl-menu-button {
+  border: 1px solid rgba(131, 131, 131, 0.55);
+  border-radius: 6px;
+  background-color: #101010;
+  color: #fff;
+  box-shadow: none;
+}
+
+.sl-menu-button:has(~ :popover-open) {
+  border-color: var(--fgce-gold);
+  background-color: #101010;
+  color: var(--fgce-gold);
+}
+
+/* The FG navbar is black with a gold rule and a fixed 60px content row. */
+.header {
+  border-bottom: 1.5px solid var(--fgce-gold);
+  background-color: #000;
+}
+
+/* On docs pages, calm the planet-tower artwork behind long-form text. */
+[data-has-sidebar] .main-pane {
+  background-color: rgba(13, 15, 21, 0.9);
+}
+
+[data-has-sidebar] .right-sidebar {
+  background-color: rgba(13, 15, 21, 0.94);
+}
+
+/* Home page heading reset: Starlight's markdown h2 rules must not leak in. */
+.sl-markdown-content .fgce-home h2,
+.sl-markdown-content .fgce-home h3,
+.sl-markdown-content .fgce-home h4 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  line-height: 1.2;
+  text-transform: none;
+}
+
+.sl-markdown-content .fgce-home h2.fgce-heading,
+.sl-markdown-content .fgce-home .fgce-heading {
+  color: var(--fgce-gold-bright);
+  font-family: var(--fgce-font-heading);
+  font-size: 32px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.sl-markdown-content .fgce-home .fgce-license-name {
+  color: #fff;
+  font-family: var(--fgce-font-heading);
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 30px;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.sl-markdown-content .fgce-home p,
+.sl-markdown-content .fgce-home ul,
+.sl-markdown-content .fgce-home ol {
+  margin: 0;
+}
+
+.sl-markdown-content .fgce-home a.fgce-hero-button,
+.sl-markdown-content .fgce-home a.fgce-button,
+.sl-markdown-content .fgce-home a.fgce-game-block {
+  color: #fff;
+  text-decoration: none;
+}
+
+.sl-markdown-content .fgce-home a.fgce-hero-button:hover,
+.sl-markdown-content .fgce-home a.fgce-button:hover {
+  color: #fff;
+}
+
