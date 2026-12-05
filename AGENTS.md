@@ -291,6 +291,19 @@ fix: resolve test failures on checking skills
 docs: update deployment instructions
 ```
 
+### GitHub Actions
+
+- Pin every third-party action to a full 40-character commit SHA and keep the
+  release version in a same-line comment:
+
+  ```yaml
+  uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+  ```
+
+- Local actions (`./path`) and Docker actions (`docker://...`) are exempt.
+- PRs labeled `dependencies` are validated by the `action-pins` workflow,
+  which runs `.github/scripts/check-action-pins.sh`.
+
 ## License
 
 MIT
