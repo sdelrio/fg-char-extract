@@ -31,7 +31,7 @@ export default defineConfig({
           href: 'https://github.com/sdelrio/fg-char-extract',
         },
       ],
-      customCss: ['./src/styles/custom.css'],
+      customCss: ['./src/styles/custom.css', './src/styles/fg-char-extract.css'],
       components: {
         Header: './src/components/Header.astro',
         Footer: './src/components/Footer.astro',
@@ -53,7 +53,7 @@ export default defineConfig({
           tag: 'link',
           attrs: {
             rel: 'stylesheet',
-            href: 'https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap',
+            href: 'https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,300;0,400;0,700;0,900;1,400;1,700&family=Poppins:ital,wght@0,400;0,700;0,900;1,400;1,700&display=swap',
           },
         },
       ],

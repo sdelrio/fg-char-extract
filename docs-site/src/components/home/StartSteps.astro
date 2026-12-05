@@ -1,0 +1,113 @@
+---
+const base = import.meta.env.BASE_URL.endsWith('/')
+	? import.meta.env.BASE_URL
+	: `${import.meta.env.BASE_URL}/`;
+
+const releases = 'https://github.com/sdelrio/fg-char-extract/releases';
+---
+
+<section class="fgce-licenses">
+	<div class="fgce-subtitle fgce-subtitle--tight">
+		<p>
+			Jump right into action with <span class="fgce-name">FG CHARACTER EXTRACTOR</span> and turn
+			your campaign database into portable character sheets in three easy steps:
+		</p>
+	</div>
+
+	<div class="fgce-license-flex">
+		<article class="fgce-license-block fgce-license-block--blue">
+			<header class="fgce-license-name-block fgce-license-name-block--blue">
+				<span class="fgce-step-badge fgce-step-badge--blue">1</span>
+				<h2 class="fgce-license-name">Find Your DB</h2>
+			</header>
+			<div class="fgce-license-writeup">
+				<div class="fgce-license-text-block">
+					<p class="fgce-license-block-text">
+						Locate the <code>db.xml</code> file inside your Fantasy Grounds campaign folder.
+					</p>
+					<div class="fgce-license-buttons">
+						<a class="fgce-button fgce-button--purple" href={`${base}quickstart/`}>Quickstart</a>
+						<a class="fgce-button fgce-button--blue" href={`${base}installation/`}>Install</a>
+						<a class="fgce-button" href="#faq">FAQ</a>
+					</div>
+				</div>
+			</div>
+			<img
+				src={`${base}images/cover-demo.png`}
+				width="272"
+				height="338"
+				alt="FG Character Extractor quickstart"
+				class="fgce-cover-image"
+				decoding="async"
+			/>
+		</article>
+
+		<article class="fgce-license-block">
+			<header class="fgce-license-name-block">
+				<span class="fgce-step-badge">2</span>
+				<h2 class="fgce-license-name">Extract</h2>
+			</header>
+			<div class="fgce-license-writeup">
+				<div class="fgce-license-text-block">
+					<p class="fgce-license-block-text">
+						Run one command. The full application is completely{' '}
+						<span class="fgce-free-flag">FREE</span> and ships as a single binary.
+					</p>
+					<div class="fgce-license-buttons">
+						<a class="fgce-button fgce-button--win" href={`${releases}/latest`} target="_blank" rel="noreferrer">
+							Windows
+						</a>
+						<a class="fgce-button fgce-button--mac" href={`${releases}/latest`} target="_blank" rel="noreferrer">
+							Mac
+						</a>
+						<a class="fgce-button fgce-button--linux" href={`${releases}/latest`} target="_blank" rel="noreferrer">
+							Linux
+						</a>
+					</div>
+				</div>
+			</div>
+			<img
+				src={`${base}images/cover-core.png`}
+				width="272"
+				height="272"
+				alt="FG Character Extractor core"
+				class="fgce-cover-image"
+				decoding="async"
+			/>
+		</article>
+
+		<article class="fgce-license-block fgce-license-block--brown">
+			<header class="fgce-license-name-block fgce-license-name-block--brown">
+				<span class="fgce-step-badge fgce-step-badge--brown">3</span>
+				<h2 class="fgce-license-name">Open &amp; Share</h2>
+			</header>
+			<div class="fgce-license-writeup">
+				<div class="fgce-license-text-block">
+					<p class="fgce-license-block-text">
+						Inspect the clean XML, back it up, share it with your table, or hand the sheet to another tool.
+					</p>
+					<div class="fgce-license-buttons">
+						<a class="fgce-button" href={`${base}output-format/`}>Output Format</a>
+						<a class="fgce-button fgce-button--green" href={`${base}usage-examples/`}>Examples</a>
+					</div>
+				</div>
+			</div>
+			<img
+				src={`${base}images/core-open.png`}
+				width="272"
+				height="316"
+				alt="Character output"
+				class="fgce-cover-image"
+				decoding="async"
+			/>
+		</article>
+	</div>
+
+	<div class="fgce-license-notification">
+		<p>
+			<span class="fgce-new-tag">ALREADY HAVE A DB.XML?</span> &ndash; Point the extractor at any
+			campaign folder and every character is written out in seconds.{' '}
+			<a href={`${base}quickstart/`}>See the quickstart</a>
+		</p>
+	</div>
+</section>

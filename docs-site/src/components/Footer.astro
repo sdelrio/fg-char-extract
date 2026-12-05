@@ -1,145 +1,176 @@
 ---
+import { Icon } from '@astrojs/starlight/components';
 import EditLink from 'virtual:starlight/components/EditLink';
 import LastUpdated from 'virtual:starlight/components/LastUpdated';
+import Logo from './Logo.astro';
 
 const rawBase = import.meta.env.BASE_URL;
 const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
+const pathname = Astro.url.pathname;
+const isHome = pathname === base || pathname === `${base}index.html`;
+
+const project = 'https://github.com/sdelrio/fg-char-extract';
 ---
 
-<footer class="site-footer">
-	<div class="footer-content">
-		<div class="footer-grid">
-			<div class="footer-section">
-				<h2>FG Character Extractor</h2>
-				<p>
-					Go CLI tool that extracts individual character sheets from Fantasy Grounds
-					<code>db.xml</code> campaign files.
-				</p>
-			</div>
+<footer class="fgce-footer">
+	<div class="fgce-footer-content">
+		<a href={base} class="fgce-footer-logo" aria-label="FG Character Extractor home">
+			<Logo height={52} class="fgce-footer-logo-svg" />
+		</a>
 
-			<div class="footer-section">
-				<h2>Get Started</h2>
-				<nav aria-label="Get Started">
-					<a href={`${base}introduction/`}>Introduction</a>
-					<a href={`${base}installation/`}>Installation</a>
-					<a href={`${base}quickstart/`}>Quickstart</a>
-				</nav>
-			</div>
+		<div class="fgce-footer-text">
+			FG Character Extractor is an unofficial community tool and is not affiliated with SmiteWorks.
+		</div>
 
-			<div class="footer-section">
-				<h2>Usage</h2>
-				<nav aria-label="Usage">
-					<a href={`${base}command-reference/`}>Command Reference</a>
-					<a href={`${base}output-format/`}>Output Format</a>
-					<a href={`${base}usage-examples/`}>Usage Examples</a>
-				</nav>
-			</div>
+		<div class="fgce-social-buttons">
+			<a
+				href={project}
+				target="_blank"
+				rel="noreferrer"
+				class="fgce-social-link"
+				aria-label="FG Character Extractor on GitHub"
+				title="GitHub"
+			>
+				<Icon name="github" size="36px" color="#fff" />
+			</a>
 
-			<div class="footer-section">
-				<h2>Community</h2>
-				<nav aria-label="Community">
-					<a href="https://github.com/sdelrio/fg-char-extract">GitHub</a>
-					<a href="https://github.com/sdelrio/fg-char-extract/issues">Report Issue</a>
-					<a href="https://github.com/sdelrio/fg-char-extract/releases">Releases</a>
-				</nav>
+			<div class="fgce-legal-block">
+				<a href={project} target="_blank" rel="noreferrer">GitHub</a>
+				&nbsp;&nbsp;|&nbsp;&nbsp;
+				<a href={`${project}/issues`} target="_blank" rel="noreferrer">Report an Issue</a>
+				&nbsp;&nbsp;|&nbsp;&nbsp;
+				<a href={`${project}/releases`} target="_blank" rel="noreferrer">Releases</a>
+				&nbsp;&nbsp;|&nbsp;&nbsp;
+				<a href="https://www.fantasygrounds.com/" target="_blank" rel="noreferrer">Fantasy Grounds</a>
 			</div>
 		</div>
 
-		<div class="footer-meta">
-			<div class="footer-meta-left">
-				<EditLink />
-				<LastUpdated />
-			</div>
-		</div>
+		{
+			!isHome && (
+				<div class="fgce-footer-meta">
+					<EditLink />
+					<LastUpdated />
+				</div>
+			)
+		}
 	</div>
 </footer>
 
 <style>
 	@layer starlight.core {
-		.site-footer {
-			background-color: var(--sl-color-gray-7);
-			color: var(--sl-color-gray-1);
-			padding: 3rem 1.5rem 1.5rem;
-			margin-top: 3rem;
+		.fgce-footer {
+			padding: 40px 24px;
+			background-color: #101010;
 		}
 
-		.footer-content {
-			max-width: 80rem;
-			margin: 0 auto;
+		.fgce-footer-content {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 24px;
+			align-items: center;
+			justify-content: space-between;
+			max-width: 1400px;
+			margin-inline: auto;
 		}
 
-		.footer-grid {
-			display: grid;
-			grid-template-columns: repeat(4, 1fr);
-			gap: 2rem;
-			margin-bottom: 2rem;
+		.fgce-footer-logo {
+			display: inline-flex;
 		}
 
-		@media (max-width: 768px) {
-			.footer-grid {
-				grid-template-columns: repeat(2, 1fr);
-			}
+		.fgce-footer-logo-svg {
+			width: auto;
+			height: 52px;
+			max-width: 100%;
 		}
 
-		@media (max-width: 480px) {
-			.footer-grid {
-				grid-template-columns: 1fr;
-			}
-		}
-
-		.footer-section h2 {
-			color: var(--sl-color-white);
-			font-weight: 700;
-			font-size: var(--sl-text-sm);
-			margin: 0 0 0.75rem 0;
-		}
-
-		.footer-section p {
-			font-size: var(--sl-text-sm);
-			color: var(--sl-color-gray-2);
-			margin: 0;
+		.fgce-footer-text {
+			max-width: 420px;
+			color: #fff;
+			font-family: var(--fgce-font-body);
+			font-size: 15px;
 			line-height: 1.5;
 		}
 
-		.footer-section nav {
+		.fgce-social-buttons {
 			display: flex;
-			flex-direction: column;
-			gap: 0.5rem;
-		}
-
-		.footer-section a {
-			color: var(--sl-color-gray-2);
-			text-decoration: none;
-			font-size: var(--sl-text-sm);
-			transition: color 0.2s ease;
-		}
-
-		.footer-section a:hover {
-			color: var(--sl-color-white);
-			text-decoration: underline;
-		}
-
-		.footer-section a:focus-visible {
-			outline: 2px solid var(--sl-color-text-accent);
-			outline-offset: 2px;
-		}
-
-		.footer-meta {
-			display: flex;
-			justify-content: space-between;
+			flex-wrap: wrap;
+			gap: 16px;
 			align-items: center;
-			flex-wrap: wrap;
-			gap: 1rem;
-			padding-top: 1.5rem;
-			border-top: 1px solid var(--sl-color-gray-5);
-			font-size: var(--sl-text-sm);
-			color: var(--sl-color-gray-3);
+			justify-content: center;
+			max-width: 460px;
 		}
 
-		.footer-meta-left {
-			display: flex;
-			gap: 2rem;
-			flex-wrap: wrap;
+		.fgce-social-link {
+			display: inline-flex;
+			color: #fff;
+			opacity: 0.9;
+			transition: opacity 0.15s ease, transform 0.15s ease;
+		}
+
+		.fgce-social-link:hover {
+			color: var(--fgce-gold);
+			opacity: 1;
+			transform: translateY(-1px);
+		}
+
+		.fgce-legal-block {
+			min-width: 100%;
+			margin-inline: 8px 0;
+			color: #fff;
+			font-family: var(--fgce-font-body);
+			font-size: 12px;
+			font-weight: 700;
+			text-align: right;
+			text-transform: uppercase;
+		}
+
+		.fgce-legal-block a {
+			color: #fff;
+			text-decoration: none;
+		}
+
+		.fgce-legal-block a:hover {
+			color: var(--fgce-gold);
+		}
+
+		.fgce-footer-meta {
+			display: none;
+			width: 100%;
+			padding-top: 16px;
+			border-top: 1px solid rgba(131, 131, 131, 0.3);
+			color: #b9b9b9;
+			font-family: var(--fgce-font-body);
+			font-size: 13px;
+		}
+
+		@media (min-width: 900px) {
+			.fgce-footer-meta {
+				display: flex;
+				gap: 2rem;
+				align-items: center;
+				justify-content: space-between;
+			}
+		}
+
+		@media (max-width: 767px) {
+			.fgce-footer-content {
+				flex-flow: column;
+				align-items: center;
+				text-align: center;
+			}
+
+			.fgce-footer-text {
+				text-align: center;
+			}
+
+			.fgce-legal-block {
+				min-width: 100%;
+				text-align: center;
+			}
+
+			.fgce-social-buttons {
+				gap: 12px;
+			}
 		}
 	}
 </style>

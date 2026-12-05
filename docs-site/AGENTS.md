@@ -7,9 +7,13 @@ This directory holds the Astro + Starlight site published to
 
 - `src/content/docs/` — all documentation pages (MDX, flat URLs)
 - `src/components/` — Starlight component overrides (`Header`, `Footer`) plus the shared
-  `Card` / `CardGrid` pair
-- `src/styles/custom.css` — theme tokens, hero, asides, cards
-- `astro.config.mjs` — base path, sidebar, plugins
+  `Card` / `CardGrid` pair and the inline SVG `Logo`
+- `src/components/home/` — the Fantasy Grounds-style home page sections (`StartSteps`,
+  `GamesGrid`, `PromoSection`, `BlurbSections`, `FeatureList`, `FaqSection`)
+- `src/styles/custom.css` — Starlight token overrides (FG palette, type, docs chrome)
+- `src/styles/fg-char-extract.css` — layout primitives cloned from fantasygrounds.com
+- `public/images/` — Fantasy Grounds artwork used by the home page and footer
+- `astro.config.mjs` — base path, sidebar, plugins, font loading
 
 ## Rules
 
@@ -28,6 +32,11 @@ This directory holds the Astro + Starlight site published to
   `PageFrame.astro` — it is a fixed-position element.
 - Keep component styles inside `@layer starlight.core`. Theme token overrides in `:root` stay
   unlayered on purpose so they win over Starlight defaults.
+- Global CSS background images must include the `/fg-char-extract/` base path (they are emitted
+  from a bundled stylesheet, so `import.meta.env.BASE_URL` is not available): e.g.
+  `url('/fg-char-extract/images/...')`.
+- The home page uses the `splash` template and hides Starlight's title panel via
+  `main:has(.fgce-home)`. Keep the `<h1 class="fgce-sr-only">` for accessibility.
 
 ## Commands
 

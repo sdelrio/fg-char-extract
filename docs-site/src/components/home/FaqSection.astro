@@ -1,0 +1,92 @@
+---
+const base = import.meta.env.BASE_URL.endsWith('/')
+	? import.meta.env.BASE_URL
+	: `${import.meta.env.BASE_URL}/`;
+---
+
+<section class="fgce-faq-section" id="faq">
+	<div class="fgce-faq-container">
+		<div class="fgce-faq-inner">
+			<header class="fgce-license-name-block">
+				<h2 class="fgce-license-name">FG Character Extractor FAQ</h2>
+			</header>
+
+			<div class="fgce-faq-body">
+				<details>
+					<summary>What exactly does the tool extract?</summary>
+					<p>
+						It reads a Fantasy Grounds campaign database and writes out every
+						<code>&lt;character&gt;</code> element as an individual XML file. Metadata wrappers such
+						as <code>&lt;public&gt;</code> and <code>&lt;holder&gt;</code> are filtered from each
+						sheet, leaving the character data you actually care about.
+					</p>
+				</details>
+
+				<details>
+					<summary>Where do I find db.xml?</summary>
+					<p>
+						On macOS it usually lives under
+						<code>~/SmiteWorks/Fantasy Grounds/campaigns/&lt;campaign&gt;/db.xml</code>. On Windows
+						look in <code>%APPDATA%\SmiteWorks\Fantasy Grounds\campaigns\</code>. The
+						<a href={`${base}quickstart/`}>quickstart</a> walks through both paths.
+					</p>
+				</details>
+
+				<details>
+					<summary>Is it tested with other rulesets?</summary>
+					<p>
+						The parser is ruleset-agnostic because it works on the shared campaign XML structure,
+						but D&amp;D 5E / 2024 is the target that is currently tested against real character
+						sheets.
+					</p>
+				</details>
+
+				<details>
+					<summary>Will it modify my campaign?</summary>
+					<p>
+						No. The tool only reads <code>db.xml</code> and writes new files in the working
+						directory. Your campaign database is never opened for writing.
+					</p>
+				</details>
+
+				<details>
+					<summary>Do I need Go installed?</summary>
+					<p>
+						No. Pre-built binaries for macOS (Intel and Apple silicon), Windows and Linux are
+						published on the releases page. Go is only required if you want to build from source.
+					</p>
+				</details>
+
+				<details>
+					<summary>How are the output files named?</summary>
+					<p>
+						Each file is written as <code>character_&lt;ID&gt;_&lt;Level&gt;.xml</code>. The
+						<a href={`${base}output-format/`}>output format</a> page documents the envelope, naming
+						scheme and the calculated skill totals.
+					</p>
+				</details>
+			</div>
+
+			<div class="fgce-faq-footer">
+				<p>
+					Explore the guides for installation, command flags, output details and the developer
+					workflow.
+				</p>
+				<p>
+					<a href={`${base}introduction/`} class="fgce-hero-button">Start Reading</a>
+					<a href={`${base}command-reference/`} class="fgce-hero-button fgce-hero-button--black">
+						Command Reference
+					</a>
+					<a
+						href="https://github.com/sdelrio/fg-char-extract"
+						class="fgce-hero-button fgce-hero-button--black"
+						target="_blank"
+						rel="noreferrer"
+					>
+						GitHub
+					</a>
+				</p>
+			</div>
+		</div>
+	</div>
+</section>

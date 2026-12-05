@@ -1,0 +1,63 @@
+---
+const base = import.meta.env.BASE_URL.endsWith('/')
+	? import.meta.env.BASE_URL
+	: `${import.meta.env.BASE_URL}/`;
+
+interface Game {
+	name: string;
+	logo: string;
+	background: string;
+	width: number;
+	paddingTop?: number;
+	label?: string;
+}
+
+const games: Game[] = [
+	{ name: 'Dungeons & Dragons 5th Edition', logo: 'WOTC.webp', background: 'dnd-5e-bg.jpg', width: 240, label: '5e / 5th Edition' },
+];
+---
+
+<section class="fgce-games-section" id="games-section">
+	<h2 class="fgce-heading--bright fgce-heading">Tested RPG Systems:</h2>
+	<p class="fgce-browse-games-subtitle">
+		<span class="fgce-name">FG CHARACTER EXTRACTOR</span> is tested against D&amp;D 5E / 2024
+		character sheets exported from Fantasy Grounds. If a character is in
+		<code>db.xml</code>, it comes out clean.
+	</p>
+
+	<div class="fgce-games-container">
+		{
+			games.map((game) => (
+				<a
+					href={`${base}output-format/`}
+					class="fgce-game-block"
+					style={`background-image: linear-gradient(#101010, rgba(0, 0, 0, 0)), url('${base}images/games/${game.background}');`}
+					aria-label={`${game.name} character output`}
+				>
+					<img
+						src={`${base}images/games/${game.logo}`}
+						alt={game.name}
+						width={game.width}
+						loading="lazy"
+						class="fgce-game-logo"
+						style={`width:${game.width}px;padding-top:${game.paddingTop ?? 14}px;`}
+					/>
+					{game.label && <span class="fgce-additional-info-label">{game.label}</span>}
+					<span class="fgce-hero-button">Browse Docs</span>
+				</a>
+			))
+		}
+	</div>
+
+	<div class="fgce-games-buttons-block">
+		<a href={`${base}introduction/`} class="fgce-hero-button fgce-hero-button--wide">All Documentation</a>
+		<a
+			href="https://github.com/sdelrio/fg-char-extract/releases"
+			class="fgce-hero-button fgce-hero-button--wide fgce-hero-button--black"
+			target="_blank"
+			rel="noreferrer"
+		>
+			Download Releases
+		</a>
+	</div>
+</section>

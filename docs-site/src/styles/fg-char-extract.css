@@ -1,0 +1,956 @@
+/*
+ * Layout primitives cloned from fantasygrounds.com.
+ * Selectors are prefixed with `fgce-` so they never collide with Starlight.
+ * Asset URLs include the site base path (`/fg-char-extract`) because they are
+ * referenced from a bundled, fingerprinted stylesheet.
+ */
+
+.fgce-container {
+  width: 100%;
+  max-width: 1400px;
+  margin-inline: auto;
+  padding-inline: 24px;
+}
+
+/* ================================================================== */
+/* Buttons                                                            */
+/* ================================================================== */
+
+.fgce-hero-button,
+.fgce-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  font-family: var(--fgce-font-heading);
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition: background-color 0.15s ease, filter 0.15s ease, border-color 0.15s ease;
+}
+
+.fgce-hero-button {
+  width: 170px;
+  height: 48px;
+  margin-bottom: 20px;
+  border: 1px solid rgba(0, 191, 255, 0.6);
+  background-color: var(--fgce-teal);
+  color: #fff;
+  font-size: 14px;
+}
+
+.fgce-hero-button:hover {
+  background-color: #d17600;
+  color: #fff;
+}
+
+.fgce-hero-button--black {
+  background-color: #010101;
+  border-color: rgba(0, 191, 255, 0.6);
+  color: #fff;
+}
+
+.fgce-hero-button--black:hover {
+  background-color: var(--fgce-teal);
+}
+
+.fgce-hero-button--sale {
+  background-color: #4c6b22;
+  border-color: #beee11;
+  color: #fff;
+}
+
+.fgce-hero-button--sale:hover {
+  background-color: #d17600;
+}
+
+.fgce-hero-button--purple {
+  background-color: #490074;
+  border-color: rgba(170, 0, 255, 0.6);
+  color: #fff;
+}
+
+.fgce-hero-button--purple:hover {
+  background-color: #d17600;
+}
+
+.fgce-hero-button--wide {
+  width: 250px;
+  margin-bottom: 0;
+}
+
+.fgce-button {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid #fff;
+  border-radius: 24px 24px 6px 6px;
+  background-color: #006a74;
+  color: #fff;
+  font-size: 12px;
+}
+
+.fgce-button:hover {
+  filter: brightness(1.2);
+  color: #fff;
+}
+
+.fgce-button--green {
+  border-color: #beee11;
+  background-color: #4c6b22;
+}
+
+.fgce-button--purple {
+  border-color: #aa00ff;
+  background-color: #490074;
+}
+
+.fgce-button--blue {
+  border-color: #617ce8;
+  background-color: #16286f;
+}
+
+/* ================================================================== */
+/* Section headings                                                   */
+/* ================================================================== */
+
+.fgce-heading {
+  margin: 0;
+  color: var(--fgce-gold);
+  font-family: var(--fgce-font-heading);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.fgce-heading--bright {
+  color: var(--fgce-gold-bright);
+}
+
+.fgce-subtitle {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding-inline: 24px;
+  color: #fff;
+  font-family: var(--fgce-font-body);
+  font-size: 18px;
+  line-height: 24px;
+  text-align: center;
+}
+
+.fgce-subtitle--tight {
+  margin-top: -12px;
+  margin-bottom: 16px;
+}
+
+.fgce-text {
+  color: #fff;
+  font-family: var(--fgce-font-body);
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.fgce-name {
+  color: #fff;
+  font-family: var(--fgce-font-heading);
+  font-size: 17px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+/* ================================================================== */
+/* Three step / license cards                                         */
+/* ================================================================== */
+
+.fgce-licenses {
+  display: flex;
+  flex-flow: column;
+  gap: 24px;
+  align-items: center;
+  justify-content: center;
+  padding-top: 60px;
+  padding-bottom: 40px;
+  border-bottom: 3px solid var(--fgce-gold);
+  background-image: linear-gradient(#101010, #3d4566);
+}
+
+.fgce-license-flex {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px;
+  align-items: flex-start;
+  justify-content: center;
+  max-width: 1440px;
+  padding-inline: 16px;
+}
+
+/* Starlight gives every element that follows a sibling a top margin. Inside a
+   flex row that shifts all cards except the first one down, and the 16px gap
+   is already handled by the flex `gap`. */
+.fgce-license-flex > * {
+  margin-block-start: 0;
+}
+
+.fgce-license-block {
+  position: relative;
+  display: flex;
+  flex-flow: column;
+  gap: 16px;
+  align-items: flex-start;
+  justify-content: space-between;
+  width: 440px;
+  min-height: 225px;
+  padding-bottom: 24px;
+  border-radius: 24px 24px 6px 6px;
+  background-color: #000;
+  background-image: url('/fg-char-extract/images/green-texture.jpg');
+  background-position: 50% 100%;
+  background-size: auto;
+}
+
+.fgce-license-block--blue {
+  background-image: url('/fg-char-extract/images/blue-texture.jpg');
+}
+
+.fgce-license-block--brown {
+  background-image: url('/fg-char-extract/images/brown-texture.jpg');
+}
+
+.fgce-license-name-block {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  padding: 8px 8px 8px 20px;
+  border-top: 1px solid #00d740;
+  border-radius: 24px 24px 0 0;
+  background-color: rgba(0, 100, 27, 0.6);
+}
+
+.fgce-license-name-block--blue {
+  border-top-color: #0084ff;
+  background-color: rgba(0, 106, 116, 0.6);
+}
+
+.fgce-license-name-block--brown {
+  border-top-color: var(--fgce-gold);
+  background-color: rgba(129, 114, 0, 0.6);
+}
+
+.fgce-step-badge {
+  position: absolute;
+  top: 7px;
+  left: -16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid #00d740;
+  border-radius: 50%;
+  background: radial-gradient(#101010, #00d740 250%);
+  color: #fff;
+  font-family: var(--fgce-font-body);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.fgce-step-badge--blue {
+  border-color: #0084ff;
+  background: radial-gradient(#101010, #0084ff 250%);
+}
+
+.fgce-step-badge--brown {
+  border-color: var(--fgce-gold);
+  background: radial-gradient(#101010, var(--fgce-gold) 250%);
+}
+
+.fgce-license-name {
+  margin: 0;
+  color: #fff;
+  font-family: var(--fgce-font-heading);
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 30px;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.fgce-license-writeup {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  margin-right: auto;
+}
+
+.fgce-license-text-block {
+  display: flex;
+  flex-flow: column;
+  gap: 16px;
+  max-width: 300px;
+  padding-left: 8px;
+}
+
+.fgce-license-block-text {
+  max-width: 290px;
+  margin-bottom: 16px;
+  padding-inline: 12px;
+  color: #fff;
+  font-family: var(--fgce-font-body);
+  font-size: 18px;
+  line-height: 24px;
+  text-align: left;
+}
+
+.fgce-license-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: flex-start;
+  margin-left: 12px;
+}
+
+.fgce-cover-image {
+  position: absolute;
+  top: 12px;
+  right: 8px;
+  width: 136px;
+  height: auto;
+}
+
+.fgce-license-block--blue .fgce-cover-image {
+  top: 6px;
+  right: 12px;
+}
+
+@media (max-width: 479px) {
+  .fgce-license-block {
+    width: auto;
+    height: auto;
+    min-height: 225px;
+  }
+
+  .fgce-cover-image {
+    display: none;
+  }
+}
+
+/* ================================================================== */
+/* Games / supported systems                                          */
+/* ================================================================== */
+
+.fgce-games-section {
+  display: flex;
+  flex-flow: column;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  padding-top: 42px;
+  padding-bottom: 40px;
+  background-image: linear-gradient(#101010, #171a21);
+}
+
+.fgce-browse-games-subtitle {
+  max-width: 1200px;
+  margin: 0 0 24px;
+  padding-inline: 24px;
+  color: #fff;
+  font-family: var(--fgce-font-body);
+  font-size: 18px;
+  line-height: 24px;
+  text-align: center;
+}
+
+.fgce-games-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 1400px;
+  padding-inline: 0;
+}
+
+.fgce-game-block {
+  position: relative;
+  display: flex;
+  flex-flow: column;
+  align-items: center;
+  justify-content: space-between;
+  width: 320px;
+  height: 320px;
+  border: 1px solid var(--fgce-border);
+  border-radius: 24px 24px 6px 6px;
+  background-color: var(--fgce-card);
+  background-position:
+    0 0,
+    50% 0;
+  background-size:
+    auto,
+    cover;
+  text-decoration: none;
+  transition: filter 0.15s ease, border-color 0.15s ease;
+}
+
+.fgce-game-block:hover {
+  border-color: #67c1f5;
+  filter: brightness(1.1);
+}
+
+.fgce-game-logo {
+  height: auto;
+  padding-top: 14px;
+}
+
+.fgce-additional-info-label {
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  padding: 2px 8px;
+  border: 1px solid #838383;
+  border-radius: 2px 2px 2px 8px;
+  background-color: #3b4363;
+  color: #fff;
+  font-family: var(--fgce-font-body);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.fgce-game-block .fgce-hero-button {
+  width: auto;
+  min-width: 170px;
+  margin-bottom: 20px;
+  padding-inline: 18px;
+  border-color: rgba(0, 191, 255, 0.6);
+  background-color: #010101;
+  color: #fff;
+  font-size: 13px;
+}
+
+.fgce-game-block:hover .fgce-hero-button {
+  background-color: var(--fgce-teal);
+}
+
+.fgce-games-buttons-block {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin-top: 12px;
+}
+
+.fgce-games-buttons-block .fgce-hero-button {
+  margin-bottom: 0;
+}
+
+@media (max-width: 767px) {
+  .fgce-games-container {
+    gap: 24px;
+  }
+
+  .fgce-game-block {
+    width: 290px;
+    height: 290px;
+  }
+
+  .fgce-games-buttons-block {
+    flex-flow: column;
+  }
+}
+
+/* ================================================================== */
+/* Art subscription style promo                                       */
+/* ================================================================== */
+
+.fgce-promo-section {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 40px 24px;
+  background-image: linear-gradient(#171a21, #3d4566);
+}
+
+.fgce-promo-container {
+  width: 100%;
+  max-width: 1400px;
+  height: 220px;
+  margin-inline: auto;
+  padding: 24px 16px 16px;
+  background-image: url('/fg-char-extract/images/go-emblem.png');
+  background-position: 100% 0;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+
+.fgce-promo-inner {
+  display: flex;
+  flex-flow: column;
+  gap: 12px;
+  max-width: 600px;
+  margin-right: auto;
+}
+
+.fgce-promo-inner .fgce-heading {
+  text-align: left;
+  font-size: 28px;
+  line-height: 32px;
+}
+
+.fgce-promo-inner .fgce-text {
+  margin: 0;
+}
+
+.fgce-promo-inner .fgce-hero-button {
+  margin-top: 8px;
+  margin-bottom: 0;
+}
+
+@media (max-width: 767px) {
+  .fgce-promo-container {
+    height: 260px;
+    padding-inline: 0;
+  }
+
+  .fgce-promo-inner {
+    padding-inline: 12px;
+  }
+}
+
+@media (max-width: 479px) {
+  .fgce-promo-container {
+    height: 360px;
+  }
+}
+
+/* ================================================================== */
+/* Two column blurbs                                                  */
+/* ================================================================== */
+
+.fgce-features-section {
+  display: flex;
+  padding: 80px 24px 120px;
+  background-color: #3d4566;
+}
+
+.fgce-features-block {
+  display: flex;
+  flex-flow: column;
+  gap: 64px;
+  max-width: 1400px;
+  margin-inline: auto;
+}
+
+/* Starlight gives every element that follows a sibling a top margin. The flex
+   and grid `gap` already spaces the blurbs, so reset it like the other rows. */
+.fgce-features-block > * {
+  margin-block-start: 0;
+}
+
+.fgce-blurb-two-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 32px;
+  align-items: center;
+  max-width: 1400px;
+  margin-inline: auto;
+}
+
+.fgce-blurb-copy {
+  display: flex;
+  flex-flow: column;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.fgce-blurb-copy .fgce-heading {
+  text-align: left;
+  font-size: 28px;
+  line-height: 32px;
+}
+
+.fgce-blurb-copy .fgce-text {
+  margin: 0;
+}
+
+.fgce-blurb-copy .fgce-hero-button {
+  margin-top: 8px;
+  margin-bottom: 0;
+}
+
+.fgce-blurb-image {
+  display: flex;
+  width: 100%;
+  max-width: 260px;
+  /* Match the tallest artwork so both blurbs start their copy at the same height. */
+  aspect-ratio: 657 / 814;
+  align-items: center;
+  justify-content: center;
+  margin-inline: auto;
+}
+
+.fgce-blurb-image img {
+  width: 100%;
+  max-width: 260px;
+  height: auto;
+}
+
+/* The anvil artwork carries its own "FG" monogram, so it needs no overlay. */
+.fgce-anvil {
+  position: relative;
+  width: 100%;
+  max-width: 260px;
+}
+
+.fgce-anvil img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (max-width: 767px) {
+  .fgce-features-section {
+    padding-top: 60px;
+    padding-inline: 12px;
+  }
+
+  .fgce-blurb-two-columns {
+    grid-template-columns: 1fr;
+  }
+
+  .fgce-blurb-image {
+    order: -1;
+  }
+}
+
+/* Side by side blurbs; each blurb becomes a card with the artwork on top. */
+@media (min-width: 1024px) {
+  .fgce-features-block {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 48px 40px;
+    align-items: start;
+  }
+
+  .fgce-blurb-two-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .fgce-blurb-image {
+    order: -1;
+    justify-content: flex-start;
+    margin-inline: 0;
+  }
+}
+
+/* ================================================================== */
+/* Feature list                                                       */
+/* ================================================================== */
+
+.fgce-featurelist-section {
+  width: 100%;
+  padding: 50px 24px;
+}
+
+.fgce-featurelist-container {
+  width: 100%;
+  max-width: 1400px;
+  margin-inline: auto;
+}
+
+.fgce-featurelist-inner {
+  overflow: hidden;
+  border: none;
+  border-radius: 24px 24px 6px 6px;
+  background-color: #000;
+  background-image: url('/fg-char-extract/images/blue-texture.jpg');
+  background-position: 50% 100%;
+  /* One stretched tile instead of a 2x2 mosaic inside the clipped card. */
+  background-size: cover;
+}
+
+.fgce-featurelist-inner .fgce-license-name-block {
+  justify-content: center;
+  padding-left: 8px;
+}
+
+.fgce-featurelist-body {
+  padding: 28px;
+  border-radius: 24px 24px 6px 6px;
+  text-align: left;
+}
+
+.fgce-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 30px;
+  margin-top: 20px;
+  text-align: left;
+}
+
+/* Same Starlight sibling margin: reset it so every cell starts at the row top. */
+.fgce-feature-grid > * {
+  margin-block-start: 0;
+}
+
+.fgce-feature-column-title {
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  border: 1px solid rgba(0, 255, 136, 0.4);
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font-family: var(--fgce-font-heading);
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.fgce-feature-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fgce-feature-list li {
+  margin-bottom: 8px;
+  color: #f0f4ff;
+  font-family: var(--fgce-font-body);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.fgce-feature-list a {
+  color: #f0f4ff;
+  text-decoration: underline;
+}
+
+.fgce-feature-list a:hover {
+  color: var(--fgce-gold-bright);
+}
+
+@media (max-width: 1200px) {
+  .fgce-feature-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 800px) {
+  .fgce-feature-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ================================================================== */
+/* FAQ                                                                */
+/* ================================================================== */
+
+.fgce-faq-section {
+  width: 100%;
+  padding: 50px 24px;
+  background: #101010;
+  scroll-margin-top: 88px;
+}
+
+.fgce-faq-container {
+  width: 90%;
+  max-width: 1180px;
+  margin-inline: auto;
+}
+
+.fgce-faq-inner {
+  overflow: hidden;
+  border-radius: 24px 24px 6px 6px;
+  background-color: #000;
+  background-image: url('/fg-char-extract/images/blue-texture.jpg');
+  background-position: 50% 0;
+  /* One stretched tile instead of a 2x2 mosaic inside the clipped card. */
+  background-size: cover;
+}
+
+.fgce-faq-body {
+  padding: 28px;
+  text-align: left;
+}
+
+.fgce-faq-inner details {
+  margin-bottom: 14px;
+  border: 1px solid rgba(122, 197, 204, 0.35);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.45);
+  color: #f0f4ff;
+}
+
+.fgce-faq-inner summary {
+  padding: 16px 20px;
+  color: #fff;
+  font-family: var(--fgce-font-heading);
+  font-size: 1.35rem;
+  font-weight: 700;
+  display: block;
+  width: 100%;
+  list-style: none;
+  cursor: pointer;
+}
+
+.fgce-faq-inner summary::-webkit-details-marker {
+  display: none;
+}
+
+.fgce-faq-inner summary::after {
+  content: '+';
+  float: right;
+  color: #beee11;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.fgce-faq-inner details[open] summary::after {
+  content: '–';
+}
+
+.fgce-faq-inner details p {
+  margin: 0;
+  padding: 0 20px 18px;
+  color: #dce8ff;
+  font-family: var(--fgce-font-body);
+  font-size: 1.05rem;
+  line-height: 1.6;
+}
+
+.fgce-faq-inner details:last-child {
+  margin-bottom: 0;
+}
+
+.fgce-faq-footer {
+  padding: 0 28px 28px;
+  border-radius: 24px 24px 6px 6px;
+  color: #fff;
+}
+
+.fgce-faq-footer p {
+  color: #fff;
+  font-family: var(--fgce-font-body);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.fgce-faq-footer .fgce-hero-button {
+  width: auto;
+  height: 42px;
+  margin: 0 8px 8px 0;
+  padding-inline: 16px;
+  font-size: 12px;
+}
+
+/* ================================================================== */
+/* Home wrapper                                                       */
+/* ================================================================== */
+
+.fgce-home {
+  margin: 0;
+}
+
+.fgce-home > * + * {
+  margin-top: 0;
+}
+
+.fgce-home > section {
+  width: 100%;
+}
+
+.fgce-home > section + section {
+  margin-top: 0;
+}
+
+.fgce-home .fgce-heading-2 {
+  margin: 0;
+  color: var(--fgce-gold-bright);
+  font-family: var(--fgce-font-heading);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+/* ================================================================== */
+/* Small shared helpers                                               */
+/* ================================================================== */
+
+.fgce-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+  white-space: nowrap;
+}
+
+.fgce-free-flag {
+  color: var(--fgce-teal-light);
+  font-style: italic;
+  font-weight: 700;
+}
+
+.fgce-button--mac {
+  background-color: #9f9f9f;
+}
+
+.fgce-button--linux {
+  background-color: #b48c00;
+}
+
+.fgce-license-notification {
+  max-width: 1240px;
+  margin-top: 4px;
+  padding-inline: 24px;
+  color: #fff;
+  font-family: var(--fgce-font-body);
+  font-size: 15px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.fgce-license-notification a {
+  color: var(--fgce-teal-light);
+  font-weight: 700;
+}
+
+.fgce-license-notification a:hover {
+  color: var(--fgce-gold-bright);
+}
+
+.fgce-new-tag {
+  color: var(--fgce-gold-bright);
+  font-family: var(--fgce-font-heading);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.fgce-license-block code,
+.fgce-feature-list code,
+.fgce-faq-inner code,
+.fgce-browse-games-subtitle code {
+  padding: 0.05em 0.3em;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.45);
+  color: #ffd47d;
+  font-family: var(--sl-font-mono);
+  font-size: 0.82em;
+}
+

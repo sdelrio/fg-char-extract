@@ -1,0 +1,62 @@
+---
+const base = import.meta.env.BASE_URL.endsWith('/')
+	? import.meta.env.BASE_URL
+	: `${import.meta.env.BASE_URL}/`;
+---
+
+<section class="fgce-features-section">
+	<div class="fgce-features-block">
+		<div class="fgce-blurb-two-columns">
+			<div class="fgce-blurb-copy">
+				<h2 class="fgce-heading">Discover the Documentation</h2>
+				<p class="fgce-text">
+					From locating your campaign folder to reading the generated XML, the docs walk through
+					every flag, exit code and output field. Start with the introduction or jump straight to
+					the command reference.
+				</p>
+				<a href={`${base}introduction/`} class="fgce-hero-button fgce-hero-button--wide">Read the Docs</a>
+			</div>
+			<div class="fgce-blurb-image">
+				<img
+					src={`${base}images/books-emblem.png`}
+					width="560"
+					height="633"
+					alt="Books emblem"
+					loading="lazy"
+					decoding="async"
+				/>
+			</div>
+		</div>
+
+		<div class="fgce-blurb-two-columns">
+			<div class="fgce-blurb-copy">
+				<h2 class="fgce-heading">Built in the Open</h2>
+				<p class="fgce-text">
+					The source, tests and release binaries live on GitHub, with builds for macOS and Windows.
+					Golden-file tests keep the output stable, and the contributing guide explains the branch,
+					commit and review workflow.
+				</p>
+				<a
+					href="https://github.com/sdelrio/fg-char-extract"
+					class="fgce-hero-button fgce-hero-button--wide"
+					target="_blank"
+					rel="noreferrer"
+				>
+					Go to GitHub
+				</a>
+			</div>
+			<div class="fgce-blurb-image">
+				<div class="fgce-anvil">
+					<img
+						src={`${base}images/engine-tree-emblem.png`}
+						width="560"
+						height="694"
+						alt="Engine tree emblem"
+						loading="lazy"
+						decoding="async"
+					/>
+				</div>
+			</div>
+		</div>
+	</div>
+</section>
