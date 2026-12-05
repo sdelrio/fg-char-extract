@@ -1,0 +1,184 @@
+---
+title: Command Reference
+description: Complete command-line reference for the FG Character Extractor tool
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import Card from '../../components/Card.astro';
+import CardGrid from '../../components/CardGrid.astro';
+
+The FG Character Extractor is a simple command-line tool with minimal options, designed to be easy
+to use while providing powerful character extraction capabilities.
+
+## Basic Syntax
+
+```bash
+fg-char-extract [filename]
+```
+
+| Parameter  | Type     | Default  | Description                                                                                                              |
+| ---------- | -------- | -------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `filename` | `string` | `db.xml` | Path to the Fantasy Grounds campaign database file. If not specified, the tool looks for `db.xml` in the current directory. |
+
+## Command Behavior
+
+When you run `fg-char-extract`, the tool:
+
+<Steps>
+
+1. **Opens the database file.** Opens the specified `db.xml` file (or `db.xml` in the current
+   directory if no file is specified).
+
+2. **Parses character data.** Scans for the `<charsheet>` or `<charsheets>` section and extracts
+   all character entries.
+
+3. **Filters sensitive data.** Removes tags matching the pattern `public` or `holder*` from each
+   character.
+
+4. **Calculates skill totals.** Automatically computes skill totals based on ability bonuses and
+   proficiency values:
+
+    ```text
+    total = ability_bonus + (proficiency * proficiency_bonus)
+    ```
+
+5. **Writes output files.** Creates individual XML files named `character_<ID>_<Level>.xml` in the
+   current directory.
+
+</Steps>
+
+## Exit Codes
+
+The tool uses standard Unix exit codes:
+
+| Exit Code | Meaning | Description                             |
+| --------- | ------- | --------------------------------------- |
+| `0`       | Success | All characters extracted successfully   |
+| `1`       | Error   | An error occurred (see stderr for details) |
+
+## Usage Examples
+
+### Default Usage
+
+Extract characters from `db.xml` in the current directory:
+
+```bash
+fg-char-extract
+```
+
+### Specify File Path
+
+Extract characters from a specific file.
+
+#### macOS/Linux
+
+```bash title="Terminal"
+fg-char-extract /path/to/campaign/db.xml
+```
+
+#### Windows
+
+```bash title="Terminal"
+fg-char-extract C:\Users\YourName\AppData\Roaming\SmiteWorks\Fantasy Grounds\campaigns\MyCampaign\db.xml
+```
+
+### Relative Paths
+
+Use relative paths from your current location.
+
+#### macOS/Linux
+
+```bash title="Terminal"
+fg-char-extract ../OtherCampaign/db.xml
+```
+
+#### Windows
+
+```bash title="Terminal"
+fg-char-extract ..\OtherCampaign\db.xml
+```
+
+## Output
+
+The tool provides progress information via structured logging:
+
+```text title="Example output"
+2026/03/08 14:30:15 INFO Character extracted successfully filename=character_id-00001_5.xml
+2026/03/08 14:30:15 INFO Character extracted successfully filename=character_id-00002_3.xml
+2026/03/08 14:30:15 INFO Character extracted successfully filename=character_id-00003_7.xml
+```
+
+:::note
+The tool uses Go's `slog` package for structured logging, which outputs in a human-readable format
+by default.
+:::
+
+## Error Handling
+
+If an error occurs, the tool will:
+
+1. Log the error to stderr using structured logging
+2. Exit with code `1`
+
+### Common Errors
+
+<details>
+<summary>File not found</summary>
+
+```text
+ERROR Execution failed error="opening db.xml: no such file or directory"
+```
+
+**Solution**: Verify the file path and ensure the file exists. Use an absolute path if needed.
+
+</details>
+
+<details>
+<summary>Permission denied</summary>
+
+```text
+ERROR Execution failed error="opening /path/to/db.xml: permission denied"
+```
+
+**Solution**: Check file permissions. You may need read access to the source file and write access
+to the output directory.
+
+</details>
+
+<details>
+<summary>Invalid XML</summary>
+
+```text
+ERROR Execution failed error="decoding token: XML syntax error on line 42: unexpected EOF"
+```
+
+**Solution**: The db.xml file may be corrupted or incomplete. Verify the file integrity or restore
+from backup.
+
+</details>
+
+<details>
+<summary>Write failure</summary>
+
+```text
+ERROR Execution failed error="writing character id-00001: no space left on device"
+```
+
+**Solution**: Free up disk space or write to a different directory with available space.
+
+</details>
+
+## Next Steps
+
+<CardGrid>
+  <Card
+    title="Output Format"
+    description="Learn about the structure of extracted XML files."
+    href="/fg-char-extract/output-format/"
+  />
+  <Card
+    title="Usage Examples"
+    description="See real-world usage scenarios and patterns."
+    href="/fg-char-extract/usage-examples/"
+  />
+</CardGrid>

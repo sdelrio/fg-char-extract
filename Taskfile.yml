@@ -52,6 +52,12 @@ tasks:
     cmds:
       - go test -v ./...
 
+  docs-dev:
+    desc: Run the documentation site dev server (http://localhost:4321/fg-char-extract/)
+    dir: docs-site
+    cmds:
+      - npm run dev
+
   clean:
     desc: Remove binary and generated XML files
     cmds:

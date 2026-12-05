@@ -3,3 +3,6 @@
 devbox.lock
 *.xml
 dist/**
+docs-site/node_modules/
+docs-site/dist/
+docs-site/.astro/

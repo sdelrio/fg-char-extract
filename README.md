@@ -2,6 +2,8 @@
 
 A Go tool to extract character sheets from a Fantasy Grounds `db.xml` file into individual XML files.
 
+📚 **Documentation:** <https://sdelrio.github.io/fg-char-extract/>
+
 ## Description
 
 This tool reads a `db.xml` file (typically found in Fantasy Grounds campaign folders), parses the `<charsheet>` section, and extracts each character into its own file named `character_<ID>_<Level>.xml`.

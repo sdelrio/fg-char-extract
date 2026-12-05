@@ -1,0 +1,286 @@
+---
+title: Building the Project
+description: Build instructions and cross-platform compilation for FG Character Extractor
+---
+
+import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import Card from '../../components/Card.astro';
+import CardGrid from '../../components/CardGrid.astro';
+
+## Prerequisites
+
+Before building FG Character Extractor, ensure you have the following installed:
+
+<CardGrid>
+  <Card
+    title="Go 1.25.7+"
+    description="Download from go.dev."
+    href="https://go.dev/dl/"
+  />
+  <Card
+    title="Task"
+    description="Install from taskfile.dev."
+    href="https://taskfile.dev/installation/"
+  />
+</CardGrid>
+
+:::note
+**Optional**: [devbox](https://www.jetpack.io/devbox/) provides a consistent development
+environment. Install with:
+
+```bash
+curl -fsSL https://get.jetpack.io/devbox/install.sh | bash
+```
+
+:::
+
+## Building for Your Platform
+
+The project uses [Task](https://taskfile.dev/) for build automation. All build outputs are placed
+in the `dist/` directory.
+
+<Steps>
+
+1. **Navigate to the project directory.**
+
+    ```bash
+    cd ~/workspace/source
+    ```
+
+2. **Build for your current platform.**
+
+    ```bash
+    task build
+    ```
+
+    This creates `dist/fg-char-extract` for your current OS and architecture.
+
+3. **Run the binary.**
+
+    ```bash
+    ./dist/fg-char-extract path/to/db.xml
+    ```
+
+</Steps>
+
+## Cross-Platform Builds
+
+Build for all supported platforms in one command:
+
+```bash
+task build-all
+```
+
+This produces binaries for:
+
+- **macOS Intel** (darwin/amd64): `dist/fg-char-extract-darwin-amd64`
+- **macOS Apple Silicon** (darwin/arm64): `dist/fg-char-extract-darwin-arm64`
+- **Windows** (windows/amd64): `dist/fg-char-extract-windows-amd64.exe`
+- **Linux** (linux/amd64): `dist/fg-char-extract-linux-amd64`
+
+:::note
+The `build-all` task automatically runs `clean` first to ensure a fresh build.
+:::
+
+## Available Task Commands
+
+The project's `Taskfile.yml` defines several useful commands:
+
+<details>
+<summary><code>task build</code></summary>
+
+Includes source tracking — only rebuilds if `*.go` files have changed.
+
+</details>
+
+<details>
+<summary><code>task build-all</code></summary>
+
+Build for all supported platforms (macOS amd64/arm64, Windows amd64, Linux amd64).
+
+Automatically cleans the `dist/` directory first.
+
+</details>
+
+<details>
+<summary><code>task run</code></summary>
+
+Quick test run against the test database:
+
+```bash
+task run
+```
+
+Equivalent to: `go run main.go ./tests/db.xml`
+
+</details>
+
+<details>
+<summary><code>task test</code></summary>
+
+Run the full test suite:
+
+```bash
+task test
+```
+
+See [Testing](/fg-char-extract/testing-guide/) for more details.
+
+</details>
+
+<details>
+<summary><code>task clean</code></summary>
+
+Remove build artifacts and generated files:
+
+```bash
+task clean
+```
+
+Deletes:
+
+- `dist/` directory (all binaries)
+- `character_*.xml` (generated output files)
+
+</details>
+
+## Building for a Specific Platform
+
+While not exposed as a public task, you can build for a specific platform using Go's
+cross-compilation:
+
+<Tabs>
+
+<TabItem label="macOS Intel">
+
+```bash
+GOOS=darwin GOARCH=amd64 go build -o dist/fg-char-extract-darwin-amd64 main.go
+```
+
+</TabItem>
+
+<TabItem label="macOS Apple Silicon">
+
+```bash
+GOOS=darwin GOARCH=arm64 go build -o dist/fg-char-extract-darwin-arm64 main.go
+```
+
+</TabItem>
+
+<TabItem label="Windows">
+
+```bash
+GOOS=windows GOARCH=amd64 go build -o dist/fg-char-extract-windows-amd64.exe main.go
+```
+
+</TabItem>
+
+<TabItem label="Linux">
+
+```bash
+GOOS=linux GOARCH=amd64 go build -o dist/fg-char-extract-linux-amd64 main.go
+```
+
+</TabItem>
+
+</Tabs>
+
+## Development with Devbox
+
+Devbox provides an isolated, reproducible development environment. The project includes devbox
+configuration for consistent builds.
+
+<Steps>
+
+1. **Enter the devbox shell.**
+
+    ```bash
+    cd ~/workspace/source
+    devbox shell
+    ```
+
+2. **Build with devbox.**
+
+    ```bash
+    devbox run -- task build-all
+    ```
+
+</Steps>
+
+All dependencies (Go, Task) are automatically available in the devbox environment without affecting
+your system installation.
+
+## Output Structure
+
+After building, your directory structure will look like:
+
+```text
+fg-char-extract/
+├── dist/
+│   ├── fg-char-extract                    # Current platform
+│   ├── fg-char-extract-darwin-amd64       # macOS Intel
+│   ├── fg-char-extract-darwin-arm64       # macOS Apple Silicon
+│   ├── fg-char-extract-linux-amd64        # Linux
+│   └── fg-char-extract-windows-amd64.exe  # Windows
+├── main.go
+├── main_test.go
+└── Taskfile.yml
+```
+
+## Build Troubleshooting
+
+<details>
+<summary>Go version mismatch</summary>
+
+The project requires Go 1.25.7 or higher. Check your version:
+
+```bash
+go version
+```
+
+If needed, download the latest version from [go.dev/dl](https://go.dev/dl/).
+
+</details>
+
+<details>
+<summary>Task not found</summary>
+
+Install Task from [taskfile.dev](https://taskfile.dev/installation/):
+
+```bash
+# macOS
+brew install go-task
+
+# Linux
+sh -c "$(curl --location https://taskfile.dev/install.sh)" -- -d -b ~/.local/bin
+```
+
+</details>
+
+<details>
+<summary>Build cache issues</summary>
+
+Clear Go's build cache and start fresh:
+
+```bash
+task clean
+go clean -cache
+task build
+```
+
+</details>
+
+## Next Steps
+
+<CardGrid>
+  <Card
+    title="Testing"
+    description="Learn how to run tests and add new test cases."
+    href="/fg-char-extract/testing-guide/"
+  />
+  <Card
+    title="Contributing"
+    description="Read the contribution guidelines before submitting changes."
+    href="/fg-char-extract/contributing-guide/"
+  />
+</CardGrid>

@@ -1,0 +1,67 @@
+---
+title: FG Character Extractor
+tableOfContents: false
+hero:
+  title: FG Character Extractor
+  tagline: A zero-dependency Go CLI that parses Fantasy Grounds db.xml campaign files and extracts every character sheet into its own portable XML file.
+  image:
+    file: ../../assets/logo.svg
+    alt: FG Character Extractor logo
+  actions:
+    - text: Quickstart
+      link: /fg-char-extract/quickstart/
+      icon: rocket
+      variant: primary
+    - text: View on GitHub
+      link: https://github.com/sdelrio/fg-char-extract
+      icon: github
+      variant: minimal
+---
+
+import Card from '../../components/Card.astro';
+import CardGrid from '../../components/CardGrid.astro';
+
+<CardGrid>
+  <Card
+    title="Get Started"
+    description="What the extractor does, why it exists, and the problems it solves for Fantasy Grounds game masters."
+    href="/fg-char-extract/introduction/"
+  />
+  <Card
+    title="Installation"
+    description="Pre-built binaries for macOS, Windows and Linux, plus go install, manual builds, Task and Devbox."
+    href="/fg-char-extract/installation/"
+  />
+  <Card
+    title="Quickstart"
+    description="Locate your campaign, run the extractor, and inspect your first character sheet in under two minutes."
+    href="/fg-char-extract/quickstart/"
+  />
+  <Card
+    title="Command Reference"
+    description="Every flag, exit code and error message the tool can produce, including Windows path examples."
+    href="/fg-char-extract/command-reference/"
+  />
+  <Card
+    title="Output Format"
+    description="How extracted files are named, the XML envelope that wraps them, and how skill totals are calculated."
+    href="/fg-char-extract/output-format/"
+  />
+  <Card
+    title="Development"
+    description="Build for every supported platform, run the golden-file tests, and follow the contribution workflow."
+    href="/fg-char-extract/contributing-guide/"
+  />
+</CardGrid>
+
+## Why use it?
+
+Fantasy Grounds stores every character in a single campaign-wide `db.xml` database. That file is
+large, noisy and full of session metadata, which makes individual character sheets hard to back up,
+share or analyse. FG Character Extractor streams that database, filters the metadata, enriches each
+skill with a calculated total, and writes one clean file per character.
+
+:::tip[Zero dependencies]
+The tool is built entirely on Go's standard library — no external packages, no runtime, just a
+single binary.
+:::

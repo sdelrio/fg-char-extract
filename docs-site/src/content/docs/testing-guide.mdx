@@ -1,0 +1,344 @@
+---
+title: Testing Guide
+description: Testing strategies and golden file patterns for FG Character Extractor
+---
+
+import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import Card from '../../components/Card.astro';
+import CardGrid from '../../components/CardGrid.astro';
+
+## Test Overview
+
+FG Character Extractor uses a **golden file testing pattern** to validate XML extraction. This
+approach compares generated output against pre-validated expected files to ensure consistent,
+correct extraction.
+
+:::note
+Tests are located in `main_test.go` with test data in the `tests/` directory.
+:::
+
+## Running Tests
+
+Run the test suite using either Task or Go directly:
+
+<Tabs>
+
+<TabItem label="Task (Recommended)">
+
+```bash
+task test
+```
+
+</TabItem>
+
+<TabItem label="Go Test">
+
+```bash
+go test -v ./...
+```
+
+</TabItem>
+
+<TabItem label="Specific Test">
+
+```bash
+go test -v -run TestRun
+```
+
+</TabItem>
+
+<TabItem label="Run Multiple Times">
+
+```bash
+go test -v -run TestRun -count=10
+```
+
+</TabItem>
+
+</Tabs>
+
+:::note
+The `-v` flag provides verbose output showing each test step. Remove it for quieter output.
+:::
+
+## Test Structure
+
+The project includes one comprehensive integration test that validates the entire extraction
+pipeline.
+
+### Test Files
+
+```text
+tests/
+├── db.xml                                 # Input: Sample FG campaign database
+└── expected_character_id-00001_4.xml      # Expected output: Golden file
+```
+
+### Test Flow
+
+The `TestRun` function in `main_test.go:10-43` follows this pattern:
+
+<Steps>
+
+1. **Setup and cleanup.**
+
+    ```go
+    defer os.Remove("character_id-00001_4.xml")
+    ```
+
+    Ensures generated files are cleaned up after the test, even if it fails.
+
+2. **Execute extraction.**
+
+    ```go
+    if err := run("tests/db.xml"); err != nil {
+        t.Fatalf("run() failed: %v", err)
+    }
+    ```
+
+    Runs the extraction against the test database file.
+
+3. **Verify file creation.**
+
+    ```go
+    if _, err := os.Stat(expectedOutput); os.IsNotExist(err) {
+        t.Fatalf("Expected output file %s was not created", expectedOutput)
+    }
+    ```
+
+    Confirms the output file was generated.
+
+4. **Compare with golden file.**
+
+    ```go
+    if !bytes.Equal(expectedContent, generatedContent) {
+        t.Errorf("Generated content does not match golden file")
+    }
+    ```
+
+    Performs byte-for-byte comparison with the expected output.
+
+</Steps>
+
+## Golden File Pattern
+
+The golden file approach provides several benefits:
+
+<CardGrid>
+  <Card
+    title="Comprehensive Validation"
+    description="Validates the entire output structure, not just specific fields."
+  />
+  <Card
+    title="Regression Detection"
+    description="Catches unintended changes to output format."
+  />
+  <Card
+    title="Easy Updates"
+    description="When output format changes intentionally, update the golden file."
+  />
+  <Card
+    title="Visual Diffs"
+    description="Failed tests can be inspected with standard diff tools."
+  />
+</CardGrid>
+
+### How Golden Files Work
+
+1. **Initial Creation**: Generate expected output manually, verify it's correct, save as
+   `expected_*.xml`
+2. **Test Execution**: Run extraction and compare output to golden file
+3. **Validation**: Byte-for-byte comparison ensures exact match
+4. **Updates**: When output format changes, regenerate and review golden files
+
+## Adding New Tests
+
+To add a new test case:
+
+<Steps>
+
+1. **Create test input.** Add a new Fantasy Grounds database XML file to `tests/`:
+
+    ```bash
+    tests/new_scenario.xml
+    ```
+
+2. **Generate expected output.** Run the extraction manually to generate the output:
+
+    ```bash
+    go run main.go tests/new_scenario.xml
+    ```
+
+3. **Verify and save golden file.** Review the generated `character_*.xml` file carefully. If
+   correct, move it to the tests directory:
+
+    ```bash
+    mv character_id-00002_5.xml tests/expected_character_id-00002_5.xml
+    ```
+
+4. **Write the test function.** Add a new test function to `main_test.go`:
+
+    ```go
+    func TestRunMultipleCharacters(t *testing.T) {
+        expectedOutput := "character_id-00002_5.xml"
+        defer os.Remove(expectedOutput)
+
+        if err := run("tests/new_scenario.xml"); err != nil {
+            t.Fatalf("run() failed: %v", err)
+        }
+
+        goldenFile := filepath.Join("tests", "expected_"+expectedOutput)
+        expectedContent, err := os.ReadFile(goldenFile)
+        if err != nil {
+            t.Fatalf("Failed to read golden file: %v", err)
+        }
+
+        generatedContent, err := os.ReadFile(expectedOutput)
+        if err != nil {
+            t.Fatalf("Failed to read generated file: %v", err)
+        }
+
+        if !bytes.Equal(expectedContent, generatedContent) {
+            t.Errorf("Content mismatch for %s", expectedOutput)
+        }
+    }
+    ```
+
+5. **Run and validate.**
+
+    ```bash
+    task test
+    ```
+
+</Steps>
+
+## Debugging Test Failures
+
+When tests fail, follow these debugging steps:
+
+<details>
+<summary>Compare files manually</summary>
+
+Use a diff tool to see what changed:
+
+```bash
+diff character_id-00001_4.xml tests/expected_character_id-00001_4.xml
+```
+
+Or use a visual diff tool:
+
+```bash
+code --diff character_id-00001_4.xml tests/expected_character_id-00001_4.xml
+```
+
+</details>
+
+<details>
+<summary>Check file sizes</summary>
+
+Compare file sizes to identify major discrepancies:
+
+```bash
+ls -lh character_id-00001_4.xml tests/expected_character_id-00001_4.xml
+```
+
+</details>
+
+<details>
+<summary>Inspect XML structure</summary>
+
+Validate that both files are well-formed XML:
+
+```bash
+xmllint --format character_id-00001_4.xml > generated_formatted.xml
+xmllint --format tests/expected_character_id-00001_4.xml > expected_formatted.xml
+diff generated_formatted.xml expected_formatted.xml
+```
+
+</details>
+
+<details>
+<summary>Review recent code changes</summary>
+
+If the test previously passed, check what changed:
+
+```bash
+git diff main.go
+git log --oneline -10
+```
+
+</details>
+
+<details>
+<summary>Update golden file if intentional</summary>
+
+If the output change is intentional and correct:
+
+```bash
+# Verify the new output is correct
+cat character_id-00001_4.xml
+
+# Update the golden file
+cp character_id-00001_4.xml tests/expected_character_id-00001_4.xml
+
+# Run tests again
+task test
+```
+
+</details>
+
+## Test Data Structure
+
+The test database (`tests/db.xml`) contains:
+
+- **Fantasy Grounds campaign data** with character sheets
+- **Sample character** with ID `id-00001` at level 4
+- **Ability scores and bonuses** for skill calculation testing
+- **Skill list data** to validate proficiency bonus calculations
+- **Tags to filter** (`<public>`, `<holder*>`) to test exclusion logic
+
+The expected output (`tests/expected_character_id-00001_4.xml`) validates:
+
+- Correct XML structure with proper root element
+- Character data extraction and filtering
+- Skill total calculation (ability bonus + proficiency bonus)
+- Special character escaping (`&`, `<`, `>`)
+- Proper XML formatting and indentation
+
+## Running Tests in CI/CD
+
+For continuous integration, run tests with additional flags:
+
+```bash
+go test -v -race -coverprofile=coverage.out ./...
+```
+
+:::note
+The `-race` flag detects race conditions, and `-coverprofile` generates coverage data.
+:::
+
+## Test Coverage
+
+Check test coverage:
+
+```bash
+go test -coverprofile=coverage.out ./...
+go tool cover -html=coverage.out
+```
+
+This opens an HTML report showing which lines are covered by tests.
+
+## Next Steps
+
+<CardGrid>
+  <Card
+    title="Building"
+    description="Learn about build commands and cross-platform compilation."
+    href="/fg-char-extract/building-the-project/"
+  />
+  <Card
+    title="Contributing"
+    description="Review contribution guidelines and workflow."
+    href="/fg-char-extract/contributing-guide/"
+  />
+</CardGrid>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 40" fill="none" role="img" aria-labelledby="logo-title">
+  <title id="logo-title">FG Character Extractor logo</title>
+  <rect width="200" height="40" rx="6" fill="#1a1a1a"/>
+  <g transform="translate(10 8)">
+    <path d="M12 2 L22 8 L22 16 L12 22 L2 16 L2 8 Z" stroke="#d62839" stroke-width="1.5" fill="none" stroke-linejoin="round"/>
+    <path d="M12 2 L12 12 M2 8 L12 12 M22 8 L12 12" stroke="#d62839" stroke-width="1" fill="none" stroke-linejoin="round"/>
+    <text x="8.5" y="16.5" font-family="system-ui, -apple-system, sans-serif" font-size="7" font-weight="700" fill="#fff">20</text>
+  </g>
+  <text x="40" y="27" font-family="system-ui, -apple-system, sans-serif" font-size="18" font-weight="700" fill="#fff" letter-spacing="-0.5">FG</text>
+  <text x="70" y="27" font-family="system-ui, -apple-system, sans-serif" font-size="18" font-weight="400" fill="#d62839" letter-spacing="-0.5">char-extract</text>
+</svg>
