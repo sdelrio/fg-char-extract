@@ -6,7 +6,7 @@ interface Props {
 }
 
 const { title, description, href } = Astro.props;
-const Tag = href ? 'a' : 'article';
+const Tag = href ? 'a' : 'div';
 ---
 
 <Tag href={href} class:list={['card-link', { static: !href }]}>

@@ -22,7 +22,7 @@ export default defineConfig({
       },
       editLink: {
         baseUrl:
-          'https://github.com/sdelrio/fg-char-extract/edit/main/docs-site/src/content/docs/',
+          'https://github.com/sdelrio/fg-char-extract/edit/main/docs-site/',
       },
       social: [
         {
@@ -33,7 +33,6 @@ export default defineConfig({
       ],
       customCss: ['./src/styles/custom.css'],
       components: {
-        ThemeProvider: './src/components/ThemeProvider.astro',
         Header: './src/components/Header.astro',
         Footer: './src/components/Footer.astro',
       },

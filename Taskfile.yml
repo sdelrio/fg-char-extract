@@ -52,11 +52,27 @@ tasks:
     cmds:
       - go test -v ./...
 
+  docs-install:
+    desc: Install documentation site dependencies (only when missing)
+    dir: docs-site
+    status:
+      - test -d node_modules
+    cmds:
+      - npm ci --ignore-scripts
+
   docs-dev:
     desc: Run the documentation site dev server (http://localhost:4321/fg-char-extract/)
     dir: docs-site
+    deps: [docs-install]
     cmds:
       - npm run dev
+
+  docs-build:
+    desc: Build the documentation site and validate internal links
+    dir: docs-site
+    deps: [docs-install]
+    cmds:
+      - npm run build
 
   clean:
     desc: Remove binary and generated XML files

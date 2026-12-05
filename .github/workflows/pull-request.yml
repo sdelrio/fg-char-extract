@@ -82,7 +82,7 @@ jobs:
           cache-dependency-path: docs-site/package-lock.json
 
       - name: Install docs dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
         working-directory: docs-site
 
       - name: Build and validate docs

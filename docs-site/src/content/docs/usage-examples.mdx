@@ -17,7 +17,7 @@ The simplest usage assumes `db.xml` is in your current directory:
 
 ```bash
 # Navigate to your campaign directory
-cd ~/Fantasy\ Grounds/campaigns/MyCampaign/
+cd ~/SmiteWorks/Fantasy\ Grounds/campaigns/MyCampaign/
 
 # Run extraction
 fg-char-extract
@@ -35,7 +35,7 @@ fg-char-extract
 Specify the full path to any Fantasy Grounds database:
 
 ```bash title="macOS/Linux"
-fg-char-extract ~/Fantasy\ Grounds/campaigns/LostMinesOfPhandelver/db.xml
+fg-char-extract ~/SmiteWorks/Fantasy\ Grounds/campaigns/LostMinesOfPhandelver/db.xml
 ```
 
 ```bash title="Windows"
@@ -44,6 +44,12 @@ fg-char-extract "C:\Users\YourName\AppData\Roaming\SmiteWorks\Fantasy Grounds\ca
 
 :::note
 Use quotes around paths with spaces to ensure proper parsing.
+:::
+
+:::note
+The examples above use the macOS data directory. On Linux the default is
+`~/.smiteworks/fgdata/campaigns/`, and on Windows it is
+`%APPDATA%\SmiteWorks\Fantasy Grounds\campaigns\`.
 :::
 
 ## Campaign Management
@@ -58,7 +64,7 @@ mkdir -p ~/fg-backups/$(date +%Y-%m-%d)
 
 # Extract to backup location
 cd ~/fg-backups/$(date +%Y-%m-%d)
-fg-char-extract ~/Fantasy\ Grounds/campaigns/MyCampaign/db.xml
+fg-char-extract ~/SmiteWorks/Fantasy\ Grounds/campaigns/MyCampaign/db.xml
 ```
 
 This creates a timestamped backup:
@@ -80,7 +86,7 @@ Combine extraction with compression for long-term storage:
 
 CAMPAIGN="MyCampaign"
 BACKUP_DIR=~/fg-backups/$(date +%Y-%m-%d)-$CAMPAIGN
-SOURCE="$HOME/Fantasy Grounds/campaigns/$CAMPAIGN/db.xml"
+SOURCE="$HOME/SmiteWorks/Fantasy Grounds/campaigns/$CAMPAIGN/db.xml"
 
 mkdir -p "$BACKUP_DIR"
 cd "$BACKUP_DIR"
@@ -106,7 +112,7 @@ Extract characters from all campaigns:
 ```bash title="extract-all-campaigns.sh"
 #!/bin/bash
 
-CAMPAIGNS_DIR=~/Fantasy\ Grounds/campaigns
+CAMPAIGNS_DIR="$HOME/SmiteWorks/Fantasy Grounds/campaigns"
 OUTPUT_DIR=~/fg-extracts
 
 for campaign in "$CAMPAIGNS_DIR"/*; do
@@ -219,7 +225,7 @@ fi
 cd "$REPO_DIR"
 
 # Extract latest characters
-fg-char-extract ~/Fantasy\ Grounds/campaigns/$CAMPAIGN/db.xml
+fg-char-extract ~/SmiteWorks/Fantasy\ Grounds/campaigns/$CAMPAIGN/db.xml
 
 # Commit changes
 git add character_*.xml
@@ -248,7 +254,7 @@ mkdir -p "$OUTPUT_DIR"
 cd "$OUTPUT_DIR"
 
 # Extract all characters
-fg-char-extract ~/Fantasy\ Grounds/campaigns/MyCampaign/db.xml
+fg-char-extract ~/SmiteWorks/Fantasy\ Grounds/campaigns/MyCampaign/db.xml
 
 # Find the specific character
 character_file=$(ls character_${CHARACTER_ID}_*.xml)
@@ -337,7 +343,7 @@ fg-char-extract "$SOURCE"
 **Usage:**
 
 ```bash
-./extract-to-dir.sh ~/Fantasy\ Grounds/campaigns/MyCampaign/db.xml ~/exports/session-42
+./extract-to-dir.sh ~/SmiteWorks/Fantasy\ Grounds/campaigns/MyCampaign/db.xml ~/exports/session-42
 ```
 
 ### Filter by Level
@@ -350,7 +356,7 @@ Extract only high-level characters:
 MIN_LEVEL=5
 
 # Extract all
-fg-char-extract ~/Fantasy\ Grounds/campaigns/MyCampaign/db.xml
+fg-char-extract ~/SmiteWorks/Fantasy\ Grounds/campaigns/MyCampaign/db.xml
 
 # Move high-level characters to separate directory
 mkdir -p high-level
@@ -392,7 +398,7 @@ Process multiple campaigns simultaneously:
 ```bash title="parallel-extract.sh"
 #!/bin/bash
 
-for campaign in ~/Fantasy\ Grounds/campaigns/*/db.xml; do
+for campaign in ~/SmiteWorks/Fantasy\ Grounds/campaigns/*/db.xml; do
   campaign_name=$(basename $(dirname "$campaign"))
   (
     mkdir -p "output/$campaign_name"

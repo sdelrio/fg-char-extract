@@ -31,7 +31,7 @@ character_<ID>_<Level>.xml
 - `character_id-00003_0.xml` - Character with ID "id-00003" with no level specified
 
 :::note
-The filename is generated in `main.go:178` using `fmt.Sprintf("character_%s_%s.xml", c.ID, level)`.
+The filename is generated in `main.go:187` using `fmt.Sprintf("character_%s_%s.xml", c.ID, level)`.
 :::
 
 ## XML Structure
@@ -74,7 +74,7 @@ data:
 
 The tool uses this regular expression to identify tags to skip:
 
-```go title="main.go:43"
+```go title="main.go:52"
 ignoredRegex := regexp.MustCompile(`^(public|holder.*)$`)
 ```
 
@@ -103,7 +103,7 @@ controls the character. This is session-specific data that's filtered out.
 One of the key features of the extractor is automatic skill total calculation. The tool reads
 ability bonuses and proficiency values, then computes skill totals:
 
-```go title="main.go:220-228"
+```go title="main.go:230-238"
 if inSkillList && token.Name.Local == "stat" {
 	abilityBonus := c.AbilityBonuses[currentSkillStat]
 	total := abilityBonus + (currentSkillProf * c.ProfBonus)
@@ -157,7 +157,7 @@ characters.
 
 The tool properly escapes special XML characters during extraction:
 
-```go title="main.go:245-248"
+```go title="main.go:255-257"
 s = strings.ReplaceAll(s, "&", "&amp;")
 s = strings.ReplaceAll(s, "<", "&lt;")
 s = strings.ReplaceAll(s, ">", "&gt;")

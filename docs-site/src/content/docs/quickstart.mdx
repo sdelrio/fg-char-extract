@@ -24,19 +24,19 @@ Before starting, make sure you have [installed FG Character Extractor](/fg-char-
     **macOS**:
 
     ```bash
-    ~/Library/Application Support/Fantasy Grounds/campaigns/
+    ~/SmiteWorks/Fantasy Grounds/campaigns/
     ```
 
     **Windows**:
 
     ```bash
-    %APPDATA%\Fantasy Grounds\campaigns\
+    %APPDATA%\SmiteWorks\Fantasy Grounds\campaigns\
     ```
 
     **Linux**:
 
     ```bash
-    ~/.local/share/Fantasy Grounds/campaigns/
+    ~/.smiteworks/fgdata/campaigns/
     ```
 
     Inside your campaign folder, you'll find a file named `db.xml`. This is the file you'll
@@ -53,18 +53,18 @@ Before starting, make sure you have [installed FG Character Extractor](/fg-char-
     **Example**:
 
     ```bash
-    # macOS/Linux
-    fg-char-extract "~/Library/Application Support/Fantasy Grounds/campaigns/MyAwesomeCampaign/db.xml"
+    # macOS
+    fg-char-extract "$HOME/SmiteWorks/Fantasy Grounds/campaigns/MyAwesomeCampaign/db.xml"
 
     # Windows (PowerShell)
-    fg-char-extract "$env:APPDATA\Fantasy Grounds\campaigns\MyAwesomeCampaign\db.xml"
+    fg-char-extract "$env:APPDATA\SmiteWorks\Fantasy Grounds\campaigns\MyAwesomeCampaign\db.xml"
     ```
 
     If you run `fg-char-extract` without arguments in a directory containing `db.xml`, it will
     automatically use that file. **Running from the campaign directory**:
 
     ```bash
-    cd "~/Library/Application Support/Fantasy Grounds/campaigns/MyAwesomeCampaign"
+    cd "$HOME/SmiteWorks/Fantasy Grounds/campaigns/MyAwesomeCampaign"
     fg-char-extract
     ```
 
@@ -188,7 +188,7 @@ The extractor automatically adds `<total>` elements to each skill in the charact
 ### Extract from Current Directory
 
 ```bash
-cd "~/Library/Application Support/Fantasy Grounds/campaigns/MyAwesomeCampaign"
+cd "$HOME/SmiteWorks/Fantasy Grounds/campaigns/MyAwesomeCampaign"
 fg-char-extract
 ```
 
@@ -197,14 +197,14 @@ fg-char-extract
 ```bash
 mkdir ~/character-backups
 cd ~/character-backups
-fg-char-extract "~/Library/Application Support/Fantasy Grounds/campaigns/MyAwesomeCampaign/db.xml"
+fg-char-extract "$HOME/SmiteWorks/Fantasy Grounds/campaigns/MyAwesomeCampaign/db.xml"
 ```
 
 ### Batch Process Multiple Campaigns
 
 ```bash
 #!/bin/bash
-for campaign in ~/Library/Application\ Support/Fantasy\ Grounds/campaigns/*/; do
+for campaign in "$HOME/SmiteWorks/Fantasy Grounds/campaigns"/*/; do
   echo "Extracting from ${campaign}"
   fg-char-extract "${campaign}db.xml"
 done
@@ -234,7 +234,7 @@ This means the tool can't find the `db.xml` file. Either:
 On Windows, use double quotes around paths with spaces:
 
 ```powershell
-fg-char-extract "C:\Users\YourName\AppData\Roaming\Fantasy Grounds\campaigns\My Campaign\db.xml"
+fg-char-extract "C:\Users\YourName\AppData\Roaming\SmiteWorks\Fantasy Grounds\campaigns\My Campaign\db.xml"
 ```
 
 ### Permission Denied
@@ -277,7 +277,7 @@ Now that you've extracted your first characters, explore more advanced usage:
 Here's what a successful extraction looks like:
 
 ```bash
-$ fg-char-extract "~/FG/campaigns/LostMineOfPhandelver/db.xml"
+$ fg-char-extract "$HOME/SmiteWorks/Fantasy Grounds/campaigns/LostMineOfPhandelver/db.xml"
 INFO Character extracted successfully filename=character_id-00001_4.xml
 INFO Character extracted successfully filename=character_id-00002_3.xml
 INFO Character extracted successfully filename=character_id-00003_4.xml

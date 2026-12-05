@@ -13,12 +13,26 @@ to use while providing powerful character extraction capabilities.
 ## Basic Syntax
 
 ```bash
-fg-char-extract [filename]
+fg-char-extract [--version | -v] [filename]
 ```
 
-| Parameter  | Type     | Default  | Description                                                                                                              |
-| ---------- | -------- | -------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `filename` | `string` | `db.xml` | Path to the Fantasy Grounds campaign database file. If not specified, the tool looks for `db.xml` in the current directory. |
+| Parameter   | Type     | Default  | Description                                                                                                                |
+| ----------- | -------- | -------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `filename`  | `string` | `db.xml` | Path to the Fantasy Grounds campaign database file. If not specified, the tool looks for `db.xml` in the current directory. |
+| `--version` | `flag`   | –        | Print the tool version and exit. `-v` is a shorthand for this flag, **not** verbose output.                                 |
+
+:::note
+`-v` prints the version and exits; it does not enable verbose logging.
+:::
+
+## Version
+
+Print the installed version:
+
+```bash
+fg-char-extract --version
+# fg-char-extract version 0.2.0
+```
 
 ## Command Behavior
 

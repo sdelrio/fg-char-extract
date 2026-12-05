@@ -14,19 +14,30 @@ const shouldRenderSearch =
 	config.pagefind ||
 	config.components.Search !== '@astrojs/starlight/components/Search.astro';
 
-const navLinks = [
-	{ label: 'Home', href: base },
-	{ label: 'Get Started', href: `${base}introduction/` },
-	{ label: 'Usage', href: `${base}command-reference/` },
-	{ label: 'Development', href: `${base}building-the-project/` },
+interface NavLink {
+	label: string;
+	href: string;
+	/** Only highlight when the pathname matches exactly (used for the home link). */
+	exact: boolean;
+}
+
+const navLinks: NavLink[] = [
+	{ label: 'Home', href: base, exact: true },
+	{ label: 'Get Started', href: `${base}introduction/`, exact: false },
+	{ label: 'Usage', href: `${base}command-reference/`, exact: false },
+	{ label: 'Development', href: `${base}building-the-project/`, exact: false },
 ];
 
 const pathname = Astro.url.pathname;
-const isActive = (href: string) =>
-	href === base ? pathname === href : pathname.startsWith(href);
 
-const navLinksJson = JSON.stringify(navLinks);
-const baseJson = JSON.stringify(base);
+function isActive(link: NavLink): boolean {
+	return link.exact ? pathname === link.href : pathname.startsWith(link.href);
+}
+
+function current(link: NavLink): 'page' | 'location' | undefined {
+	if (!isActive(link)) return undefined;
+	return link.exact ? 'page' : 'location';
+}
 ---
 
 <div class="header">
@@ -34,15 +45,15 @@ const baseJson = JSON.stringify(base);
 		<SiteTitle />
 	</div>
 
-	<nav class="nav-links sl-hidden lg:sl-flex">
+	<nav class="nav-links sl-hidden lg:sl-flex" aria-label="Main">
 		{
-			navLinks.map(({ label, href }) => (
+			navLinks.map((link) => (
 				<a
-					href={href}
-					aria-current={isActive(href) ? 'page' : undefined}
-					class:list={{ active: isActive(href) }}
+					href={link.href}
+					aria-current={current(link)}
+					class:list={{ active: isActive(link) }}
 				>
-					{label}
+					{link.label}
 				</a>
 			))
 		}
@@ -57,142 +68,7 @@ const baseJson = JSON.stringify(base);
 		<ThemeSelect />
 		<LanguageSelect />
 	</div>
-
-	<starlight-menu-button class="print:hidden">
-		<button
-			aria-expanded="false"
-			aria-label={Astro.locals.t('menuButton.accessibleLabel')}
-			aria-controls="mobile-menu"
-			class="sl-flex lg:sl-hidden"
-			data-nav-links={navLinksJson}
-			data-base={baseJson}
-		>
-			<svg
-				class="open-menu"
-				xmlns="http://www.w3.org/2000/svg"
-				width="24"
-				height="24"
-				viewBox="0 0 24 24"
-				fill="none"
-				stroke="currentColor"
-				stroke-width="2"
-				stroke-linecap="round"
-				stroke-linejoin="round"
-			>
-				<line x1="3" y1="6" x2="21" y2="6" />
-				<line x1="3" y1="12" x2="21" y2="12" />
-				<line x1="3" y1="18" x2="21" y2="18" />
-			</svg>
-			<svg
-				class="close-menu"
-				xmlns="http://www.w3.org/2000/svg"
-				width="24"
-				height="24"
-				viewBox="0 0 24 24"
-				fill="none"
-				stroke="currentColor"
-				stroke-width="2"
-				stroke-linecap="round"
-				stroke-linejoin="round"
-			>
-				<line x1="18" y1="6" x2="6" y2="18" />
-				<line x1="6" y1="6" x2="18" y2="18" />
-			</svg>
-		</button>
-	</starlight-menu-button>
 </div>
-
-<script>
-	class StarlightMenuButton extends HTMLElement {
-		btn = this.querySelector('button')!;
-		menu: HTMLElement | null = null;
-
-		constructor() {
-			super();
-			this.btn.addEventListener('click', () => this.toggleExpanded());
-
-			document.addEventListener('keyup', (e) => {
-				if (
-					e.code === 'Escape' &&
-					this.getAttribute('aria-expanded') === 'true'
-				) {
-					this.setExpanded(false);
-					this.btn.focus();
-				}
-			});
-
-			matchMedia('(min-width: 72rem)').addEventListener('change', () =>
-				this.setExpanded(false),
-			);
-		}
-
-		createMobileMenu() {
-			if (this.menu) return this.menu;
-
-			const navLinks = JSON.parse(this.btn.dataset.navLinks || '[]');
-			const base = this.btn.dataset.base || '/';
-			const currentPath = window.location.pathname;
-
-			const isActive = (href: string) =>
-				href === base ? currentPath === href : currentPath.startsWith(href);
-
-			const menu = document.createElement('div');
-			menu.id = 'mobile-menu';
-			menu.className = 'mobile-menu print:hidden';
-			menu.innerHTML = `
-				<nav class="mobile-nav">
-					${navLinks
-						.map(
-							({ label, href }: { label: string; href: string }) => `
-						<a href="${href}" ${isActive(href) ? 'aria-current="page" class="active"' : ''}>${label}</a>
-					`,
-						)
-						.join('')}
-				</nav>
-				<div class="mobile-controls">
-					<starlight-theme-select>
-						<select aria-label="Select theme">
-							<option value="dark">Dark</option>
-							<option value="light">Light</option>
-							<option value="auto" selected>Auto</option>
-						</select>
-					</starlight-theme-select>
-					<div class="mobile-lang-placeholder"></div>
-				</div>
-			`;
-
-			document.body.appendChild(menu);
-			this.menu = menu;
-			return menu;
-		}
-
-		setExpanded(expanded: boolean) {
-			this.setAttribute('aria-expanded', String(expanded));
-
-			if (expanded) {
-				const menu = this.createMobileMenu();
-				menu.style.display = '';
-			} else if (this.menu) {
-				this.menu.style.display = 'none';
-			}
-
-			document.body.toggleAttribute('data-mobile-menu-expanded', expanded);
-			document
-				.querySelectorAll<HTMLElement>('.main-frame, .sl-skip-link')
-				.forEach((el) => {
-					el.toggleAttribute('inert', expanded);
-				});
-		}
-
-		toggleExpanded() {
-			this.setExpanded(this.getAttribute('aria-expanded') !== 'true');
-		}
-	}
-
-	if (!customElements.get('starlight-menu-button')) {
-		customElements.define('starlight-menu-button', StarlightMenuButton);
-	}
-</script>
 
 <style>
 	@layer starlight.core {
@@ -257,139 +133,6 @@ const baseJson = JSON.stringify(base);
 			content: '';
 			height: 2rem;
 			border-inline-end: 1px solid var(--sl-color-gray-5);
-		}
-
-		.starlight-menu-button {
-			display: flex;
-		}
-
-		@media (min-width: 72rem) {
-			.starlight-menu-button {
-				display: none;
-			}
-		}
-
-		.starlight-menu-button > button {
-			border: 0;
-			border-radius: 50%;
-			width: var(--sl-menu-button-size);
-			height: var(--sl-menu-button-size);
-			padding: 0.5rem;
-			background-color: var(--sl-color-white);
-			color: var(--sl-color-black);
-			box-shadow: var(--sl-shadow-md);
-			cursor: pointer;
-		}
-
-		.starlight-menu-button > button:focus-visible {
-			outline: 2px solid var(--sl-color-text-accent);
-			outline-offset: 2px;
-		}
-
-		[aria-expanded='true'] button {
-			background-color: var(--sl-color-gray-2);
-			box-shadow: none;
-		}
-
-		[aria-expanded='true'] button .open-menu {
-			display: none;
-		}
-
-		:not([aria-expanded='true']) button .close-menu {
-			display: none;
-		}
-
-		:global([data-theme='light']) .starlight-menu-button > button {
-			background-color: var(--sl-color-black);
-			color: var(--sl-color-white);
-		}
-
-		:global([data-theme='light'])
-			.starlight-menu-button[aria-expanded='true']
-			> button {
-			background-color: var(--sl-color-gray-5);
-		}
-	}
-</style>
-
-<style is:global>
-	@layer starlight.core {
-		[data-mobile-menu-expanded] {
-			overflow: hidden;
-		}
-
-		@media (min-width: 72rem) {
-			[data-mobile-menu-expanded] {
-				overflow: auto;
-			}
-		}
-
-		.mobile-menu {
-			position: fixed;
-			top: var(--sl-nav-height);
-			left: 0;
-			right: 0;
-			background-color: var(--sl-color-bg-nav, #ffffff);
-			border-bottom: 1px solid var(--sl-color-gray-5);
-			box-shadow: var(--sl-shadow-lg);
-			z-index: calc(var(--sl-z-index-navbar) - 1);
-			padding: 1rem;
-			animation: slideDown 0.2s ease-out;
-		}
-
-		@keyframes slideDown {
-			from {
-				opacity: 0;
-				transform: translateY(-10px);
-			}
-			to {
-				opacity: 1;
-				transform: translateY(0);
-			}
-		}
-
-		.mobile-nav {
-			display: flex;
-			flex-direction: column;
-			gap: 0.75rem;
-		}
-
-		.mobile-nav a {
-			color: var(--sl-color-text);
-			text-decoration: none;
-			font-size: var(--sl-text-base);
-			font-weight: 400;
-			padding: 0.75rem 1rem;
-			border-radius: 4px;
-			transition:
-				background-color 0.2s,
-				color 0.2s;
-		}
-
-		.mobile-nav a:hover {
-			background-color: rgba(0, 0, 0, 0.12);
-			color: var(--sl-color-text);
-		}
-
-		[data-theme='dark'] .mobile-nav a:hover {
-			background-color: rgba(255, 255, 255, 0.12);
-		}
-
-		.mobile-nav a:focus-visible {
-			outline: 2px solid var(--sl-color-text-accent);
-			outline-offset: 2px;
-		}
-
-		.mobile-nav a.active {
-			font-weight: 600;
-		}
-
-		.mobile-controls {
-			display: flex;
-			gap: 1rem;
-			margin-top: 1rem;
-			padding-top: 1rem;
-			border-top: 1px solid var(--sl-color-gray-5);
 		}
 	}
 </style>

@@ -217,7 +217,6 @@ After building, your directory structure will look like:
 ```text
 fg-char-extract/
 ├── dist/
-│   ├── fg-char-extract                    # Current platform
 │   ├── fg-char-extract-darwin-amd64       # macOS Intel
 │   ├── fg-char-extract-darwin-arm64       # macOS Apple Silicon
 │   ├── fg-char-extract-linux-amd64        # Linux
@@ -226,6 +225,11 @@ fg-char-extract/
 ├── main_test.go
 └── Taskfile.yml
 ```
+
+:::note
+`task build-all` only creates the per-platform binaries above. `task build` creates the
+platform-specific `dist/fg-char-extract` used for local runs.
+:::
 
 ## Build Troubleshooting
 

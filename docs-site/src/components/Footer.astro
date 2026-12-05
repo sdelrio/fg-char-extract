@@ -1,9 +1,6 @@
 ---
 import EditLink from 'virtual:starlight/components/EditLink';
 import LastUpdated from 'virtual:starlight/components/LastUpdated';
-import Pagination from 'virtual:starlight/components/Pagination';
-import config from 'virtual:starlight/user-config';
-import { Icon } from '@astrojs/starlight/components';
 
 const rawBase = import.meta.env.BASE_URL;
 const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
@@ -13,7 +10,7 @@ const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
 	<div class="footer-content">
 		<div class="footer-grid">
 			<div class="footer-section">
-				<h4>FG Character Extractor</h4>
+				<h2>FG Character Extractor</h2>
 				<p>
 					Go CLI tool that extracts individual character sheets from Fantasy Grounds
 					<code>db.xml</code> campaign files.
@@ -21,7 +18,7 @@ const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
 			</div>
 
 			<div class="footer-section">
-				<h4>Get Started</h4>
+				<h2>Get Started</h2>
 				<nav aria-label="Get Started">
 					<a href={`${base}introduction/`}>Introduction</a>
 					<a href={`${base}installation/`}>Installation</a>
@@ -30,7 +27,7 @@ const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
 			</div>
 
 			<div class="footer-section">
-				<h4>Usage</h4>
+				<h2>Usage</h2>
 				<nav aria-label="Usage">
 					<a href={`${base}command-reference/`}>Command Reference</a>
 					<a href={`${base}output-format/`}>Output Format</a>
@@ -39,7 +36,7 @@ const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
 			</div>
 
 			<div class="footer-section">
-				<h4>Community</h4>
+				<h2>Community</h2>
 				<nav aria-label="Community">
 					<a href="https://github.com/sdelrio/fg-char-extract" rel="me">GitHub</a>
 					<a href="https://github.com/sdelrio/fg-char-extract/issues">Report Issue</a>
@@ -53,19 +50,6 @@ const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
 				<EditLink />
 				<LastUpdated />
 			</div>
-			<div class="footer-meta-right">
-				<Pagination />
-			</div>
-		</div>
-
-		<div class="footer-bottom">
-			{
-				config.credits && (
-					<a class="kudos" href="https://starlight.astro.build">
-						<Icon name={'starlight'} /> {Astro.locals.t('builtWithStarlight.label')}
-					</a>
-				)
-			}
 		</div>
 	</div>
 </footer>
@@ -103,7 +87,7 @@ const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
 			}
 		}
 
-		.footer-section h4 {
+		.footer-section h2 {
 			color: var(--sl-color-white);
 			font-weight: 700;
 			font-size: var(--sl-text-sm);
@@ -156,27 +140,6 @@ const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
 			display: flex;
 			gap: 2rem;
 			flex-wrap: wrap;
-		}
-
-		.footer-bottom {
-			text-align: center;
-			margin-top: 1.5rem;
-			padding-top: 1rem;
-			border-top: 1px solid var(--sl-color-gray-5);
-		}
-
-		.kudos {
-			display: inline-flex;
-			align-items: center;
-			gap: 0.5em;
-			font-size: var(--sl-text-xs);
-			text-decoration: none;
-			color: var(--sl-color-gray-3);
-			transition: color 0.15s ease;
-		}
-
-		.kudos:hover {
-			color: var(--sl-color-white);
 		}
 	}
 </style>

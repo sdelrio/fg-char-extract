@@ -30,7 +30,7 @@ It filters out sensitive or unnecessary tags like `<public>` and `<holder>` info
 
 ## Development
 
-- **Language:** Go 1.22+
+- **Language:** Go 1.25.7+
 - **Dependencies:** Standard library only (`encoding/xml`)
 
 ## License
