@@ -1,0 +1,145 @@
+---
+import EditLink from 'virtual:starlight/components/EditLink';
+import LastUpdated from 'virtual:starlight/components/LastUpdated';
+
+const rawBase = import.meta.env.BASE_URL;
+const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
+---
+
+<footer class="site-footer">
+	<div class="footer-content">
+		<div class="footer-grid">
+			<div class="footer-section">
+				<h2>FG Character Extractor</h2>
+				<p>
+					Go CLI tool that extracts individual character sheets from Fantasy Grounds
+					<code>db.xml</code> campaign files.
+				</p>
+			</div>
+
+			<div class="footer-section">
+				<h2>Get Started</h2>
+				<nav aria-label="Get Started">
+					<a href={`${base}introduction/`}>Introduction</a>
+					<a href={`${base}installation/`}>Installation</a>
+					<a href={`${base}quickstart/`}>Quickstart</a>
+				</nav>
+			</div>
+
+			<div class="footer-section">
+				<h2>Usage</h2>
+				<nav aria-label="Usage">
+					<a href={`${base}command-reference/`}>Command Reference</a>
+					<a href={`${base}output-format/`}>Output Format</a>
+					<a href={`${base}usage-examples/`}>Usage Examples</a>
+				</nav>
+			</div>
+
+			<div class="footer-section">
+				<h2>Community</h2>
+				<nav aria-label="Community">
+					<a href="https://github.com/sdelrio/fg-char-extract">GitHub</a>
+					<a href="https://github.com/sdelrio/fg-char-extract/issues">Report Issue</a>
+					<a href="https://github.com/sdelrio/fg-char-extract/releases">Releases</a>
+				</nav>
+			</div>
+		</div>
+
+		<div class="footer-meta">
+			<div class="footer-meta-left">
+				<EditLink />
+				<LastUpdated />
+			</div>
+		</div>
+	</div>
+</footer>
+
+<style>
+	@layer starlight.core {
+		.site-footer {
+			background-color: var(--sl-color-gray-7);
+			color: var(--sl-color-gray-1);
+			padding: 3rem 1.5rem 1.5rem;
+			margin-top: 3rem;
+		}
+
+		.footer-content {
+			max-width: 80rem;
+			margin: 0 auto;
+		}
+
+		.footer-grid {
+			display: grid;
+			grid-template-columns: repeat(4, 1fr);
+			gap: 2rem;
+			margin-bottom: 2rem;
+		}
+
+		@media (max-width: 768px) {
+			.footer-grid {
+				grid-template-columns: repeat(2, 1fr);
+			}
+		}
+
+		@media (max-width: 480px) {
+			.footer-grid {
+				grid-template-columns: 1fr;
+			}
+		}
+
+		.footer-section h2 {
+			color: var(--sl-color-white);
+			font-weight: 700;
+			font-size: var(--sl-text-sm);
+			margin: 0 0 0.75rem 0;
+		}
+
+		.footer-section p {
+			font-size: var(--sl-text-sm);
+			color: var(--sl-color-gray-2);
+			margin: 0;
+			line-height: 1.5;
+		}
+
+		.footer-section nav {
+			display: flex;
+			flex-direction: column;
+			gap: 0.5rem;
+		}
+
+		.footer-section a {
+			color: var(--sl-color-gray-2);
+			text-decoration: none;
+			font-size: var(--sl-text-sm);
+			transition: color 0.2s ease;
+		}
+
+		.footer-section a:hover {
+			color: var(--sl-color-white);
+			text-decoration: underline;
+		}
+
+		.footer-section a:focus-visible {
+			outline: 2px solid var(--sl-color-text-accent);
+			outline-offset: 2px;
+		}
+
+		.footer-meta {
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			flex-wrap: wrap;
+			gap: 1rem;
+			padding-top: 1.5rem;
+			border-top: 1px solid var(--sl-color-gray-5);
+			font-size: var(--sl-text-sm);
+			color: var(--sl-color-gray-3);
+		}
+
+		.footer-meta-left {
+			display: flex;
+			gap: 2rem;
+			flex-wrap: wrap;
+		}
+	}
+</style>

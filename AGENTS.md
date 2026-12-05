@@ -76,11 +76,10 @@ import (
 
 ## Formatting
 
-- **no gofmt required** - Code is manually formatted (uses tabs for indentation)
-- 2-space indent for function bodies within braces
+- **Run `gofmt`** before committing (tabs for indentation)
 - No trailing whitespace
 - Single blank line between logical blocks
-- Maximum line length ~80-100 characters
+- Keep lines around 80-100 characters where practical
 
 ## Types
 
@@ -102,7 +101,7 @@ type Character struct {
 
 ### Functions
 
-- `snake_case` for function names (consistent with Go conventions)
+- `CamelCase` for function names (idiomatic Go)
 - Start with verb for methods
 - Use concise but descriptive names
 - Use `run` for main entry logic
@@ -110,7 +109,7 @@ type Character struct {
 
 ### Variables
 
-- `snake_case` for variables
+- `CamelCase` for variables
 - Use short names when meaning is clear from context (`f`, `c`)
 - Be explicit in error handling paths
 - Use descriptive names for parameters

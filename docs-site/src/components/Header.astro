@@ -1,0 +1,138 @@
+---
+import config from 'virtual:starlight/user-config';
+
+import LanguageSelect from 'virtual:starlight/components/LanguageSelect';
+import Search from 'virtual:starlight/components/Search';
+import SiteTitle from 'virtual:starlight/components/SiteTitle';
+import SocialIcons from 'virtual:starlight/components/SocialIcons';
+import ThemeSelect from 'virtual:starlight/components/ThemeSelect';
+
+const rawBase = import.meta.env.BASE_URL;
+const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
+
+const shouldRenderSearch =
+	config.pagefind ||
+	config.components.Search !== '@astrojs/starlight/components/Search.astro';
+
+interface NavLink {
+	label: string;
+	href: string;
+	/** Only highlight when the pathname matches exactly (used for the home link). */
+	exact: boolean;
+}
+
+const navLinks: NavLink[] = [
+	{ label: 'Home', href: base, exact: true },
+	{ label: 'Get Started', href: `${base}introduction/`, exact: false },
+	{ label: 'Usage', href: `${base}command-reference/`, exact: false },
+	{ label: 'Development', href: `${base}building-the-project/`, exact: false },
+];
+
+const pathname = Astro.url.pathname;
+
+function isActive(link: NavLink): boolean {
+	return link.exact ? pathname === link.href : pathname.startsWith(link.href);
+}
+
+function current(link: NavLink): 'page' | 'location' | undefined {
+	if (!isActive(link)) return undefined;
+	return link.exact ? 'page' : 'location';
+}
+---
+
+<div class="header">
+	<div class="title-wrapper sl-flex">
+		<SiteTitle />
+	</div>
+
+	<nav class="nav-links sl-hidden lg:sl-flex" aria-label="Main">
+		{
+			navLinks.map((link) => (
+				<a
+					href={link.href}
+					aria-current={current(link)}
+					class:list={{ active: isActive(link) }}
+				>
+					{link.label}
+				</a>
+			))
+		}
+	</nav>
+
+	<div class="sl-flex print:hidden">{shouldRenderSearch && <Search />}</div>
+
+	<div class="sl-hidden md:sl-flex print:hidden right-group">
+		<div class="sl-flex social-icons">
+			<SocialIcons />
+		</div>
+		<ThemeSelect />
+		<LanguageSelect />
+	</div>
+</div>
+
+<style>
+	@layer starlight.core {
+		.header {
+			display: flex;
+			gap: var(--sl-nav-gap);
+			justify-content: space-between;
+			align-items: center;
+			height: 100%;
+		}
+
+		.title-wrapper {
+			overflow: clip;
+			padding: 0.25rem;
+			margin: -0.25rem;
+			min-width: 0;
+		}
+
+		.nav-links {
+			display: flex;
+			gap: 0.05rem;
+			align-items: center;
+		}
+
+		.nav-links a {
+			color: var(--sl-color-text);
+			text-decoration: none;
+			font-size: var(--sl-text-sm);
+			font-weight: 400;
+			padding: 0.5rem 0.75rem;
+			border-radius: 4px;
+			transition:
+				background-color 0.2s,
+				color 0.2s;
+		}
+
+		.nav-links a:hover {
+			background-color: rgba(0, 0, 0, 0.12);
+			color: var(--sl-color-text);
+		}
+
+		:global([data-theme='dark']) .nav-links a:hover {
+			background-color: rgba(255, 255, 255, 0.12);
+		}
+
+		.nav-links a:focus-visible {
+			outline: 2px solid var(--sl-color-text-accent);
+			outline-offset: 2px;
+		}
+
+		.nav-links a.active {
+			font-weight: 600;
+		}
+
+		.right-group,
+		.social-icons {
+			gap: 1rem;
+			align-items: center;
+		}
+
+		.social-icons::after {
+			content: '';
+			height: 2rem;
+			border-inline-end: 1px solid var(--sl-color-gray-5);
+		}
+	}
+</style>

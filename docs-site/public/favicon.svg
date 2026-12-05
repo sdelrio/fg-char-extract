@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" role="img" aria-labelledby="favicon-title">
+  <title id="favicon-title">FG Character Extractor</title>
+  <rect width="32" height="32" rx="6" fill="#1a1a1a"/>
+  <path d="M16 5 L26 11 L26 21 L16 27 L6 21 L6 11 Z" stroke="#d62839" stroke-width="2" fill="none" stroke-linejoin="round"/>
+  <path d="M16 5 L16 16 M6 11 L16 16 M26 11 L16 16" stroke="#d62839" stroke-width="1.5" fill="none" stroke-linejoin="round"/>
+  <text x="12.5" y="20" font-family="system-ui, -apple-system, sans-serif" font-size="7" font-weight="700" fill="#fff">20</text>
+</svg>

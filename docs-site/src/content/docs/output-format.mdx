@@ -1,0 +1,239 @@
+---
+title: Output Format
+description: Understanding the structure and format of extracted character XML files
+---
+
+import Card from '../../components/Card.astro';
+import CardGrid from '../../components/CardGrid.astro';
+
+The FG Character Extractor generates individual XML files for each character found in the Fantasy
+Grounds database. This page explains the output format, structure, and naming conventions.
+
+## Filename Convention
+
+Extracted character files follow this naming pattern:
+
+```text
+character_<ID>_<Level>.xml
+```
+
+### Components
+
+| Component | Type     | Description                                                                                                 |
+| --------- | -------- | ----------------------------------------------------------------------------------------------------------- |
+| `ID`      | `string` | The unique character identifier from the Fantasy Grounds database (e.g., `id-00001`, `id-00002`)            |
+| `Level`   | `string` | The character's level, extracted from the `<level>` tag. Defaults to `0` if not present or empty.           |
+
+### Examples
+
+- `character_id-00001_5.xml` - Character with ID "id-00001" at level 5
+- `character_id-00002_3.xml` - Character with ID "id-00002" at level 3
+- `character_id-00003_0.xml` - Character with ID "id-00003" with no level specified
+
+:::note
+The filename is generated in `main.go:187` using `fmt.Sprintf("character_%s_%s.xml", c.ID, level)`.
+:::
+
+## XML Structure
+
+Each extracted file follows this structure:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<root version="3.1" release="7|CoreRPG:3">
+	<character>
+		<!-- Character data here -->
+	</character>
+</root>
+```
+
+### Root Element
+
+The `<root>` element includes Fantasy Grounds version information:
+
+```xml
+<root version="3.1" release="7|CoreRPG:3">
+```
+
+:::note
+These attributes match the Fantasy Grounds Unity edition format and ensure compatibility with the
+game system.
+:::
+
+### Character Element
+
+All character data is wrapped in a `<character>` element, which contains the complete character
+sheet information from the original database.
+
+## Filtered Elements
+
+The tool automatically removes certain tags during extraction to filter out sensitive or unnecessary
+data:
+
+### Regex Pattern
+
+The tool uses this regular expression to identify tags to skip:
+
+```go title="main.go:52"
+ignoredRegex := regexp.MustCompile(`^(public|holder.*)$`)
+```
+
+### Filtered Tags
+
+<details>
+<summary>public</summary>
+
+The `<public>` tag indicates whether a character is visible to players. This is campaign-specific
+metadata that's not needed in the extracted character file.
+
+</details>
+
+<details>
+<summary>holder*</summary>
+
+Tags starting with `holder` (like `<holder>`, `<holdername>`) contain information about which user
+controls the character. This is session-specific data that's filtered out.
+
+</details>
+
+## Enhanced Features
+
+### Automatic Skill Total Calculation
+
+One of the key features of the extractor is automatic skill total calculation. The tool reads
+ability bonuses and proficiency values, then computes skill totals:
+
+```go title="main.go:229-238"
+if inSkillList && token.Name.Local == "stat" {
+	abilityBonus := c.AbilityBonuses[currentSkillStat]
+	total := abilityBonus + (currentSkillProf * c.ProfBonus)
+	if err := enc.Flush(); err != nil {
+		return err
+	}
+	if _, err := f.WriteString(fmt.Sprintf("\n\t\t\t\t\t<total type=\"number\">%d</total>", total)); err != nil {
+		return err
+	}
+}
+```
+
+#### Formula
+
+```text
+total = ability_bonus + (proficiency × proficiency_bonus)
+```
+
+Where:
+
+- **ability_bonus**: The modifier for the relevant ability (STR, DEX, etc.)
+- **proficiency**: 0 (not proficient), 1 (proficient), or 2 (expertise)
+- **proficiency_bonus**: The character's proficiency bonus based on level
+
+#### Example
+
+For a level 5 character (proficiency bonus +3) with DEX modifier +2 and proficiency in Stealth:
+
+```text
+Stealth total = 2 + (1 × 3) = 5
+```
+
+The tool automatically adds this calculated total to the skill data:
+
+```xml
+<skilllist>
+	<id-00001>
+		<prof type="number">1</prof>
+		<stat>dexterity</stat>
+		<total type="number">5</total>
+	</id-00001>
+</skilllist>
+```
+
+:::tip
+This automatic calculation saves manual work and ensures consistency across all extracted
+characters.
+:::
+
+## Character Encoding
+
+The tool properly escapes special XML characters during extraction:
+
+```go title="main.go:255-257"
+s = strings.ReplaceAll(s, "&", "&amp;")
+s = strings.ReplaceAll(s, "<", "&lt;")
+s = strings.ReplaceAll(s, ">", "&gt;")
+```
+
+### Escaped Characters
+
+| Character | Escaped As | Reason               |
+| --------- | ---------- | -------------------- |
+| `&`       | `&amp;`    | XML entity delimiter |
+| `<`       | `&lt;`     | XML tag delimiter    |
+| `>`       | `&gt;`     | XML tag delimiter    |
+
+:::note
+Carriage returns (`\r`) are normalized to newlines (`\n`) for cross-platform compatibility.
+:::
+
+## Data Preservation
+
+The tool preserves:
+
+- ✅ Original XML structure and hierarchy
+- ✅ All character attributes and values
+- ✅ Whitespace and formatting within character data
+- ✅ All nested elements (abilities, skills, inventory, etc.)
+- ✅ Type attributes (e.g., `type="number"`, `type="string"`)
+
+## Example Output
+
+Here's a simplified example of an extracted character file:
+
+```xml title="character_id-00001_5.xml"
+<?xml version="1.0" encoding="UTF-8"?>
+<root version="3.1" release="7|CoreRPG:3">
+	<character>
+		<id-00001>
+			<name type="string">Gandalf</name>
+			<level type="number">5</level>
+			<profbonus type="number">3</profbonus>
+			<abilities>
+				<dexterity>
+					<bonus type="number">2</bonus>
+				</dexterity>
+			</abilities>
+			<skilllist>
+				<stealth>
+					<prof type="number">1</prof>
+					<stat type="string">dexterity</stat>
+					<total type="number">5</total>
+				</stealth>
+			</skilllist>
+		</id-00001>
+	</character>
+</root>
+```
+
+## Validation
+
+All output files are valid XML and can be:
+
+- ✅ Parsed by standard XML parsers
+- ✅ Validated against XML schemas
+- ✅ Imported back into Fantasy Grounds
+- ✅ Processed by other XML tools
+
+## Next Steps
+
+<CardGrid>
+  <Card
+    title="Command Reference"
+    description="Learn about command-line options."
+    href="/fg-char-extract/command-reference/"
+  />
+  <Card
+    title="Usage Examples"
+    description="See practical examples of using the tool."
+    href="/fg-char-extract/usage-examples/"
+  />
+</CardGrid>
