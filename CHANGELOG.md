@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.0](https://github.com/sdelrio/fg-char-extract/compare/fg-char-extract-v0.2.0...fg-char-extract-v0.3.0) (2026-12-05)
+
+
+### Features
+
+* **docs:** add Astro Starlight documentation site ([#10](https://github.com/sdelrio/fg-char-extract/issues/10)) ([7f843d6](https://github.com/sdelrio/fg-char-extract/commit/7f843d60764c7690ff7b3390f63ae94dc4119102))
+
+
+### Bug Fixes
+
+* **ci:** ignore dependabot commits in commitlint ([2216e50](https://github.com/sdelrio/fg-char-extract/commit/2216e5063f94ab5f4aa2f93c9be5c9d8cab0fdcb))
+
 ## [0.2.0](https://github.com/sdelrio/fg-char-extract/compare/fg-char-extract-v0.1.1...fg-char-extract-v0.2.0) (2026-03-09)
 
 
