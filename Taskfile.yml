@@ -53,10 +53,10 @@ tasks:
       - go test -v ./...
 
   docs-install:
-    desc: Install documentation site dependencies (only when missing)
+    desc: Install documentation site dependencies (only when missing or stale)
     dir: docs-site
     status:
-      - test -d node_modules
+      - test -d node_modules -a node_modules -nt package-lock.json
     cmds:
       - npm ci --ignore-scripts
 

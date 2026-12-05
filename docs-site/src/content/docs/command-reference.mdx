@@ -13,16 +13,18 @@ to use while providing powerful character extraction capabilities.
 ## Basic Syntax
 
 ```bash
-fg-char-extract [--version | -v] [filename]
+fg-char-extract [filename]
+fg-char-extract --version
 ```
 
 | Parameter   | Type     | Default  | Description                                                                                                                |
 | ----------- | -------- | -------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `filename`  | `string` | `db.xml` | Path to the Fantasy Grounds campaign database file. If not specified, the tool looks for `db.xml` in the current directory. |
-| `--version` | `flag`   | –        | Print the tool version and exit. `-v` is a shorthand for this flag, **not** verbose output.                                 |
+| `--version` | `flag`   | –        | Print the tool version and exit. Must be the first argument. `-v` is a shorthand for this flag, **not** verbose output.     |
 
 :::note
-`-v` prints the version and exits; it does not enable verbose logging.
+`-v` prints the version and exits; it does not enable verbose logging. Like the filename argument,
+it is only read from the first positional argument.
 :::
 
 ## Version
@@ -92,8 +94,8 @@ fg-char-extract /path/to/campaign/db.xml
 
 #### Windows
 
-```bash title="Terminal"
-fg-char-extract C:\Users\YourName\AppData\Roaming\SmiteWorks\Fantasy Grounds\campaigns\MyCampaign\db.xml
+```powershell title="Terminal"
+fg-char-extract "C:\Users\YourName\AppData\Roaming\SmiteWorks\Fantasy Grounds\campaigns\MyCampaign\db.xml"
 ```
 
 ### Relative Paths

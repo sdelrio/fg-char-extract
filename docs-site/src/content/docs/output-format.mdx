@@ -103,7 +103,7 @@ controls the character. This is session-specific data that's filtered out.
 One of the key features of the extractor is automatic skill total calculation. The tool reads
 ability bonuses and proficiency values, then computes skill totals:
 
-```go title="main.go:230-238"
+```go title="main.go:229-238"
 if inSkillList && token.Name.Local == "stat" {
 	abilityBonus := c.AbilityBonuses[currentSkillStat]
 	total := abilityBonus + (currentSkillProf * c.ProfBonus)
