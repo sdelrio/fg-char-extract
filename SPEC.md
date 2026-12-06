@@ -1,7 +1,7 @@
 # SPEC.md — FG Character Extractor
 
 **Status:** Living specification (Spec-Driven Development)
-**Baseline:** CLI implemented (v0.2.0) · **Phase 2:** `--serve` skeleton implemented · **Phase 3:** loader, browse, and preview implemented · **Phase 4:** selection, filenames, extraction, and ZIP implemented · **Pending:** auth/hardening (Phase 5)
+**Baseline:** CLI implemented (v0.2.0) · **Phase 2:** `--serve` skeleton implemented · **Phase 3:** loader, browse, and preview implemented · **Phase 4:** selection, filenames, extraction, and ZIP implemented · **Phase 5:** token auth, hardening, tests, and docs implemented
 **Last updated:** 2026-12-06
 **Design contract:** [DESIGN.md](DESIGN.md) · **Agent rules:** [AGENTS.md](AGENTS.md) · [docs-site/AGENTS.md](docs-site/AGENTS.md)
 **View engine:** [`templ`](https://templ.guide/) v0.3.1020 (pinned with a `tool` directive)
@@ -11,8 +11,8 @@
 FG Character Extractor is a single-binary Go CLI that reads a Fantasy Grounds
 `db.xml` campaign file and writes one standalone XML file per character. It
 filters campaign/session metadata and enriches 5e-style skills with computed
-totals. It has no external runtime dependencies; the pending web UI compiles its
-views ahead of time with `templ`.
+totals. It is a single binary with no external runtime services; the web UI
+compiles its views ahead of time with `templ`.
 
 This spec covers:
 
@@ -31,8 +31,8 @@ This spec covers:
 - Every functional requirement maps to at least one automated test (see §7).
   Manual-only checks are listed separately.
 - Implementation tasks in §9 are ordered; keep the build green after each phase.
-- Status markers: `[x]` implemented, `[ ]` pending. The web UI remains `[ ]`
-  until merged and released.
+- Status markers: `[x]` implemented, `[ ]` pending. The web UI is implemented
+  through Phase 5; release status is tracked separately.
 - When this spec and the code disagree, the code is wrong unless the spec is
   explicitly amended.
 - Resolved design questions live in the decision log (§11). Do not reopen them
@@ -103,11 +103,12 @@ feature targets the following layout:
 | `parse.go` | `Character`, `parse`, `skipElement` |
 | `output.go` | `encodeCharacter`, `characterFilename`, `normalizeFilename`, `writeCharacter` |
 | `extract.go` | selection, destination validation, collision suffixes, extraction writes, ZIP assembly, extract/download/save-dialog handlers |
+| `auth.go` | token generation, query/cookie auth, Origin checks, CSP/security headers, 401 page |
 | `server.go` | router, campaign state, loader/browse/preview handlers, listener/port selection, shutdown |
 | `web/views/*.templ` | typed components (`Layout`, `Loader`, `Browse`, `CharacterList`, `CharacterDetail`, `SaveDialog`, `ExtractResult`, `ErrorPanel`) |
 | `web/views/*_templ.go` | generated Go views (committed) |
 | `web/static/` | embedded `tokens.css`, `app.css`, `app.js`, vendored htmx 4.0.2, fonts, logo |
-| `main_test.go`, `main_flags_test.go`, `server_test.go`, `server_phase3_test.go`, `extract_test.go` | golden CLI test, flag/exit-code tests, handler/server tests, extraction/ZIP tests |
+| `main_test.go`, `main_flags_test.go`, `server_test.go`, `server_phase3_test.go`, `extract_test.go`, `auth_test.go` | golden CLI test, flag/exit-code tests, handler/server tests, extraction/ZIP tests, auth/CSRF/header/path tests |
 | `tests/` | `db.xml` fixture and expected output |
 | `scripts/` | `update-htmx.mjs`; optional `ui-smoke.mjs` (Lightpanda) and `ui-visual.mjs` (Playwright) harnesses |
 | `Taskfile.yml` | build, generate, generate-check, cross-build, test, UI smoke/visual, docs, clean |
@@ -193,8 +194,8 @@ Rules:
 - `--addr` present: bind exactly that address; fail if it is busy. Port `0`
   remains valid for tests and logs the actual port.
 - `--addr` without `--serve` is a usage error (exit 2).
-- Binding a non-loopback host logs a warning and remains unauthenticated until
-  Phase 5 implements token auth (§4.8). The default scan only tries loopback.
+- Binding a non-loopback host generates a token and logs one authenticated URL
+  (§4.8). The default scan only tries loopback.
 - SIGINT/SIGTERM triggers graceful shutdown with a 5-second deadline.
 
 ### 4.5 UX Flow
@@ -212,7 +213,8 @@ Rules:
 
 #### Library state (campaign loaded)
 
-1. Header: logo, “Library”, “Documentation” (published docs site), “GitHub”.
+1. Header: logo, “Library”, “Documentation” (published docs site), “GitHub”;
+   footer: the disclaimer and `Version <build version>`.
 2. Two-column layout: character list (left) and preview (right); stacked below
    900px.
 3. List row: checkbox, name (fallback ID), level badge, ID in muted text, an
@@ -250,9 +252,10 @@ global output directory keep the no-JavaScript path working.
 All dynamic responses are `text/html; charset=utf-8` with
 `Cache-Control: no-store` and `Vary: HX-Request`. Static assets are the only
 cacheable responses: `/static/*` uses `Cache-Control: public, max-age=86400`;
-`dev` builds use `no-cache`. Fragment responses are selected with
-`HX-Request: true`; without it, the server renders the full page. Fragments are
-`templ` components; full pages wrap them in `Layout`.
+`dev` builds use `no-cache`. Every response also carries the §4.8 security
+headers. Fragment responses are selected with `HX-Request: true`; without it,
+the server renders the full page. Fragments are `templ` components; full pages
+wrap them in `Layout`.
 
 Phase 2 implements `GET /` (server skeleton showing campaign status) and
 `GET /static/*`; unknown paths render an HTML 404, and wrong methods return 405.
@@ -317,6 +320,8 @@ Request/response details:
   - `400` missing/invalid path, missing output directory, invalid filename,
     no selection, malformed form, or unknown ID.
   - `401` missing/invalid token on non-loopback.
+  - `403` cross-origin unsafe request (`Origin` mismatch or
+    `Sec-Fetch-Site: cross-site`).
   - `404` unknown character, or detail route with no campaign loaded.
   - `405` wrong method.
   - `409` campaign already loaded.
@@ -419,16 +424,19 @@ func writeCharacter(c *Character) error
   including `/static/*`.
   - Print the authenticated URL once: `http://<host>:<port>/?token=<token>`.
   - A valid `token` query parameter sets an `HttpOnly`, `SameSite=Strict`,
-    `Path=/` cookie and redirects to the same path without the query.
+    `Path=/` cookie named `fgce_token` and redirects (`303`) to the same path
+    without the query, preserving any other query parameters.
   - A valid cookie authorizes the request. Compare tokens with
     `crypto/subtle.ConstantTimeCompare`.
-  - Missing/invalid credentials return `401` with a minimal HTML page.
+  - Missing/invalid credentials return `401` with a minimal, self-contained
+    HTML page. It sets `no-store` and the §4.8 security headers.
   - The token is per process and never logged again after startup.
 - Loopback binds do not require a token.
 - No authentication database, cookies, or persistence on loopback.
-- Reject `POST` when `Origin` is present and does not match the request
-  host/scheme; also reject `Sec-Fetch-Site: cross-site`. This blocks drive-by
-  form posts.
+- Reject unsafe requests (`POST`, `PUT`, `PATCH`, `DELETE`) when `Origin` is
+  present and does not match the request host/scheme; also reject
+  `Sec-Fetch-Site: cross-site`. A rejection returns `403` with an HTML error
+  page. This blocks drive-by form posts.
 - Server-side paths are user-controlled by design: the file browser and output
   field can read/write any path the process can access. Restrict operations to
   regular files/directories, resolve to absolute paths, reject NUL bytes, and
@@ -441,7 +449,8 @@ func writeCharacter(c *Character) error
 - Set `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, and:
   `Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'`.
 - No inline `style` attributes or `<style>` blocks. Put rules in `/static/css/`;
-  set `includeIndicatorCSS: false` and style `.htmx-indicator` in `app.css`.
+  set `includeIndicatorCSS: false` through the htmx config meta tag and style
+  `.htmx-indicator` in `app.css`.
 - Serve htmx, CSS, fonts, and the logo from embedded assets only. No CDN or
   runtime network calls.
 - `http.Server` timeouts: `ReadHeaderTimeout 5s`, `ReadTimeout 15s`,
@@ -450,9 +459,10 @@ func writeCharacter(c *Character) error
   (path, character count), extraction (count, output directory, filenames), and
   errors. Never log full character XML or the token again after startup.
 
-Phase 2 implements the loopback default, startup logging, the absolute campaign
-path, and the non-loopback warning. Token generation, the cookie middleware,
-Origin/`Sec-Fetch-Site` checks, and the security/CSP headers land in Phase 5.
+Phase 5 implements the non-loopback token, cookie middleware,
+Origin/`Sec-Fetch-Site` checks, CSP and security headers, and the htmx config
+meta. Startup prints the authenticated URL only for non-loopback binds; loopback
+remains token-free.
 
 ### 4.9 Design and Accessibility
 
@@ -529,7 +539,8 @@ save dialog after an htmx swap.
 - `task generate` runs `go tool templ generate -include-version=false`;
   `task generate-check` regenerates and fails if any `web/views/*_templ.go` file
   is modified or untracked. `task build` and `task test` depend on `generate`.
-  The PR workflow will call `generate-check` in Phase 5.
+  The PR workflow runs `generate-check` before tests and `go test -race ./...`
+  after the normal suite.
 - Phase 2 ships `Layout(PageData)`, a server skeleton with the FG header, panel,
   and footer. Phase 3 extends the same package with `Loader(LoaderData)`,
   `Browse(BrowseData)`, `CharacterList([]CharacterItem, selectedID string)`,
@@ -543,8 +554,10 @@ save dialog after an htmx swap.
   the active component.
 - Phase 3 vendors htmx 4.0.2 (`web/static/js/htmx.min.js`) with its 0BSD license
   (`HTMX-LICENSE.txt`) and serves it from `/static/`; there is no CDN or runtime
-  network dependency. The two view scripts load with `defer`. Refresh the vendor
-  copy with `task htmx-update-patch`, `task htmx-update-minor`, or
+  network dependency. The two view scripts load with `defer`. `Layout` sets
+  `<meta name="htmx-config" content='{"includeIndicatorCSS": false}'>` so the
+  indicator styles stay in `app.css`. Refresh the vendor copy with
+  `task htmx-update-patch`, `task htmx-update-minor`, or
   `task htmx-update-major`; `HTMX_VERSION` is the canonical pin.
 - Use `templ.URL` for dynamic `href`/`action` values and let templ escape
   attributes. Never interpolate character fields into raw HTML.
@@ -577,7 +590,7 @@ save dialog after an htmx swap.
 | FR-14 | The result fragment shall show each resolved directory and final filename. | `TestExtractSelected`, `TestExtractCollisions` |
 | FR-15 | `POST /download` shall return a ZIP of the selected characters without writing files. | `TestDownloadZip` |
 | FR-16 | Default port selection shall scan 8080–9090 and exit 1 when all are busy. | `TestListenScansRange`, `TestListenAllBusy`, `TestListenExplicitBusy` |
-| FR-17 | Non-loopback binds shall require a token; valid `?token=` sets a cookie and redirects. | `TestTokenAuth` |
+| FR-17 | Non-loopback binds shall require a token; a valid `?token=` sets a cookie and redirects, and startup logs the authenticated URL. | `TestTokenAuth`, `TestStartupAuth` |
 | FR-18 | Loopback binds shall not require a token. | `TestLoopbackNoToken` |
 | FR-19 | SIGINT/SIGTERM shall stop the server within 5 seconds. | `TestServeGracefulShutdown` |
 | FR-20 | `GET` requests shall never create or modify files. | `TestGetIsReadOnly` |
@@ -588,6 +601,7 @@ save dialog after an htmx swap.
 | FR-25 | ZIP entries shall use the edited filenames and the same auto-suffix results. | `TestDownloadZip`, `TestDownloadZipCollisions` |
 | FR-26 | `--addr` without `--serve`, unknown flags, and extra filenames shall be usage errors (exit 2); `--help` shall print usage and exit 0. | `TestParseArgs`, `TestMainRunUsageError`, `TestMainRunHelp` |
 | FR-27 | `GET /` shall render the FG shell with the absolute campaign path and character count when a campaign is loaded. | `TestRouterIndexEmpty`, `TestRouterIndexLoaded`, `TestLoadCampaign` |
+| FR-28 | Server-rendered full pages shall show the build version in the footer. | `TestServerShowsVersion`, `TestLayoutShowsVersion` |
 
 ### 5.2 Non-Functional
 
@@ -597,16 +611,16 @@ save dialog after an htmx swap.
 | NFR-02 | htmx, CSS, fonts, and the logo shall be embedded with `go:embed`; no runtime network access. | `TestNoExternalAssets` |
 | NFR-03 | htmx shall be pinned to a specific 4.x version with its license in `web/static/js/`. | `TestNoExternalAssets` + repo review |
 | NFR-04 | Dynamic pages shall set the security headers and CSP in §4.8. | `TestSecurityHeaders` |
-| NFR-05 | Cross-origin `POST` requests shall be rejected. | `TestCSRFOrigin` |
+| NFR-05 | Cross-origin `POST` requests shall be rejected. | `TestCSRFOrigin`, `TestSameOriginRequest` |
 | NFR-06 | List rendering shall not re-serialize character XML. | Code review |
 | NFR-07 | The UI shall pass the accessibility checks in §4.9. | Manual checklist |
 | NFR-08 | The UI shall match DESIGN.md at 360, 768, 1024, and 1440px. | Manual checklist |
-| NFR-09 | `task generate-check`, `task test`, `task build`, and `task docs-build` shall pass. | CI |
+| NFR-09 | `task generate-check`, `task test`, `go test -race ./...`, `task build`, and `task docs-build` shall pass. | CI |
 | NFR-10 | Committed `*_templ.go` files shall match their sources; CI fails on drift. | `task generate-check` |
 | NFR-11 | The templ generator shall be pinned with a `tool` directive. | `go.mod` review |
 | NFR-12 | View rendering shall rely on templ's escaping; `templ.Raw` is forbidden for character XML and user values. | Code review + test |
 | NFR-13 | HTML shall be `no-store`; `/static/*` shall be `public, max-age=86400` (`no-cache` in dev). | `TestRouterStaticCache`, `TestRouterIndexEmpty` |
-| NFR-14 | Tokens shall be generated with `crypto/rand` and compared in constant time. | Code review + test |
+| NFR-14 | Tokens shall be generated with `crypto/rand` and compared in constant time. | `TestGenerateToken`, `TestTokensEqual` |
 | NFR-15 | Server file access shall resolve absolute paths, reject NUL bytes, and require regular files/directories. | `TestPathValidation` |
 | NFR-16 | Campaign state reads shall be safe under concurrent requests. | `go test -race` |
 | NFR-17 | Filename resolution and auto-suffixing shall be deterministic in document order and case-insensitive per directory. | `TestAssignUniqueNames`, `TestExtractCollisions` |
@@ -686,7 +700,21 @@ then the loader shows an error and the server stays available.
 **A-14 Token auth**
 Given a non-loopback bind,
 when I open the logged URL with `?token=...`,
-then I receive a cookie and a clean redirect; without a token I get 401.
+then I receive an HttpOnly SameSite=Strict cookie and a clean (`303`) redirect;
+without a token or with a tampered cookie I get `401`, including for `/static/*`.
+Loopback binds work without a token.
+
+**A-26 Cross-origin POST**
+Given a loaded server,
+when a browser submits a form from another origin or with
+`Sec-Fetch-Site: cross-site`,
+then the request returns `403` and changes no state.
+
+**A-27 Security headers**
+Given any response,
+then it carries the §4.8 CSP, `X-Content-Type-Options: nosniff`, and
+`Referrer-Policy: no-referrer`; HTML has no inline styles and the layout includes
+the htmx config meta with `includeIndicatorCSS: false`.
 
 **A-15 Port fallback**
 Given 8080 is occupied,
@@ -756,18 +784,18 @@ with the character count, and SIGINT shuts down within 5 seconds.
 | Parser | Name capture (plain and entity-split), missing name fallback, existing golden fixture |
 | Encoder | `encodeCharacter` bytes equal `tests/expected_character_id-00001_4.xml`; ZIP entry bytes match |
 | Filenames | `TestNormalizeFilename` (defaults, extension normalization, invalid names, reserved names, 255-byte limit); `TestAssignUniqueNames` (case-insensitive collisions, `_1` suffixes, per-directory namespaces) |
-| Views | Render `CharacterDetail`, `CharacterList`, `ExtractResult`, and `SaveDialog` to a buffer; assert escaped XML/user data, active row, extraction fields, and htmx targets |
+| Views | Render `Layout`, `Loader`, `Browse`, `CharacterDetail`, `CharacterList`, `ExtractResult`, and `SaveDialog` to a buffer; assert escaped XML/user data, active row, extraction fields, htmx targets, the htmx config meta, the footer version, and no inline styles |
 | Loader | `TestServeEmptyLoader`, `TestLoadCampaignRoute`, `TestLoadCampaignRouteInvalidPathKeepsServerAlive`, `TestBrowse`, `TestBrowseInvalidPath`, `TestBrowseRedirectsWhenLoaded` |
 | Handlers | `TestRouterIndexEmpty`, `TestRouterIndexLoaded`, `TestIndexListsCharacters`, `TestCharacterDetail`, `TestFragmentNegotiation`, static cache/missing, 404, 405 |
 | Extraction | `TestExtractSelected`, `TestExtractDefaultFilename`, `TestExtractPerCharacterDirs`, `TestExtractAll`, `TestExtractOnly`, `TestExtractNoSelection`, `TestExtractUnknownID`, `TestExtractBadOutDir`, `TestExtractInvalidFilenameWritesNothing`, `TestExtractCollisions`, `TestExtractFullPagePreservesForm`, `TestExtractWithoutCampaign` (`t.TempDir()` + `t.Chdir()`) |
-| Download | `TestDownloadZip`, `TestDownloadZipCollisions`, `TestDownloadInvalidFilename` (ZIP bytes, edited names, suffixes, no disk writes) |
+| Download | `TestDownloadZip`, `TestDownloadZipCollisions`, `TestDownloadZipEntryNamesAreSafe`, `TestDownloadInvalidFilename` (ZIP bytes, edited names, suffixes, plain entry names, no disk writes) |
 | Save dialog | `TestSaveDialog`, `TestSaveDialogInvalidDir`, `TestSaveDialogUnknownID`, plus `TestLibraryExtractionForm` and `TestDetailExtractButton` for markup |
-| Paths | Campaign path resolved to absolute; duplicate IDs rejected; NUL/ID separator checks in Phase 5 |
-| Auth | Non-loopback token URL, cookie round-trip, 401, constant-time helper, loopback bypass (Phase 5) |
+| Paths | Campaign path resolved to absolute; duplicate IDs rejected; `TestPathValidation` covers NUL paths for browse, save dialog, and campaign loading |
+| Auth | `TestGenerateToken`, `TestTokensEqual`, `TestAuthenticatedURL`, `TestStartupAuth`, `TestTokenAuth` (query token, cookie round-trip, static assets, 401, tampered cookie), `TestLoopbackNoToken` |
 | Ports | `TestListenExplicit`, `TestListenScansRange` (injected range), `TestListenAllBusy`, `TestListenExplicitBusy` |
-| Security | Origin/`Sec-Fetch-Site` rejection, CSP/headers, cache headers |
-| Generated | `task generate-check` fails on stale/missing `*_templ.go` |
-| Server | `TestHTTPServerTimeouts`, `TestLoadCampaign`, `TestServeBadFileBeforeListen`, `TestServeGracefulShutdown`, `-race` |
+| Security | `TestCSRFOrigin`, `TestSameOriginRequest`, `TestSecurityHeaders`, `TestNoInlineStyles`, cache headers |
+| Generated | `task generate-check` fails on stale/missing `*_templ.go`; CI runs it before tests |
+| Server | `TestHTTPServerTimeouts`, `TestLoadCampaign`, `TestServeBadFileBeforeListen`, `TestServeGracefulShutdown`, `TestServerShowsVersion`, `-race` |
 | Browser (optional) | `task ui-smoke` (Lightpanda: app.js/htmx boot, accessibility labels, save dialog, extraction) and `task ui-visual` (Playwright screenshots at 360/768/1024/1440); both skip cleanly when the tool is absent |
 | Manual | Keyboard-only pass, screen-reader spot check, save dialog, four viewport widths, no external requests |
 
@@ -845,33 +873,43 @@ useful for HTTP status/header checks but cannot verify the rendered DOM.
 - [x] Add `hx-disable`, `hx-indicator`, `innerMorph`, `aria-live`.
 - [x] Add “Extract this character” on the detail panel.
 
-### Phase 5 — Auth, hardening, tests, docs `[ ]`
-- [ ] Implement non-loopback token generation, URL, cookie, and middleware.
-- [ ] Origin/`Sec-Fetch-Site` checks; security and cache headers; CSP.
-- [ ] Add parser, encoder, view, loader, browse, extraction, ZIP, auth, port, and server tests.
-- [ ] Add CI `generate-check` and `-race` for server tests.
-- [ ] Run `gofmt`, `go vet ./...`, `task test`, `task build`; manual browser pass.
-- [ ] Update `README.md`, `docs-site/src/content/docs/command-reference.mdx`,
-  `quickstart.mdx`, and `usage-examples.mdx` with `--serve`; replace
-  “zero dependencies” claims with “single binary, no external runtime”.
-- [ ] Run `task docs-build`; update `AGENTS.md` repo map and generate commands.
+### Phase 5 — Auth, hardening, tests, docs `[x]`
+- [x] Implement non-loopback token generation, URL, cookie, and middleware.
+- [x] Origin/`Sec-Fetch-Site` checks; security and cache headers; CSP; htmx
+      config meta with indicator CSS disabled.
+- [x] Add parser, encoder, view, loader, browse, extraction, ZIP, auth, port, and
+      server tests.
+- [x] Add CI `generate-check` and `go test -race ./...`.
+- [x] Show the build version in the full-page footer.
+- [x] Run `gofmt`, `go vet ./...`, `task test`, `task build`, and `task ui-smoke`.
+- [x] Update `README.md`, `docs-site/src/content/docs/command-reference.mdx`,
+      `quickstart.mdx`, and `usage-examples.mdx` with `--serve`; replace
+      “zero dependencies” claims with “single binary, no external runtime”.
+- [x] Run `task docs-build`; update `AGENTS.md` and `docs-site/AGENTS.md`.
+- [x] Visual review at 360/768/1024/1440 via `task ui-visual`; inspect the
+      screenshots under `dist/ui-screenshots/`.
+- [ ] Screen-reader spot check and keyboard-only pass remain for the reviewer.
 
 ## 10. Definition of Done
 
-- [ ] All FR/NFR rows have passing automated or documented manual verification.
-- [ ] `task generate-check` passes; no stale `*_templ.go` files.
-- [ ] `task test` passes, including the unchanged golden test and `-race`.
-- [ ] `task build` produces a single binary that serves the UI with no external
+- [x] All FR/NFR rows have passing automated verification; the remaining manual
+  accessibility review is listed below.
+- [x] `task generate-check` passes; no stale `*_templ.go` files.
+- [x] `task test` passes, including the unchanged golden test and `-race`.
+- [x] `task build` produces a single binary that serves the UI with no external
   files.
-- [ ] Only `github.com/a-h/templ` and its transitive modules were added to
+- [x] Only `github.com/a-h/templ` and its transitive modules were added to
   `go.mod`; the `tool` directive pins the generator.
-- [ ] `go vet ./...` and `gofmt -l .` are clean.
-- [ ] `task docs-build` passes with the new command documented.
-- [ ] Manual checks: loader, browse, preview, filename overrides, save dialog,
-  collision suffixes, extraction to chosen directories, ZIP download, token
-  auth, 360/768/1024/1440 widths, keyboard-only flow, screen-reader
-  announcement, reduced motion.
-- [ ] `SPEC.md` status markers, `AGENTS.md`, and `DESIGN.md` are consistent.
+- [x] `go vet ./...` and `gofmt -l .` are clean.
+- [x] `task docs-build` passes with the new command documented.
+- [x] `task ui-smoke` passes for app.js/htmx boot, accessibility labels, the save
+  dialog, and extraction.
+- [x] `task ui-visual` produced and we inspected the 360/768/1024/1440
+  screenshots.
+- [x] Server-rendered full pages show the build version in the footer.
+- [ ] Manual screen-reader spot check and keyboard-only pass remain for the
+  reviewer.
+- [x] `SPEC.md` status markers, `AGENTS.md`, and `DESIGN.md` are consistent.
 
 ## 11. Decision Log
 
@@ -896,13 +934,17 @@ useful for HTTP status/header checks but cannot verify the rendered DOM.
 | D-17 | Name collisions | Auto-suffix `_1`, `_2`, … before `.xml` within the request |
 | D-18 | templ pin | v0.3.1020, the newest release compatible with Go 1.25.7; pinned with a `tool` directive and committed generated views |
 | D-19 | Dev cache mode | `version == "dev"` selects `Cache-Control: no-cache` for `/static/*`; release builds use `public, max-age=86400` |
-| D-20 | Phase 2 non-loopback binds | Allowed with a startup warning until Phase 5 token auth lands; the default scan remains loopback-only |
+| D-20 | Phase 2 non-loopback binds | Superseded by D-27; non-loopback binds now generate a token before serving |
 | D-21 | htmx pin | Vendored htmx 4.0.2 as `web/static/js/htmx.min.js` with the 0BSD license; `web/static/js/HTMX_VERSION` is canonical and Task targets update patch/minor/major versions |
 | D-22 | Phase 3 route scope | Loader/browse forms use native full-page navigation; character links use htmx `#detail`/`innerMorph` only, leaving checkbox state outside the swap target |
 | D-23 | Detail extraction | “Extract this character” submits the main form with `only=<ID>`; `only` wins over checked IDs and `all`, so the detail panel can reuse the row’s edited filename and directory without duplicating inputs |
 | D-24 | Save dialog transport | Browse uses `hx-get` into `<dialog id="save-dialog">`; `app.js` adds the current filename/directory to the request and opens the dialog after the swap. Confirming only copies values into `file_<ID>`/`dir_<ID>` and never submits or writes |
 | D-25 | No-JavaScript gate | Browse controls use `fgce-js-only`; `app.js` adds `fgce-js` to `<html>`, so they are hidden without scripting while inline filename fields and “Extract selected/all” use normal form navigation |
 | D-26 | Extraction write order | Validate every directory, filename, and collision, then encode every document, then write. Validation failures create no files, and encoder failures cannot leave a half-written batch |
+| D-27 | Non-loopback auth | Generate 32 random bytes (`crypto/rand`) as base64url; log one `?token=` URL; a valid query token sets the `fgce_token` HttpOnly/SameSite=Strict/Path=/ cookie and `303` redirects to the clean URL; cookies and query tokens are compared with `subtle.ConstantTimeCompare`; all routes, including `/static/*`, return a self-contained `401` page without credentials |
+| D-28 | Cross-origin protection | Reject unsafe methods when `Origin` is present and its host/scheme does not match the request, or when `Sec-Fetch-Site: cross-site`; respond `403` |
+| D-29 | Phase 5 headers | Every response sets the §4.8 CSP, `nosniff`, and `no-referrer`; `Layout` carries the htmx config meta with `includeIndicatorCSS: false` so no inline styles are needed |
+| D-30 | Version display | Server full pages show `Version <main.version>` in the footer; the value defaults to `dev` and uses the same build injection as the CLI |
 
 No open questions remain. New questions should be added here with a proposed
 default before implementation changes.

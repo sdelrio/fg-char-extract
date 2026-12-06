@@ -210,6 +210,22 @@ for campaign in "$HOME/SmiteWorks/Fantasy Grounds/campaigns"/*/; do
 done
 ```
 
+## Optional Local Web UI
+
+Prefer clicking to command-line runs? Start the built-in UI instead:
+
+```bash
+fg-char-extract --serve "$HOME/SmiteWorks/Fantasy Grounds/campaigns/MyAwesomeCampaign/db.xml"
+```
+
+Open the logged `http://127.0.0.1:8080/` URL, tick the characters you want, edit each output
+filename if needed, choose an existing output directory, and press **Extract selected**. The
+optional **Download ZIP** button uses the same edited filenames and never writes to disk.
+
+If you start without a file, the loader lets you type a server-side path or browse for `db.xml`.
+Binding a non-loopback address requires the one-time token printed at startup; open the
+authenticated URL once to set the cookie.
+
 ## Troubleshooting
 
 ### No Characters Extracted

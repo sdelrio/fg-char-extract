@@ -13,6 +13,7 @@ type PageData struct {
 	Title     string
 	Eyebrow   string
 	ActiveNav string
+	Version   string
 	Content   templ.Component
 }
 

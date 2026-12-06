@@ -37,6 +37,9 @@ This directory holds the Astro + Starlight site published to
   `url('/fg-char-extract/images/...')`.
 - The home page uses the `splash` template and hides Starlight's title panel via
   `main:has(.fgce-home)`. Keep the `<h1 class="fgce-sr-only">` for accessibility.
+- Describe the app as a **single binary with no external runtime**, not “zero
+  dependencies”. Document `--serve` as the current UI (loader, browse, preview,
+  extract, ZIP) and mention the non-loopback token requirement.
 
 ## Commands
 
