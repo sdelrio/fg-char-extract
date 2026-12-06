@@ -48,6 +48,11 @@ tasks:
     cmds:
       - go run ./cmd/fg-char-extract ./testdata/db.xml
 
+  run-serve:
+    desc: Run against local db.xml starting web server
+    cmds:
+      - go run ./cmd/fg-char-extract --serve --addr 127.0.0.1:9090 ./testdata/db.xml
+
   test:
     desc: Run unit tests
     deps: [generate]
