@@ -1,10 +1,10 @@
 # SPEC.md — FG Character Extractor
 
 **Status:** Living specification (Spec-Driven Development)
-**Baseline:** CLI implemented (v0.2.0) · **Pending:** local web UI (`--serve`)
+**Baseline:** CLI implemented (v0.2.0) · **Phase 2:** `--serve` skeleton implemented · **Pending:** loader/library UI (Phases 3–5)
 **Last updated:** 2026-12-06
 **Design contract:** [DESIGN.md](DESIGN.md) · **Agent rules:** [AGENTS.md](AGENTS.md) · [docs-site/AGENTS.md](docs-site/AGENTS.md)
-**View engine:** [`templ`](https://templ.guide/) (pending)
+**View engine:** [`templ`](https://templ.guide/) v0.3.1020 (pinned with a `tool` directive)
 
 ## 1. Purpose
 
@@ -43,15 +43,20 @@ This spec covers:
 ### 3.1 CLI
 
 ```text
-fg-char-extract [filename]
+fg-char-extract [flags] [filename]
 fg-char-extract --version | -v
+fg-char-extract --serve [--addr host:port] [filename]
 ```
 
 | Input | Behavior |
 | --- | --- |
 | no argument | Reads `db.xml` in the current directory |
 | `filename` | Reads the given path |
-| `--version`, `-v` | Prints `fg-char-extract version <version>`; exits 0 |
+| `--serve`, `-s` | Starts the local web UI (§4.4); without it, CLI extraction is unchanged |
+| `--addr` | With `--serve`, binds exactly that address; without `--serve`, usage error (exit 2) |
+| `--version`, `-v` | Prints `fg-char-extract version <version>`; exits 0; takes precedence over input and server flags |
+| `--help`, `-h` | Prints usage; exits 0 |
+| usage error | Prints the error and usage to stderr; exits 2 |
 | any failure | Logs to stderr with `slog`; exits 1 |
 
 Version defaults to `dev`; release builds inject it with
@@ -94,16 +99,16 @@ feature targets the following layout:
 
 | Path | Responsibility |
 | --- | --- |
-| `main.go` | entry point, flag parsing, CLI/server dispatch |
+| `main.go` | entry point, flag parsing, exit codes, CLI/server dispatch |
 | `parse.go` | `Character`, `parse`, `skipElement` |
-| `output.go` | `encodeCharacter`, `writeCharacter`, ZIP writing |
-| `server.go` | router, handlers, campaign state, port selection, shutdown |
-| `web/views/*.templ` | typed components (loader, list, detail, result, browser) |
+| `output.go` | `encodeCharacter`, `writeCharacter`, ZIP writing (Phase 4) |
+| `server.go` | router, skeleton handler, campaign state, listener/port selection, shutdown |
+| `web/views/*.templ` | typed components (currently `Layout`; loader, list, detail, result, browser in Phase 3) |
 | `web/views/*_templ.go` | generated Go views (committed) |
-| `web/static/` | embedded CSS, JS, fonts, logo |
-| `main_test.go`, `server_test.go` | golden CLI test + handler/server tests |
+| `web/static/` | embedded CSS, JS, fonts, logo (`css/app.css` now; the rest in Phase 3) |
+| `main_test.go`, `main_flags_test.go`, `server_test.go` | golden CLI test, flag/exit-code tests, handler/server tests |
 | `tests/` | `db.xml` fixture and expected output |
-| `Taskfile.yml` | build, generate, cross-build, test, docs, clean |
+| `Taskfile.yml` | build, generate, generate-check, cross-build, test, docs, clean |
 | `docs-site/` | Astro/Starlight documentation (own rules) |
 | `.github/workflows/` | PR checks, Pages, release-please |
 
@@ -186,8 +191,8 @@ Rules:
 - `--addr` present: bind exactly that address; fail if it is busy. Port `0`
   remains valid for tests and logs the actual port.
 - `--addr` without `--serve` is a usage error (exit 2).
-- Binding a non-loopback host enables token auth (§4.8) and logs a warning about
-  plain HTTP.
+- Binding a non-loopback host logs a warning and remains unauthenticated until
+  Phase 5 implements token auth (§4.8). The default scan only tries loopback.
 - SIGINT/SIGTERM triggers graceful shutdown with a 5-second deadline.
 
 ### 4.5 UX Flow
@@ -237,6 +242,11 @@ cacheable responses: `/static/*` uses `Cache-Control: public, max-age=86400`;
 `dev` builds use `no-cache`. Fragment responses are selected with
 `HX-Request: true`; without it, the server renders the full page. Fragments are
 `templ` components; full pages wrap them in `Layout`.
+
+Phase 2 implements `GET /` (server skeleton showing campaign status) and
+`GET /static/*`; unknown paths render an HTML 404, and wrong methods return 405.
+The loader, library, browse, extract, and download routes land in Phases 3–4.
+`dev` mode is selected when the binary version is `dev`.
 
 | ID | Method / Path | HX-Request | Response |
 | --- | --- | --- | --- |
@@ -416,6 +426,10 @@ func writeCharacter(c *Character) error
   (path, character count), extraction (count, output directory, filenames), and
   errors. Never log full character XML or the token again after startup.
 
+Phase 2 implements the loopback default, startup logging, the absolute campaign
+path, and the non-loopback warning. Token generation, the cookie middleware,
+Origin/`Sec-Fetch-Site` checks, and the security/CSP headers land in Phase 5.
+
 ### 4.9 Design and Accessibility
 
 The UI shall follow [DESIGN.md](DESIGN.md), especially §3 tokens, §6 page
@@ -459,21 +473,24 @@ chrome, §7 components, §8 motion, and §9 htmx 4 rules.
 ### 4.10 View Layer (`templ`)
 
 - Add `github.com/a-h/templ` and pin the generator with a Go 1.24+ tool
-  directive:
+  directive. v0.3.1020 is the newest release compatible with the repository's
+  Go 1.25.7 toolchain (later releases require Go 1.26):
 
   ```bash
-  go get github.com/a-h/templ
-  go get -tool github.com/a-h/templ/cmd/templ
+  go get github.com/a-h/templ@v0.3.1020
+  go get -tool github.com/a-h/templ/cmd/templ@v0.3.1020
   go tool templ generate -include-version=false
   ```
 
 - `.templ` sources live in `web/views/`; generated `*_templ.go` files are
   committed so `go build ./...` works from a clean checkout.
 - `task generate` runs `go tool templ generate -include-version=false`;
-  `task generate-check` fails if generated files changed or are untracked. CI
-  runs the check.
-- Typed components, not `map[string]any`:
-  `Layout(PageData)`, `Loader(LoaderData)`, `Browse(BrowseData)`,
+  `task generate-check` regenerates and fails if any `web/views/*_templ.go` file
+  is modified or untracked. `task build` and `task test` depend on `generate`.
+  The PR workflow will call `generate-check` in Phase 5.
+- Phase 2 ships `Layout(PageData)`, a server skeleton with the FG header, panel,
+  and footer. Phase 3 extends the same package with the remaining typed
+  components: `Loader(LoaderData)`, `Browse(BrowseData)`,
   `SaveDialog(SaveDialogData)`, `CharacterList([]Character, selectedID string)`,
   `CharacterDetail(Character, xml string)`, `ExtractResult(ExtractResult)`,
   `ErrorPanel(string)`.
@@ -496,9 +513,9 @@ chrome, §7 components, §8 motion, and §9 htmx 4 rules.
 
 | ID | Requirement | Verification |
 | --- | --- | --- |
-| FR-01 | `--serve` shall start the UI; without it, CLI extraction shall be unchanged. | CLI + server tests |
-| FR-02 | `--version`/`-v` shall print the version and exit 0 before reading input. | `TestVersionWins` |
-| FR-03 | `--serve` with a filename shall load and parse it before listening; read/parse/duplicate-ID failures exit 1. | `TestServeBadFile` |
+| FR-01 | `--serve` shall start the UI; without it, CLI extraction shall be unchanged. | `TestParseArgs`, `TestRun` |
+| FR-02 | `--version`/`-v` shall print the version and exit 0 before reading input. | `TestMainRunVersion`, `TestMainRunVersionWinsOverUsageError` |
+| FR-03 | `--serve` with a filename shall load and parse it before listening; read/parse/duplicate-ID failures exit 1. | `TestServeBadFileBeforeListen`, `TestLoadCampaignDuplicateID` |
 | FR-04 | `--serve` without a filename shall start empty and render the loader. | `TestServeEmptyLoader` |
 | FR-05 | `POST /campaign` shall load a server-side path, reject a second load with 409, and keep the server alive on parse errors. | `TestLoadCampaign` |
 | FR-06 | `GET /browse` shall list parent, directories, and `*.xml` files and allow selecting one. | `TestBrowse` |
@@ -511,16 +528,18 @@ chrome, §7 components, §8 motion, and §9 htmx 4 rules.
 | FR-13 | Unknown IDs shall fail the request before any file is written. | `TestExtractUnknownID` |
 | FR-14 | The result fragment shall show each resolved directory and final filename. | `TestExtractResult` |
 | FR-15 | `POST /download` shall return a ZIP of the selected characters without writing files. | `TestDownloadZip` |
-| FR-16 | Default port selection shall scan 8080–9090 and exit 1 when all are busy. | `TestPortScan` |
+| FR-16 | Default port selection shall scan 8080–9090 and exit 1 when all are busy. | `TestListenScansRange`, `TestListenAllBusy`, `TestListenExplicitBusy` |
 | FR-17 | Non-loopback binds shall require a token; valid `?token=` sets a cookie and redirects. | `TestTokenAuth` |
 | FR-18 | Loopback binds shall not require a token. | `TestLoopbackNoToken` |
-| FR-19 | SIGINT/SIGTERM shall stop the server within 5 seconds. | `TestGracefulShutdown` |
+| FR-19 | SIGINT/SIGTERM shall stop the server within 5 seconds. | `TestServeGracefulShutdown` |
 | FR-20 | `GET` requests shall never create or modify files. | `TestGetIsReadOnly` |
 | FR-21 | Empty filename overrides shall fall back to `character_<ID>_<Level>.xml`. | `TestDefaultFilename` |
 | FR-22 | Filename overrides shall be validated per §4.7 and rejected with 400 before writing. | `TestFilenameValidation` |
 | FR-23 | Duplicate final names in the same directory shall get `_1`, `_2`, … suffixes. | `TestFilenameCollisions` |
 | FR-24 | `GET /save-dialog` shall return a directory/filename picker fragment for one character. | `TestSaveDialog` |
 | FR-25 | ZIP entries shall use the edited filenames and the same auto-suffix results. | `TestZipFilenames` |
+| FR-26 | `--addr` without `--serve`, unknown flags, and extra filenames shall be usage errors (exit 2); `--help` shall print usage and exit 0. | `TestParseArgs`, `TestMainRunUsageError`, `TestMainRunHelp` |
+| FR-27 | `GET /` shall render the FG shell with the absolute campaign path and character count when a campaign is loaded. | `TestRouterIndexEmpty`, `TestRouterIndexLoaded`, `TestLoadCampaign` |
 
 ### 5.2 Non-Functional
 
@@ -538,7 +557,7 @@ chrome, §7 components, §8 motion, and §9 htmx 4 rules.
 | NFR-10 | Committed `*_templ.go` files shall match their sources; CI fails on drift. | `task generate-check` |
 | NFR-11 | The templ generator shall be pinned with a `tool` directive. | `go.mod` review |
 | NFR-12 | View rendering shall rely on templ's escaping; `templ.Raw` is forbidden for character XML and user values. | Code review + test |
-| NFR-13 | HTML shall be `no-store`; `/static/*` shall be `public, max-age=86400` (`no-cache` in dev). | `TestCacheHeaders` |
+| NFR-13 | HTML shall be `no-store`; `/static/*` shall be `public, max-age=86400` (`no-cache` in dev). | `TestRouterStaticCache`, `TestRouterIndexEmpty` |
 | NFR-14 | Tokens shall be generated with `crypto/rand` and compared in constant time. | Code review + test |
 | NFR-15 | Server file access shall resolve absolute paths, reject NUL bytes, and require regular files/directories. | `TestPathValidation` |
 | NFR-16 | Campaign state reads shall be safe under concurrent requests. | `go test -race` |
@@ -670,23 +689,35 @@ Given two selected characters with the same edited filename,
 when I download the ZIP,
 then the entries are `name.xml` and `name_1.xml`.
 
+**A-24 Usage errors**
+Given `--addr` without `--serve`,
+when I run the binary,
+then it prints usage to stderr and exits 2; `--help` prints usage and exits 0.
+
+**A-25 Server skeleton**
+Given `tests/db.xml`,
+when I run `fg-char-extract --serve tests/db.xml`,
+then the startup log shows the URL and absolute path, `GET /` renders the shell
+with the character count, and SIGINT shuts down within 5 seconds.
+
 ## 7. Test Plan
 
 | Layer | Tests |
 | --- | --- |
+| CLI | `TestParseArgs` table (defaults, `-s`/`--serve`, `--addr`, version precedence, help, usage errors); `TestMainRunVersion`; `TestMainRunUsageError`; `TestMainRunHelp` |
 | Parser | Name capture (plain and entity-split), missing name fallback, existing golden fixture |
 | Encoder | `encodeCharacter` bytes equal `tests/expected_character_id-00001_4.xml`; ZIP entry bytes match |
 | Filenames | Defaults, extension normalization, invalid names, reserved names, case-insensitive collisions, `_1` suffixes, ZIP names |
-| Views | Render each templ component; assert escaped XML, fragment markup, DESIGN classes |
-| Loader | Empty state, path load, browse listing, invalid path, second load returns 409 |
-| Handlers | Table-driven `httptest` for `/`, `/campaign`, `/browse`, `/save-dialog`, `/characters/{id}`, `/extract`, `/download` |
-| Extraction | `t.TempDir()` + `t.Chdir()`; chosen output dir, per-character dirs, filenames, bytes, no partial writes |
-| Paths | Missing/unwritable directory, relative path resolution, NUL rejection, ID separators |
-| Auth | Non-loopback token URL, cookie round-trip, 401, constant-time helper, loopback bypass |
-| Ports | Scan helper with occupied ports; all-busy error; explicit-address failure |
+| Views | Render `Layout` with empty and loaded campaign state; assert shell markup, absolute path, count, FG classes |
+| Loader | Empty state, path load, browse listing, invalid path, second load returns 409 (Phase 3) |
+| Handlers | `TestRouterIndexEmpty`, `TestRouterIndexLoaded`, static cache/missing, 404, 405; remaining routes in Phases 3–4 |
+| Extraction | `t.TempDir()` + `t.Chdir()`; chosen output dir, per-character dirs, filenames, bytes, no partial writes (Phase 4) |
+| Paths | Campaign path resolved to absolute; duplicate IDs rejected; NUL/ID separator checks in Phase 5 |
+| Auth | Non-loopback token URL, cookie round-trip, 401, constant-time helper, loopback bypass (Phase 5) |
+| Ports | `TestListenExplicit`, `TestListenScansRange` (injected range), `TestListenAllBusy`, `TestListenExplicitBusy` |
 | Security | Origin/`Sec-Fetch-Site` rejection, CSP/headers, cache headers |
 | Generated | `task generate-check` fails on stale/missing `*_templ.go` |
-| Server | Ephemeral `127.0.0.1:0`, startup log, graceful shutdown, `-race` |
+| Server | `TestHTTPServerTimeouts`, `TestLoadCampaign`, `TestServeBadFileBeforeListen`, `TestServeGracefulShutdown`, `-race` |
 | Manual | Keyboard-only pass, screen-reader spot check, save dialog, four viewport widths, no external requests |
 
 Tests shall not depend on port 8080 being free. Tests that change directory must
@@ -722,15 +753,16 @@ not run in parallel. Port-scan tests should inject a small range or use
 - [x] Keep `writeCharacter` filename/overwrite behavior unchanged.
 - [x] `task test` passes; golden file unchanged.
 
-### Phase 2 — Tooling and server skeleton `[ ]`
-- [ ] Add `--serve`, `-s`, `--addr`, `--help`; preserve `-v`/`--version`.
-- [ ] Validate flags; exit 2 for usage errors.
-- [ ] Implement port selection: default scan 8080–9090, explicit exact, all-busy error.
-- [ ] Add `github.com/a-h/templ` and the `tool` directive; commit `go.mod`/`go.sum`.
-- [ ] Add `task generate` and `task generate-check`; wire `build`/`test`.
-- [ ] Add `server.go`, `Campaign` state, router, timeouts, graceful shutdown.
-- [ ] Add `web/static/` embed tree; serve with content types and cache headers.
-- [ ] Log startup URL and absolute input path.
+### Phase 2 — Tooling and server skeleton `[x]`
+- [x] Add `--serve`, `-s`, `--addr`, `--help`; preserve `-v`/`--version`.
+- [x] Validate flags; exit 2 for usage errors.
+- [x] Implement port selection: default scan 8080–9090, explicit exact, all-busy error.
+- [x] Add `github.com/a-h/templ` v0.3.1020 and the `tool` directive; commit `go.mod`/`go.sum`.
+- [x] Add `task generate` and `task generate-check`; wire `build`/`test`.
+- [x] Add `server.go`, `Campaign` state, router, timeouts, graceful shutdown.
+- [x] Add `web/static/` embed tree; serve with content types and cache headers.
+- [x] Log startup URL and absolute input path.
+- [x] Add CLI, listener, campaign, router, static-cache, and shutdown tests.
 
 ### Phase 3 — Loader, browse, and preview `[ ]`
 - [ ] Implement `GET /`, `POST /campaign`, `GET /browse` with empty/loaded states.
@@ -803,6 +835,9 @@ not run in parallel. Port-scan tests should inject a small range or use
 | D-15 | Output filenames | Per-character editable field prefilled with `character_<ID>_<Level>.xml`, plus an in-app save dialog |
 | D-16 | Filename scope | Edited names apply to disk writes and ZIP entries |
 | D-17 | Name collisions | Auto-suffix `_1`, `_2`, … before `.xml` within the request |
+| D-18 | templ pin | v0.3.1020, the newest release compatible with Go 1.25.7; pinned with a `tool` directive and committed generated views |
+| D-19 | Dev cache mode | `version == "dev"` selects `Cache-Control: no-cache` for `/static/*`; release builds use `public, max-age=86400` |
+| D-20 | Phase 2 non-loopback binds | Allowed with a startup warning until Phase 5 token auth lands; the default scan remains loopback-only |
 
 No open questions remain. New questions should be added here with a proposed
 default before implementation changes.
