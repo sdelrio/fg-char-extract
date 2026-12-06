@@ -1,8 +1,23 @@
 ---
-description: Implement the next unblocked GitHub issue, or the issue number passed
+description: Implement the next unblocked GitHub issue (or the one passed), optionally opening a PR
 ---
 
-Implement a GitHub issue in this repository. Optional argument: `$ARGUMENTS`.
+Implement a GitHub issue in this repository. Arguments: `$ARGUMENTS`.
+
+Supported forms:
+
+```text
+/implement-issue                 # next unblocked issue, push to current branch
+/implement-issue 20              # explicit issue, push to current branch
+/implement-issue --pr            # next unblocked issue, open a PR
+/implement-issue 20 --pr         # explicit issue, open a PR
+/implement-issue --pr 20         # same
+/implement-issue https://github.com/sdelrio/fg-char-extract/issues/20 --pr
+```
+
+Set `PR_MODE=true` when `$ARGUMENTS` contains `--pr`; remove that token before
+parsing the issue. Treat the remaining text as an issue number (`20`, `#20`) or
+a GitHub issue URL.
 
 ## 1. Resolve the issue
 
@@ -12,13 +27,13 @@ Implement a GitHub issue in this repository. Optional argument: `$ARGUMENTS`.
   ```
 - Confirm the working tree is clean with `git status --porcelain`. If it is not,
   stop and report the files; do not stash or discard user work.
-- If `$ARGUMENTS` contains an issue number (`20`, `#20`) or a GitHub issue URL,
-  use that issue. Set `N` to its number and run
+- If the remaining argument contains an issue number or URL, use that issue. Set
+  `N` to its number and run
   `gh issue view "$N" --json number,title,body,labels,state`.
 - If the issue is closed, stop and report it.
 - If an explicit issue still has open blockers, say so and continue only because
   the user explicitly selected it.
-- If no argument was given:
+- If no issue number was supplied:
   - List open issues not labeled `in-progress`:
     ```bash
     gh issue list --state open --limit 100 \
@@ -35,8 +50,8 @@ Implement a GitHub issue in this repository. Optional argument: `$ARGUMENTS`.
   - If none is eligible, stop and report that every open issue is blocked or in
     progress. Do not guess.
 - Read the issue body, `SPEC.md`, `DESIGN.md`, `AGENTS.md`, and any files the
-  issue references. Show the chosen issue and a short implementation plan before
-  editing.
+  issue references. Show the chosen issue, whether `PR_MODE` is on, and a short
+  implementation plan before editing.
 
 ## 2. Mark the issue in progress
 
@@ -57,9 +72,10 @@ Treat `SPEC.md` as the source of truth. Update it in the same change:
   behavior or an implementation choice changes;
 - keep `DESIGN.md`, `AGENTS.md`, and `docs-site/AGENTS.md` consistent.
 
-Do not close the issue unless `SPEC.md` changed. Work on the current branch when
-it is clean. If `main` is protected, create `issue-<N>-<short-slug>`, commit,
-push, and open a PR with `Closes #<N>`.
+Do not close the issue unless `SPEC.md` changed. If `PR_MODE=true`, create a
+branch named `issue-<N>-<short-slug>` before editing; otherwise work on the
+current branch when it is clean. If `main` is protected, set `PR_MODE=true` and
+create that branch before editing.
 
 ### 3.1 Write the test first
 
@@ -116,14 +132,49 @@ If a check fails or the scope is incomplete, leave the issue open and
   commits, do not leave a pushed commit whose tests fail.
 - Use Conventional Commits and reference the issue, for example:
   `feat(server): add --serve skeleton (#21)`.
-- Commit and push the current branch.
-- If the push is rejected because the branch is protected, open a PR with
-  `Closes #<N>` and leave the issue open and `in-progress` until merge.
+- Commit the change.
+
+### If `PR_MODE=true`
+
+```bash
+branch="$(git branch --show-current)"
+test "$branch" != "main"   # never push a PR branch as main
+git push -u origin "$branch"
+gh pr create --base main --head "$branch" \
+  --title "$(git log -1 --format=%s)" \
+  --body "Closes #$N
+
+Implements the scope in #$N.
+
+- SPEC.md updated
+- Tests added/updated and passing
+- Checks: <list the commands and results>"
+```
+
+Leave the issue open with `in-progress`; do not remove dependency edges. The PR
+body's `Closes #N` closes the issue when the PR merges, and dependency cleanup
+is deferred until then (§5.2).
+
+### If `PR_MODE=false`
+
+- Push the current branch.
+- If the push is rejected because the branch is protected, move the commit to a
+  feature branch, push it, and open a PR exactly as above:
+  ```bash
+  git switch -c "issue-$N-<short-slug>"
+  branch="$(git branch --show-current)"
+  git push -u origin "$branch"
+  ```
+  Then create the PR with the same `gh pr create` command, leave the issue open
+  and `in-progress`, and skip §5.1 until merge.
+- If the push succeeds, continue to §5.1.
 
 ## 5. Close and clean up dependencies
 
-Run this only after the change is on the default branch (direct push succeeded
-or the PR is already merged) and all checks pass.
+### 5.1 Direct-push mode
+
+Run this only when `PR_MODE=false`, the direct push succeeded, and all checks
+pass.
 
 ```bash
 # Remove the blocked_by edge from every issue this one blocks.
@@ -145,13 +196,32 @@ gh api "repos/$repo/issues/$N/dependencies/blocking" --jq '.[].number'
 # Every dependent issue should now report no open blocker from this issue.
 ```
 
+### 5.2 After a `--pr` merge
+
+Do not run this before the PR is merged. Once merged, GitHub closes the issue
+through `Closes #N`; then remove the dependency edges and the label:
+
+```bash
+blocker_id="$(gh api "repos/$repo/issues/$N" --jq .id)"
+for blocked in $(gh api "repos/$repo/issues/$N/dependencies/blocking" --jq '.[].number'); do
+  gh api --method DELETE \
+    "repos/$repo/issues/$blocked/dependencies/blocked_by/$blocker_id"
+done
+
+gh issue edit "$N" --remove-label "in-progress"
+```
+
+If the PR is still open, leave the issue and dependencies untouched.
+
 ## 6. Report
 
 Return:
 - issue number and title
-- commit hash / PR URL
+- mode: direct push or PR
+- commit hash and/or PR URL
 - tests added/updated, plus the red command/failure and green result
 - checks run and their result
 - SPEC.md sections updated
-- dependent issues whose `blocked_by` edge was removed
+- issue state: closed, or open waiting for PR merge
+- dependent issues whose `blocked_by` edge was removed (direct mode only)
 - anything intentionally left out of scope
