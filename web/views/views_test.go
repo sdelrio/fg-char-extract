@@ -50,10 +50,38 @@ func TestCharacterListMarksActiveRow(t *testing.T) {
 	if got := strings.Count(body, `aria-current="true"`); got != 1 {
 		t.Errorf("aria-current count = %d, want 1", got)
 	}
-	if !strings.Contains(body, "Alice") || !strings.Contains(body, "Bob") {
-		t.Error("character list missing names")
-	}
 	if !strings.Contains(body, `hx-target="#detail"`) {
 		t.Error("character list missing htmx detail target")
 	}
+
+	for _, want := range []string{"Alice", "Level 3", "id-1"} {
+		if !strings.Contains(linkContaining(t, body, "Alice"), want) {
+			t.Errorf("Alice card link missing %q", want)
+		}
+	}
+	for _, want := range []string{"Bob", "Level 5", "id-2"} {
+		if !strings.Contains(linkContaining(t, body, "Bob"), want) {
+			t.Errorf("Bob card link missing %q", want)
+		}
+	}
+}
+
+// linkContaining returns the anchor element around text so tests can assert
+// that the whole card is inside the link, not just the name.
+func linkContaining(t *testing.T, body, text string) string {
+	t.Helper()
+
+	textIndex := strings.Index(body, text)
+	if textIndex < 0 {
+		t.Fatalf("body does not contain %q", text)
+	}
+	start := strings.LastIndex(body[:textIndex], `<a class="fgce-character-link"`)
+	if start < 0 {
+		t.Fatalf("%q is not inside a character link", text)
+	}
+	end := strings.Index(body[start:], "</a>")
+	if end < 0 {
+		t.Fatalf("character link around %q is not closed", text)
+	}
+	return body[start : start+end+len("</a>")]
 }

@@ -216,8 +216,8 @@ Rules:
 3. List row: checkbox, name (fallback ID), level badge, ID in muted text, an
    editable filename field prefilled with `character_<ID>_<Level>.xml`, and a
    “Browse…” action. `aria-current` marks the active row.
-4. Clicking a name swaps only the preview (`hx-target="#detail"`), preserving
-   checkbox state and any edited filenames.
+4. Clicking anywhere in a character row swaps only the preview
+   (`hx-target="#detail"`), preserving checkbox state and any edited filenames.
 5. Preview: name, level, ID, proficiency bonus, raw filtered XML in a
    scrollable `<pre><code>`, and “Extract this character”.
 6. “Browse…” opens an in-app save dialog for that character: the current output
@@ -480,8 +480,9 @@ chrome, §7 components, §8 motion, and §9 htmx 4 rules.
 - Do not encode status by color alone; combine text, icon, and border.
 
 Phase 3 uses normal full-page navigation for the loader and browser forms and
-only enhances character links: each name link carries `hx-get`, `hx-target="#detail"`,
-and `hx-swap="innerMorph"`, while its real `href` still supports deep links and
+only enhances character links: each card is one link wrapping the name, level
+badge, and ID, and carries `hx-get`, `hx-target="#detail"`, and
+`hx-swap="innerMorph"`, while its real `href` still supports deep links and
 no-JavaScript navigation. There is no `hx-push-url`; the active list row uses
 `aria-current="true"`.
 
@@ -515,7 +516,9 @@ no-JavaScript navigation. There is no `hx-push-url`; the active list row uses
   the active component.
 - Phase 3 vendors htmx 4.0.2 (`web/static/js/htmx.min.js`) with its 0BSD license
   (`HTMX-LICENSE.txt`) and serves it from `/static/`; there is no CDN or runtime
-  network dependency. The two view scripts load with `defer`.
+  network dependency. The two view scripts load with `defer`. Refresh the vendor
+  copy with `task htmx-update-patch`, `task htmx-update-minor`, or
+  `task htmx-update-major`; `HTMX_VERSION` is the canonical pin.
 - Use `templ.URL` for dynamic `href`/`action` values and let templ escape
   attributes. Never interpolate character fields into raw HTML.
 - Display filtered XML as text inside `<pre><code>{ xml }</code>`; templ escapes
@@ -856,7 +859,7 @@ not run in parallel. Port-scan tests should inject a small range or use
 | D-18 | templ pin | v0.3.1020, the newest release compatible with Go 1.25.7; pinned with a `tool` directive and committed generated views |
 | D-19 | Dev cache mode | `version == "dev"` selects `Cache-Control: no-cache` for `/static/*`; release builds use `public, max-age=86400` |
 | D-20 | Phase 2 non-loopback binds | Allowed with a startup warning until Phase 5 token auth lands; the default scan remains loopback-only |
-| D-21 | htmx pin | Vendored htmx 4.0.2 (npm `next` dist-tag) as `web/static/js/htmx.min.js` with the 0BSD license; no CDN |
+| D-21 | htmx pin | Vendored htmx 4.0.2 as `web/static/js/htmx.min.js` with the 0BSD license; `web/static/js/HTMX_VERSION` is canonical and Task targets update patch/minor/major versions |
 | D-22 | Phase 3 route scope | Loader/browse forms use native full-page navigation; character links use htmx `#detail`/`innerMorph` only, leaving checkbox state outside the swap target |
 
 No open questions remain. New questions should be added here with a proposed

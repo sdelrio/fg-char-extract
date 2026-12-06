@@ -1,11 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 40" fill="none" role="img" aria-labelledby="logo-title">
-  <title id="logo-title">FG Character Extractor logo</title>
-  <rect width="200" height="40" rx="6" fill="#1a1a1a"/>
-  <g transform="translate(10 8)">
-    <path d="M12 2 L22 8 L22 16 L12 22 L2 16 L2 8 Z" stroke="#d62839" stroke-width="1.5" fill="none" stroke-linejoin="round"/>
-    <path d="M12 2 L12 12 M2 8 L12 12 M22 8 L12 12" stroke="#d62839" stroke-width="1" fill="none" stroke-linejoin="round"/>
-    <text x="8.5" y="16.5" font-family="system-ui, -apple-system, sans-serif" font-size="7" font-weight="700" fill="#fff">20</text>
-  </g>
-  <text x="40" y="27" font-family="system-ui, -apple-system, sans-serif" font-size="18" font-weight="700" fill="#fff" letter-spacing="-0.5">FG</text>
-  <text x="70" y="27" font-family="system-ui, -apple-system, sans-serif" font-size="18" font-weight="400" fill="#d62839" letter-spacing="-0.5">char-extract</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 72" role="img" aria-label="FG Character Extractor">
+	<!-- Blue d10 -->
+	<g transform="translate(33 10) scale(0.85)">
+		<path d="M32 2 62 26 48 62 16 62 2 26Z" fill="#12409a" stroke="#9cc7ff" stroke-width="2" stroke-linejoin="round"/>
+		<path d="M32 2 62 26 32 36 2 26Z" fill="#2f6fd6"/>
+		<path d="M62 26 48 62 32 36Z" fill="#0d2f76"/>
+		<path d="M48 62 16 62 32 36Z" fill="#0a255e"/>
+		<path d="M16 62 2 26 32 36Z" fill="#1b4fae"/>
+		<text x="32" y="27" text-anchor="middle" font-family="Poppins, sans-serif" font-size="13" font-weight="700" fill="#fff">0</text>
+	</g>
+
+	<!-- Red d10 -->
+	<g transform="translate(1 4) rotate(-9 32 32) scale(0.95)">
+		<path d="M32 2 62 26 48 62 16 62 2 26Z" fill="#a3122a" stroke="#ffb3bd" stroke-width="2" stroke-linejoin="round"/>
+		<path d="M32 2 62 26 32 36 2 26Z" fill="#e02442"/>
+		<path d="M62 26 48 62 32 36Z" fill="#8e0f24"/>
+		<path d="M48 62 16 62 32 36Z" fill="#6f0a1b"/>
+		<path d="M16 62 2 26 32 36Z" fill="#b3162e"/>
+		<text x="32" y="27" text-anchor="middle" font-family="Poppins, sans-serif" font-size="13" font-weight="700" fill="#fff">10</text>
+	</g>
+
+	<!-- Wordmark -->
+	<text x="100" y="31" font-family="Poppins, sans-serif" font-size="21" font-weight="700" letter-spacing="0.3">
+		<tspan fill="#daa520">FG</tspan>
+		<tspan fill="#ffffff"> CHARACTER</tspan>
+	</text>
+	<text x="100" y="61" font-family="Poppins, sans-serif" font-size="29" font-weight="700" letter-spacing="1.2" fill="#ffffff">EXTRACTOR</text>
 </svg>

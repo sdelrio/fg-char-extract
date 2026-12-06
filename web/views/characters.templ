@@ -35,9 +35,9 @@ templ CharacterList(characters []CharacterItem, selectedID string) {
 					hx-swap="innerMorph"
 				>
 					<span class="fgce-character-name">{ displayName(character) }</span>
+					<span class="fgce-level-badge">{ levelLabel(character.Level) }</span>
+					<span class="fgce-character-id">{ character.ID }</span>
 				</a>
-				<span class="fgce-level-badge">{ levelLabel(character.Level) }</span>
-				<span class="fgce-character-id">{ character.ID }</span>
 			</li>
 		}
 	</ul>

@@ -342,6 +342,7 @@ func TestNoExternalAssets(t *testing.T) {
 	for _, path := range []string{
 		"/static/js/htmx.min.js",
 		"/static/js/HTMX-LICENSE.txt",
+		"/static/js/HTMX_VERSION",
 		"/static/css/tokens.css",
 		"/static/css/app.css",
 		"/static/js/app.js",
@@ -354,11 +355,24 @@ func TestNoExternalAssets(t *testing.T) {
 		}
 	}
 
+	versionRec := httptest.NewRecorder()
+	newServer(false).ServeHTTP(versionRec, httptest.NewRequest(http.MethodGet, "/static/js/HTMX_VERSION", nil))
+	version := strings.TrimSpace(versionRec.Body.String())
+	if version == "" || strings.Count(version, ".") != 2 {
+		t.Fatalf("HTMX_VERSION = %q, want x.y.z", version)
+	}
+
 	rec = httptest.NewRecorder()
 	newServer(false).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/static/js/HTMX-LICENSE.txt", nil))
-	for _, want := range []string{"4.0.2", "Zero-Clause BSD"} {
+	for _, want := range []string{version, "Zero-Clause BSD"} {
 		if !strings.Contains(rec.Body.String(), want) {
 			t.Errorf("htmx license missing %q", want)
 		}
+	}
+
+	logoRec := httptest.NewRecorder()
+	newServer(false).ServeHTTP(logoRec, httptest.NewRequest(http.MethodGet, "/static/images/logo.svg", nil))
+	if !strings.Contains(logoRec.Body.String(), "EXTRACTOR") {
+		t.Error("logo does not match the docs-site wordmark")
 	}
 }

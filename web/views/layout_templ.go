@@ -41,7 +41,7 @@ func Layout(data PageData) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, " · FG Character Extractor</title><link rel=\"stylesheet\" href=\"/static/css/tokens.css\"><link rel=\"stylesheet\" href=\"/static/css/app.css\"><script src=\"/static/js/htmx.min.js\" defer></script><script src=\"/static/js/app.js\" defer></script></head><body class=\"fgce-app\"><div class=\"fgce-bg\" aria-hidden=\"true\"></div><header class=\"fgce-topbar\"><a class=\"fgce-brand\" href=\"/\"><img class=\"fgce-logo\" src=\"/static/images/logo.svg\" alt=\"FG Character Extractor\" width=\"200\" height=\"40\"></a><nav class=\"fgce-nav\" aria-label=\"Main\"><a href=\"/\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, " · FG Character Extractor</title><link rel=\"stylesheet\" href=\"/static/css/tokens.css\"><link rel=\"stylesheet\" href=\"/static/css/app.css\"><script src=\"/static/js/htmx.min.js\" defer></script><script src=\"/static/js/app.js\" defer></script></head><body class=\"fgce-app\"><div class=\"fgce-bg\" aria-hidden=\"true\"></div><header class=\"fgce-topbar\"><a class=\"fgce-brand\" href=\"/\"><img class=\"fgce-logo\" src=\"/static/images/logo.svg\" alt=\"FG Character Extractor\" width=\"300\" height=\"72\"></a><nav class=\"fgce-nav\" aria-label=\"Main\"><a href=\"/\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
