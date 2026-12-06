@@ -64,6 +64,7 @@ func newServer(dev bool) *server {
 	mux.Handle("GET /browse", http.HandlerFunc(s.handleBrowse))
 	mux.Handle("GET /save-dialog", http.HandlerFunc(s.handleSaveDialog))
 	mux.Handle("GET /characters/{id}", http.HandlerFunc(s.handleCharacter))
+	mux.Handle("GET /characters/{id}/download", http.HandlerFunc(s.handleCharacterDownload))
 	mux.Handle("POST /extract", http.HandlerFunc(s.handleExtract))
 	mux.Handle("POST /download", http.HandlerFunc(s.handleDownload))
 	mux.Handle("GET /", http.HandlerFunc(s.handleIndex))
@@ -306,7 +307,7 @@ func (s *server) handleCharacter(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	detail, err := characterDetail(character)
+	detail, err := characterDetail(character, r.URL.Query().Get("name"))
 	if err != nil {
 		slog.Error("Encoding character preview", "id", character.ID, "error", err)
 		s.renderErrorPage(w, r, http.StatusInternalServerError,
@@ -376,16 +377,32 @@ func characterItems(characters []Character, outputDir string) []views.CharacterI
 	return items
 }
 
-func characterDetail(c *Character) (views.CharacterDetailData, error) {
+func characterDetail(c *Character, requestedName string) (views.CharacterDetailData, error) {
 	var buf bytes.Buffer
 	if err := encodeCharacter(&buf, c); err != nil {
 		return views.CharacterDetailData{}, fmt.Errorf("encoding %s: %w", c.ID, err)
 	}
+	filename, err := normalizeFilename(requestedName, c)
+	if err != nil {
+		// The preview must still render; an invalid suggestion falls back.
+		filename = characterFilename(c)
+	}
 	return views.CharacterDetailData{
-		Character: views.CharacterItem{ID: c.ID, Name: c.Name, Level: c.Level},
-		ProfBonus: c.ProfBonus,
-		XML:       buf.String(),
+		Character: views.CharacterItem{
+			ID:       c.ID,
+			Name:     c.Name,
+			Level:    c.Level,
+			Filename: filename,
+		},
+		ProfBonus:    c.ProfBonus,
+		XML:          buf.String(),
+		DownloadHref: characterDownloadHref(c.ID, filename),
 	}, nil
+}
+
+// characterDownloadHref links the preview to the single-character download.
+func characterDownloadHref(id, name string) string {
+	return "/characters/" + id + "/download?" + url.Values{"name": {name}}.Encode()
 }
 
 func isHTMXRequest(r *http.Request) bool {

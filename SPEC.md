@@ -1,7 +1,7 @@
 # SPEC.md — FG Character Extractor
 
 **Status:** Living specification (Spec-Driven Development)
-**Baseline:** CLI implemented (v0.2.0) · **Phase 2:** `--serve` skeleton implemented · **Phase 3:** loader, browse, and preview implemented · **Phase 4:** selection, filenames, extraction, and ZIP implemented · **Phase 5:** token auth, hardening, tests, and docs implemented
+**Baseline:** CLI implemented (v0.2.0) · **Phase 2:** `--serve` skeleton implemented · **Phase 3:** loader, browse, and preview implemented · **Phase 4:** selection, filenames, extraction, and ZIP implemented · **Phase 5:** token auth, hardening, tests, and docs implemented · **Phase 6:** single-character XML download implemented
 **Last updated:** 2026-12-06
 **Design contract:** [DESIGN.md](DESIGN.md) · **Agent rules:** [AGENTS.md](AGENTS.md) · [docs-site/AGENTS.md](docs-site/AGENTS.md)
 **View engine:** [`templ`](https://templ.guide/) v0.3.1020 (pinned with a `tool` directive)
@@ -17,9 +17,10 @@ compiles its views ahead of time with `templ`.
 This spec covers:
 
 1. The **implemented CLI baseline**, which must not regress.
-2. The **`--serve` feature** (Phases 2–5): the binary serves a loopback web UI
+2. The **`--serve` feature** (Phases 2–6): the binary serves a loopback web UI
    to load a campaign, browse characters, preview a sheet, choose which
-   characters to write, and optionally download the selection as a ZIP.
+   characters to write, optionally download one sheet as XML, and optionally
+   download the selection as a ZIP.
 3. The **SDD contract** for implementing and verifying that feature.
 
 ## 2. How to Use This Spec (SDD)
@@ -102,7 +103,7 @@ feature targets the following layout:
 | `main.go` | entry point, flag parsing, exit codes, CLI/server dispatch |
 | `parse.go` | `Character`, `parse`, `skipElement` |
 | `output.go` | `encodeCharacter`, `characterFilename`, `normalizeFilename`, `writeCharacter` |
-| `extract.go` | selection, destination validation, collision suffixes, extraction writes, ZIP assembly, extract/download/save-dialog handlers |
+| `extract.go` | selection, destination validation, collision suffixes, extraction writes, single-character XML download, ZIP assembly, extract/download/save-dialog handlers |
 | `auth.go` | token generation, query/cookie auth, Origin checks, CSP/security headers, 401 page |
 | `server.go` | router, campaign state, loader/browse/preview handlers, listener/port selection, shutdown |
 | `web/views/*.templ` | typed components (`Layout`, `Loader`, `Browse`, `CharacterList`, `CharacterDetail`, `SaveDialog`, `ExtractResult`, `ErrorPanel`) |
@@ -126,9 +127,9 @@ CLI output-path option.
 ### 4.1 Goal
 
 A game master starts one binary, opens a local page, loads a campaign, sees
-every character, clicks one to inspect its sheet, chooses which characters to
-write, and optionally downloads that selection as a ZIP — without changing the
-existing CLI behavior or XML output.
+every character, clicks one to inspect its sheet, downloads that one sheet as
+XML, chooses which characters to write, and optionally downloads that selection
+as a ZIP — without changing the existing CLI behavior or XML output.
 
 ### 4.2 User Stories
 
@@ -142,8 +143,10 @@ existing CLI behavior or XML output.
   choose the destination directory.
 - **US-6:** I can optionally download the selected characters as a ZIP using the
   same edited filenames; this is never automatic.
-- **US-7:** If I bind to a non-loopback address, the UI requires a token.
-- **US-8:** I can still use the CLI exactly as before.
+- **US-7:** I can download just the previewed character's filtered XML without
+  writing it to disk.
+- **US-8:** If I bind to a non-loopback address, the UI requires a token.
+- **US-9:** I can still use the CLI exactly as before.
 
 ### 4.3 Decided Behavior
 
@@ -158,6 +161,7 @@ existing CLI behavior or XML output.
 | Extraction target | UI field, default current working directory; per-character override via save dialog; must already exist |
 | Output filenames | per-character editable, default `character_<ID>_<Level>.xml`; duplicates auto-suffixed |
 | Selection state | checkboxes in the form; no server-side session or persistence |
+| Single-character download | optional GET from the preview; returns the filtered XML with no disk write |
 | ZIP download | optional, user-triggered via `POST /download`; not automatic |
 | Auth | none on loopback; random bearer token on non-loopback |
 | Navigation | minimal product nav: Library, Documentation, GitHub |
@@ -223,7 +227,8 @@ Rules:
 4. Clicking anywhere in a character row swaps only the preview
    (`hx-target="#detail"`), preserving checkbox state and any edited filenames.
 5. Preview: name, level, ID, proficiency bonus, raw filtered XML in a
-   scrollable `<pre><code>`, and “Extract this character”.
+   scrollable `<pre><code>`, “Extract this character”, and a plain **Download
+   XML** link that saves the same document without writing it to disk.
 6. “Browse…” opens an in-app save dialog for that character: the current output
    directory, parent/directory rows, a filename field prefilled with the current
    value, and “Use this location”. Confirming fills hidden `dir_<ID>` and
@@ -241,9 +246,10 @@ Rules:
 Phase 3 implements the loader, the server-side browser, the character list, and
 the read-only preview. Phase 4 adds the extraction form: checkboxes, per-row
 filename fields, hidden `dir_<ID>` inputs, the global output directory, the
-save-dialog fragment, extraction results, and the ZIP action. Detail links still
-swap only `#detail`; extraction swaps only `#extract-result`, so checkbox and
-filename state outside those targets survive. Browse controls are rendered for
+save-dialog fragment, extraction results, and the ZIP action. Phase 6 adds the
+preview's single-character **Download XML** action. Detail links still swap only
+`#detail`; extraction swaps only `#extract-result`, so checkbox and filename
+state outside those targets survive. Browse controls are rendered for
 JavaScript users only (`html.fgce-js`), while the inline filename fields and the
 global output directory keep the no-JavaScript path working.
 
@@ -261,8 +267,9 @@ Phase 2 implements `GET /` (server skeleton showing campaign status) and
 `GET /static/*`; unknown paths render an HTML 404, and wrong methods return 405.
 Phase 3 adds `GET /` loader/library states, `POST /campaign`, `GET /browse`, and
 `GET /characters/{id}` with `HX-Request` negotiation. Phase 4 adds
-`GET /save-dialog`, `POST /extract`, and `POST /download`. `dev` mode is selected
-when the binary version is `dev`.
+`GET /save-dialog`, `POST /extract`, and `POST /download`. Phase 6 adds
+`GET /characters/{id}/download`. `dev` mode is selected when the binary version
+is `dev`.
 
 | ID | Method / Path | HX-Request | Response |
 | --- | --- | --- | --- |
@@ -276,7 +283,8 @@ when the binary version is `dev`.
 | API-08 | `POST /download` | — | `application/zip` attachment |
 | API-09 | `GET /static/{path...}` | — | Embedded CSS/JS/fonts/logo |
 | API-10 | `GET /save-dialog?dir=&name=&id=` | yes | Save-dialog fragment for one character |
-| API-11 | any other path | — | 404 HTML page |
+| API-11 | `GET /characters/{id}/download?name=` | — | `application/xml` attachment for one character |
+| API-12 | any other path | — | 404 HTML page |
 
 Request/response details:
 
@@ -312,13 +320,26 @@ Request/response details:
   directory), `name` (current filename), and `id`. It returns a fragment with
   directory navigation and a filename field. It lists directories only, does not
   read or write the selected file, and only helps the client fill the form.
+- `GET /characters/{id}/download` accepts an optional `name` (validated with the
+  §4.7 filename rules; empty uses `character_<ID>_<Level>.xml`) and returns the
+  same filtered document as the preview/CLI. It sets
+  `Content-Type: application/xml; charset=utf-8`,
+  `Content-Disposition: attachment; filename=…` (escaped with
+  `mime.FormatMediaType`), `Cache-Control: no-store`, and `Content-Length`, and
+  never writes to the output directory. Unknown IDs or a missing campaign return
+  `404`; an invalid `name` returns `400` without an attachment.
+- The preview's **Download XML** action is a plain `GET` link with the `download`
+  attribute and no `hx-get`, so htmx never swaps HTML instead of downloading.
+  The detail request forwards the row's current filename as `name` when it
+  navigates via htmx; the server falls back to the default name if it is
+  invalid.
 - A successful no-JavaScript `POST /extract` renders the full library again with
   the submitted selection, output directory, per-character filenames, and
   directories preserved, plus the result panel.
 - Status codes:
   - `200` success; `303` after a successful campaign load.
-  - `400` missing/invalid path, missing output directory, invalid filename,
-    no selection, malformed form, or unknown ID.
+  - `400` missing/invalid path, missing output directory, invalid filename
+    (including a download `name`), no selection, malformed form, or unknown ID.
   - `401` missing/invalid token on non-loopback.
   - `403` cross-origin unsafe request (`Origin` mismatch, `Origin: null`
     without `Sec-Fetch-Site: same-origin`, or `Sec-Fetch-Site: cross-site`).
@@ -330,7 +351,9 @@ Request/response details:
 - Cache policy: HTML (full pages, fragments, errors) is `no-store`; only
   `/static/*` is cacheable. Do not add `immutable` without versioned URLs.
 - ZIP responses set `Content-Disposition: attachment; filename="fg-characters.zip"`
-  and `Cache-Control: no-store`.
+  and `Cache-Control: no-store`; single-character XML downloads use
+  `Content-Disposition: attachment` with the resolved filename and the same
+  `no-store` policy.
 
 ### 4.7 Domain and Refactor Requirements
 
@@ -522,7 +545,9 @@ Phase 4 puts the extraction form around the list and toolbar.
 `hx-target="#extract-result"`, `hx-swap="innerMorph"`, `hx-disable="this"`, and
 `hx-indicator="#extract-progress"`. “Extract this character” lives in the detail
 panel, uses `form="extract-form"` with `name="only"`, and relies on htmx's
-associated-form submission (and the native `form` attribute without JavaScript). The ZIP button is a normal submit with
+associated-form submission (and the native `form` attribute without JavaScript).
+The **Download XML** action is a plain `GET` link with `download`, so it triggers
+a file download rather than an htmx swap. The ZIP button is a normal submit with
 `formaction="/download"` so htmx never hijacks the attachment. The result panel
 is `aria-live="polite"`. `app.js` adds `fgce-js` to the document root so
 JavaScript-only Browse controls are hidden without scripting, and it opens the
@@ -571,8 +596,9 @@ save dialog after an htmx swap.
   it so tags are visible and inert.
 - `.templ` files stay presentation-only. Parsing, validation, path resolution,
   filename derivation, and filesystem writes stay in Go.
-- `app.js` is limited to focus/announcement glue and the save-dialog field
-  fill; no business logic, no framework.
+- `app.js` is limited to focus/announcement glue, the save-dialog field fill,
+  and forwarding the row's current filename to preview/download requests; no
+  business logic, no framework.
 
 ## 5. Requirements
 
@@ -608,6 +634,7 @@ save dialog after an htmx swap.
 | FR-26 | `--addr` without `--serve`, unknown flags, and extra filenames shall be usage errors (exit 2); `--help` shall print usage and exit 0. | `TestParseArgs`, `TestMainRunUsageError`, `TestMainRunHelp` |
 | FR-27 | `GET /` shall render the FG shell with the absolute campaign path and character count when a campaign is loaded. | `TestRouterIndexEmpty`, `TestRouterIndexLoaded`, `TestLoadCampaign` |
 | FR-28 | Server-rendered full pages shall show the build version in the footer. | `TestServerShowsVersion`, `TestLayoutShowsVersion` |
+| FR-29 | `GET /characters/{id}/download` shall return one character's filtered XML as an attachment without writing files; the preview shall offer a plain download link. | `TestCharacterDownload`, `TestCharacterDownloadCustomFilename`, `TestCharacterDownloadInvalidFilename`, `TestCharacterDownloadUnknownID`, `TestCharacterDownloadWithoutCampaign`, `TestDetailDownloadLink`, `TestDetailDownloadLinkUsesEditedFilename` |
 
 ### 5.2 Non-Functional
 
@@ -718,6 +745,13 @@ then the request returns `403` and changes no state.
 Native form POSTs that Chrome sends as `Origin: null` with
 `Sec-Fetch-Site: same-origin` succeed (loader, extract, and ZIP download).
 
+**A-28 Single-character download**
+Given a previewed character with an edited filename,
+when I press “Download XML”,
+then the browser downloads that `.xml` name with bytes equal to the CLI output,
+nothing is written to disk, an unknown ID returns `404`, and an invalid name
+returns `400` without an attachment.
+
 **A-27 Security headers**
 Given any response,
 then it carries the §4.8 CSP, `X-Content-Type-Options: nosniff`, and
@@ -792,11 +826,11 @@ with the character count, and SIGINT shuts down within 5 seconds.
 | Parser | Name capture (plain and entity-split), missing name fallback, existing golden fixture |
 | Encoder | `encodeCharacter` bytes equal `tests/expected_character_id-00001_4.xml`; ZIP entry bytes match |
 | Filenames | `TestNormalizeFilename` (defaults, extension normalization, invalid names, reserved names, 255-byte limit); `TestAssignUniqueNames` (case-insensitive collisions, `_1` suffixes, per-directory namespaces) |
-| Views | Render `Layout`, `Loader`, `Browse`, `CharacterDetail`, `CharacterList`, `ExtractResult`, and `SaveDialog` to a buffer; assert escaped XML/user data, active row, extraction fields, htmx targets, the htmx config meta, the footer version, and no inline styles |
+| Views | Render `Layout`, `Loader`, `Browse`, `CharacterDetail`, `CharacterList`, `ExtractResult`, and `SaveDialog` to a buffer; assert escaped XML/user data, active row, extraction fields, the Download XML `href`/`download`/`aria-label`, htmx targets, the htmx config meta, the footer version, and no inline styles |
 | Loader | `TestServeEmptyLoader`, `TestLoadCampaignRoute`, `TestLoadCampaignRouteInvalidPathKeepsServerAlive`, `TestBrowse`, `TestBrowseInvalidPath`, `TestBrowseRedirectsWhenLoaded` |
 | Handlers | `TestRouterIndexEmpty`, `TestRouterIndexLoaded`, `TestIndexListsCharacters`, `TestCharacterDetail`, `TestFragmentNegotiation`, static cache/missing, 404, 405 |
 | Extraction | `TestExtractSelected`, `TestExtractDefaultFilename`, `TestExtractPerCharacterDirs`, `TestExtractAll`, `TestExtractOnly`, `TestExtractNoSelection`, `TestExtractUnknownID`, `TestExtractBadOutDir`, `TestExtractInvalidFilenameWritesNothing`, `TestExtractCollisions`, `TestExtractFullPagePreservesForm`, `TestExtractWithoutCampaign` (`t.TempDir()` + `t.Chdir()`) |
-| Download | `TestDownloadZip`, `TestDownloadZipCollisions`, `TestDownloadZipEntryNamesAreSafe`, `TestDownloadInvalidFilename` (ZIP bytes, edited names, suffixes, plain entry names, no disk writes) |
+| Download | `TestDownloadZip`, `TestDownloadZipCollisions`, `TestDownloadZipEntryNamesAreSafe`, `TestDownloadInvalidFilename` (ZIP bytes, edited names, suffixes, plain entry names, no disk writes); `TestCharacterDownload`, `TestCharacterDownloadCustomFilename`, `TestCharacterDownloadInvalidFilename`, `TestCharacterDownloadUnknownID`, `TestCharacterDownloadWithoutCampaign`, `TestDetailDownloadLink`, `TestDetailDownloadLinkUsesEditedFilename` (single XML bytes, headers, filename validation, 404, plain GET link) |
 | Save dialog | `TestSaveDialog`, `TestSaveDialogInvalidDir`, `TestSaveDialogUnknownID`, plus `TestLibraryExtractionForm` and `TestDetailExtractButton` for markup |
 | Paths | Campaign path resolved to absolute; duplicate IDs rejected; `TestPathValidation` covers NUL paths for browse, save dialog, and campaign loading |
 | Auth | `TestGenerateToken`, `TestTokensEqual`, `TestAuthenticatedURL`, `TestStartupAuth`, `TestTokenAuth` (query token, cookie round-trip, static assets, 401, tampered cookie), `TestLoopbackNoToken` |
@@ -827,7 +861,8 @@ checks but cannot verify the rendered DOM or browser referrer policy.
 - Automatic file watching or reload; one campaign per process.
 - Switching campaigns after a successful load (restart instead).
 - Uploading `db.xml` contents from the browser; only server-side paths.
-- Per-character download endpoints; only the optional ZIP.
+- Downloads other than the preview's single-character XML and the
+  selected-character ZIP.
 - Custom file extensions or filename templates; output is always `.xml`.
 - Creating missing output directories.
 - Authentication database, multi-user sessions, TLS, or reverse-proxy setup.
@@ -904,6 +939,16 @@ checks but cannot verify the rendered DOM or browser referrer policy.
       screenshots under `dist/ui-screenshots/`.
 - [ ] Screen-reader spot check and keyboard-only pass remain for the reviewer.
 
+### Phase 6 — Per-character XML download `[x]`
+- [x] Add `GET /characters/{id}/download` with a validated `name`, the filtered
+      `encodeCharacter` bytes, attachment headers, and no disk writes.
+- [x] Add “Download XML” to the preview as a plain GET link with `download`;
+      forward the row's current filename through the detail request.
+- [x] Add handler and view tests for headers, bytes, filename rules, 404, and
+      the download link markup (FR-29, A-28).
+- [x] Update `SPEC.md`, `DESIGN.md`, `AGENTS.md`, `docs-site/AGENTS.md`, and the
+      user-facing docs pages.
+
 ## 10. Definition of Done
 
 - [x] All FR/NFR rows have passing automated verification; the remaining manual
@@ -921,6 +966,7 @@ checks but cannot verify the rendered DOM or browser referrer policy.
 - [x] `task ui-visual` produced and we inspected the 360/768/1024/1440
   screenshots.
 - [x] Server-rendered full pages show the build version in the footer.
+- [x] The preview downloads one character's filtered XML without writing files.
 - [ ] Manual screen-reader spot check and keyboard-only pass remain for the
   reviewer.
 - [x] `SPEC.md` status markers, `AGENTS.md`, and `DESIGN.md` are consistent.
@@ -960,6 +1006,7 @@ checks but cannot verify the rendered DOM or browser referrer policy.
 | D-29 | Phase 5 headers | Every response sets the §4.8 CSP, `nosniff`, and `same-origin`; `Layout` carries the htmx config meta with `includeIndicatorCSS: false` so no inline styles are needed |
 | D-30 | Version display | Server full pages show `Version <main.version>` in the footer; the value defaults to `dev` and uses the same build injection as the CLI |
 | D-31 | Native form referrer policy | `Referrer-Policy: same-origin` instead of `no-referrer`: Chrome serializes `Origin: null` on native form POSTs from a `no-referrer` document, which broke loader load and ZIP download (#30). Defense in depth accepts `null` only with `Sec-Fetch-Site: same-origin`. `task ui-smoke` verifies native POSTs in real Chrome when available |
+| D-32 | Single-character download | The preview uses a plain `GET /characters/{id}/download?name=…` link with `download` and no `hx-get`. `name` is validated with the extraction rules and empty input uses `character_<ID>_<Level>.xml`; the preview falls back to the default if the suggested name is invalid, while the endpoint returns `400`. The body is the same `encodeCharacter` document as the CLI/preview, so the action never writes to disk. `app.js` forwards the row's current filename to the detail request (#31) |
 
 No open questions remain. New questions should be added here with a proposed
 default before implementation changes.

@@ -4,11 +4,13 @@ import (
 	"archive/zip"
 	"bytes"
 	"io"
+	"mime"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -526,6 +528,180 @@ func TestDownloadInvalidFilename(t *testing.T) {
 	}
 	if ct := rec.Header().Get("Content-Type"); strings.HasPrefix(ct, "application/zip") {
 		t.Errorf("Content-Type = %q, want an HTML error", ct)
+	}
+}
+
+// Character downloads return the same filtered bytes as the CLI without
+// writing them to disk (FR-29, A-28).
+func TestCharacterDownload(t *testing.T) {
+	fixture := twoCharacterFixture(t)
+	s := loadedServer(t, fixture)
+	workDir := t.TempDir()
+	t.Chdir(workDir)
+
+	rec := httptest.NewRecorder()
+	s.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/characters/id-a/download", nil))
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200; body: %s", rec.Code, rec.Body.String())
+	}
+	if ct := rec.Header().Get("Content-Type"); ct != "application/xml; charset=utf-8" {
+		t.Errorf("Content-Type = %q, want application/xml; charset=utf-8", ct)
+	}
+	mediaType, params, err := mime.ParseMediaType(rec.Header().Get("Content-Disposition"))
+	if err != nil {
+		t.Fatalf("Content-Disposition is not a valid media type: %v", err)
+	}
+	if mediaType != "attachment" {
+		t.Errorf("Content-Disposition type = %q, want attachment", mediaType)
+	}
+	if name := params["filename"]; name != "character_id-a_3.xml" {
+		t.Errorf("Content-Disposition filename = %q, want character_id-a_3.xml", name)
+	}
+	if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
+		t.Errorf("Cache-Control = %q, want no-store", cc)
+	}
+
+	want := fixtureCharacterBytes(t, fixture)["id-a"]
+	if !bytes.Equal(rec.Body.Bytes(), want) {
+		t.Errorf("download bytes differ from CLI output (want %d, got %d)", len(want), rec.Body.Len())
+	}
+	if got := rec.Header().Get("Content-Length"); got != strconv.Itoa(len(want)) {
+		t.Errorf("Content-Length = %q, want %d", got, len(want))
+	}
+	if names := readDirNames(t, workDir); len(names) != 0 {
+		t.Errorf("download wrote files to disk: %v", names)
+	}
+}
+
+func TestCharacterDownloadCustomFilename(t *testing.T) {
+	s := loadedServer(t, twoCharacterFixture(t))
+	query := url.Values{"name": {"alice"}}
+	rec := httptest.NewRecorder()
+	s.ServeHTTP(rec, httptest.NewRequest(
+		http.MethodGet, "/characters/id-a/download?"+query.Encode(), nil))
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200; body: %s", rec.Code, rec.Body.String())
+	}
+	_, params, err := mime.ParseMediaType(rec.Header().Get("Content-Disposition"))
+	if err != nil {
+		t.Fatalf("Content-Disposition is not a valid media type: %v", err)
+	}
+	if name := params["filename"]; name != "alice.xml" {
+		t.Errorf("Content-Disposition filename = %q, want alice.xml", name)
+	}
+}
+
+func TestCharacterDownloadInvalidFilename(t *testing.T) {
+	s := loadedServer(t, twoCharacterFixture(t))
+	query := url.Values{"name": {"../alice.xml"}}
+	rec := httptest.NewRecorder()
+	s.ServeHTTP(rec, httptest.NewRequest(
+		http.MethodGet, "/characters/id-a/download?"+query.Encode(), nil))
+
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("status = %d, want 400; body: %s", rec.Code, rec.Body.String())
+	}
+	if ct := rec.Header().Get("Content-Type"); strings.HasPrefix(ct, "application/xml") {
+		t.Errorf("Content-Type = %q, want an HTML error", ct)
+	}
+	if cd := rec.Header().Get("Content-Disposition"); cd != "" {
+		t.Errorf("Content-Disposition = %q, want no attachment", cd)
+	}
+}
+
+func TestCharacterDownloadUnknownID(t *testing.T) {
+	s := loadedServer(t, twoCharacterFixture(t))
+	rec := httptest.NewRecorder()
+	s.ServeHTTP(rec, httptest.NewRequest(
+		http.MethodGet, "/characters/missing/download", nil))
+
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("status = %d, want 404", rec.Code)
+	}
+	if !strings.Contains(rec.Body.String(), "Character not found") {
+		t.Error("404 body missing character error")
+	}
+}
+
+func TestCharacterDownloadWithoutCampaign(t *testing.T) {
+	rec := httptest.NewRecorder()
+	newServer(false).ServeHTTP(rec, httptest.NewRequest(
+		http.MethodGet, "/characters/id-a/download", nil))
+
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("status = %d, want 404", rec.Code)
+	}
+	if !strings.Contains(rec.Body.String(), "No campaign") {
+		t.Error("404 body missing campaign error")
+	}
+}
+
+func TestDetailDownloadLink(t *testing.T) {
+	s := loadedServer(t, twoCharacterFixture(t))
+
+	req := httptest.NewRequest(http.MethodGet, "/characters/id-a", nil)
+	req.Header.Set("HX-Request", "true")
+	rec := httptest.NewRecorder()
+	s.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{
+		"Download XML",
+		`href="/characters/id-a/download?name=character_id-a_3.xml"`,
+		`download="character_id-a_3.xml"`,
+		`aria-label="Download Alice XML"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("detail download link missing %q", want)
+		}
+	}
+	if strings.Contains(body, `hx-get="/characters/id-a/download`) {
+		t.Error("download link uses hx-get; htmx would swap HTML instead of downloading")
+	}
+}
+
+func TestDetailDownloadLinkUsesEditedFilename(t *testing.T) {
+	s := loadedServer(t, twoCharacterFixture(t))
+
+	query := url.Values{"name": {"alice"}}
+	req := httptest.NewRequest(http.MethodGet, "/characters/id-a?"+query.Encode(), nil)
+	req.Header.Set("HX-Request", "true")
+	rec := httptest.NewRecorder()
+	s.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{
+		`href="/characters/id-a/download?name=alice.xml"`,
+		`download="alice.xml"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("detail download link missing %q", want)
+		}
+	}
+}
+
+func TestDetailDownloadLinkInvalidFilenameFallsBack(t *testing.T) {
+	s := loadedServer(t, twoCharacterFixture(t))
+
+	query := url.Values{"name": {"../alice.xml"}}
+	req := httptest.NewRequest(http.MethodGet, "/characters/id-a?"+query.Encode(), nil)
+	req.Header.Set("HX-Request", "true")
+	rec := httptest.NewRecorder()
+	s.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	if !strings.Contains(rec.Body.String(), `download="character_id-a_3.xml"`) {
+		t.Error("invalid preview filename did not fall back to the default")
 	}
 }
 

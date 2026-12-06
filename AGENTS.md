@@ -5,14 +5,14 @@ Go CLI + local web UI (`github.com/sdelrio/fg-char-extract`, Go 1.25.7) that rea
 - Skips tags matching `^(public|holder.*)$`.
 - Injects `skilllist` `<total>` = ability bonus + `prof` × `profbonus`.
 - Wraps output in `<root version="3.1" release="7|CoreRPG:3"><character>…`.
-- `--serve` starts the local UI: `GET /` loader/library, `POST /campaign`, `GET /browse`, `GET /characters/{id}`, `GET /save-dialog`, `POST /extract`, and `POST /download`. Non-loopback binds require a startup token; loopback stays token-free.
+- `--serve` starts the local UI: `GET /` loader/library, `POST /campaign`, `GET /browse`, `GET /characters/{id}`, `GET /characters/{id}/download`, `GET /save-dialog`, `POST /extract`, and `POST /download`. Non-loopback binds require a startup token; loopback stays token-free.
 
 ## Layout
 ```
 main.go              # main/mainRun/run, flag parsing, usage, version
 parse.go             # Character, parse, skipElement, name capture
 output.go            # encodeCharacter, characterFilename, normalizeFilename, writeCharacterFile, writeCharacter
-extract.go           # selection, dir/filename validation, collisions, writes, ZIP, extract/download/save-dialog handlers
+extract.go           # selection, dir/filename validation, collisions, writes, single-XML + ZIP downloads, extract/download/save-dialog handlers
 auth.go              # token generation/auth cookie, Origin checks, CSP/security headers, 401 page
 server.go            # Campaign state, loader/browse/preview handlers, router, static tree, port scan, shutdown
 web/views/           # templ sources + committed *_templ.go (Layout, Loader, Browse, list/detail, save dialog, result, errors)
@@ -22,7 +22,7 @@ main_test.go         # TestRun, golden-file comparison
 main_flags_test.go   # parseArgs, exit codes, version/help/usage
 parse_test.go        # parse, name-capture, and visit-error tests
 output_test.go       # encodeCharacter, filename, and file-write tests
-extract_test.go      # filename rules, collisions, extraction, ZIP, save dialog, form markup
+extract_test.go      # filename rules, collisions, extraction, ZIP, single-XML download, save dialog, form markup
 server_test.go       # listeners, campaign loading, router, static cache, shutdown
 server_phase3_test.go # loader, campaign route, browse, list, detail, fragment negotiation
 auth_test.go         # token auth, CSRF/Origin, security headers, path validation
