@@ -1,0 +1,132 @@
+package main
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func writeFixture(t *testing.T, body string) string {
+	t.Helper()
+
+	path := filepath.Join(t.TempDir(), "db.xml")
+	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+		t.Fatalf("writing fixture: %v", err)
+	}
+	return path
+}
+
+func TestParseCapturesName(t *testing.T) {
+	tests := []struct {
+		name     string
+		charXML  string
+		wantName string
+	}{
+		{
+			name:     "plain",
+			charXML:  `<id-1><name>Alice</name><level>3</level></id-1>`,
+			wantName: "Alice",
+		},
+		{
+			name:     "entity value",
+			charXML:  `<id-1><name>Bob &amp; Sue</name><level>3</level></id-1>`,
+			wantName: "Bob & Sue",
+		},
+		{
+			name:     "split char data",
+			charXML:  `<id-1><name>Bob <![CDATA[&]]> Sue</name><level>3</level></id-1>`,
+			wantName: "Bob & Sue",
+		},
+		{
+			name:     "missing",
+			charXML:  `<id-1><level>3</level></id-1>`,
+			wantName: "",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			path := writeFixture(t, `<?xml version="1.0"?><root><charsheet>`+tt.charXML+`</charsheet></root>`)
+
+			var got []*Character
+			err := parse(path, func(c *Character) error {
+				got = append(got, c)
+				return nil
+			})
+			if err != nil {
+				t.Fatalf("parse() failed: %v", err)
+			}
+			if len(got) != 1 {
+				t.Fatalf("parse() visited %d characters, want 1", len(got))
+			}
+			if got[0].Name != tt.wantName {
+				t.Errorf("Name = %q, want %q", got[0].Name, tt.wantName)
+			}
+		})
+	}
+}
+
+func TestParseVisitsEveryCharacter(t *testing.T) {
+	path := writeFixture(t, `<?xml version="1.0"?><root><charsheet>
+		<id-1><name>Alice</name><level>3</level></id-1>
+		<id-2><name>Bob</name><level>5</level></id-2>
+	</charsheet></root>`)
+
+	var got []*Character
+	err := parse(path, func(c *Character) error {
+		got = append(got, c)
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("parse() failed: %v", err)
+	}
+
+	want := []struct {
+		id    string
+		name  string
+		level string
+	}{
+		{id: "id-1", name: "Alice", level: "3"},
+		{id: "id-2", name: "Bob", level: "5"},
+	}
+	if len(got) != len(want) {
+		t.Fatalf("parse() visited %d characters, want %d", len(got), len(want))
+	}
+	for i, w := range want {
+		if got[i].ID != w.id || got[i].Name != w.name || got[i].Level != w.level {
+			t.Errorf("character %d = {ID:%q Name:%q Level:%q}, want {ID:%q Name:%q Level:%q}",
+				i, got[i].ID, got[i].Name, got[i].Level, w.id, w.name, w.level)
+		}
+	}
+}
+
+func TestParsePropagatesVisitError(t *testing.T) {
+	var visited int
+	path := writeFixture(t, `<?xml version="1.0"?><root><charsheet>
+		<id-1><name>Alice</name></id-1>
+		<id-2><name>Bob</name></id-2>
+	</charsheet></root>`)
+
+	sentinel := errors.New("stop")
+	err := parse(path, func(c *Character) error {
+		visited++
+		if c.ID == "id-1" {
+			return sentinel
+		}
+		return nil
+	})
+
+	if !errors.Is(err, sentinel) {
+		t.Errorf("parse() error = %v, want wrapped %v", err, sentinel)
+	}
+	if visited != 1 {
+		t.Errorf("parse() visited %d characters after error, want 1", visited)
+	}
+}
+
+func ExampleCharacter() {
+	fmt.Println(characterFilename(&Character{ID: "id-00001", Level: "4"}))
+	// Output: character_id-00001_4.xml
+}

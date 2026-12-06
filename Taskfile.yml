@@ -17,7 +17,7 @@ tasks:
     desc: Build the application for current platform
     cmds:
       - mkdir -p dist
-      - go build -ldflags="-X main.version={{.VERSION}}" -o dist/fg-char-extract main.go
+      - go build -ldflags="-X main.version={{.VERSION}}" -o dist/fg-char-extract .
     sources:
       - "*.go"
     generates:
@@ -40,12 +40,12 @@ tasks:
     cmds:
       - echo "Building for {{.GOOS}}/{{.GOARCH}} (version {{.VERSION}})..."
       - mkdir -p dist
-      - GOOS={{.GOOS}} GOARCH={{.GOARCH}} go build -ldflags="-X main.version={{.VERSION}}" -o {{.BIN}} main.go
+      - GOOS={{.GOOS}} GOARCH={{.GOARCH}} go build -ldflags="-X main.version={{.VERSION}}" -o {{.BIN}} .
 
   run:
     desc: Run against local db.xml
     cmds:
-      - go run main.go ./tests/db.xml
+      - go run . ./tests/db.xml
 
   test:
     desc: Run unit tests
