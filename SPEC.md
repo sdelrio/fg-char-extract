@@ -119,7 +119,7 @@ The project follows the Standard Go Project Layout with domain boundaries
 | `internal/**/*_test.go` | unit tests beside the code they cover: `package x_test` at public boundaries, white-box only for unexported helpers |
 | `test/e2e/` | compiled-binary journeys behind the `e2e` build tag (D-36) |
 | `testdata/` | `db.xml` fixture and expected output |
-| `scripts/` | `update-htmx.mjs`; optional `ui-smoke.mjs` (Lightpanda + real Chrome form POSTs) and `ui-visual.mjs` (Playwright) harnesses |
+| `scripts/` | `finish-issue.mjs` (post-review squash merge, issue label/dependency cleanup, `main` sync); `update-htmx.mjs`; optional `ui-smoke.mjs` (Lightpanda + real Chrome form POSTs) and `ui-visual.mjs` (Playwright) harnesses |
 | `Taskfile.yml` | build, generate, generate-check, cross-build, test, test-e2e, UI smoke/visual, docs, clean |
 | `docs-site/` | Astro/Starlight documentation (own rules) |
 | `.github/workflows/` | PR checks, Pages, release-please |
@@ -711,7 +711,7 @@ save dialog after an htmx swap.
 | NFR-06 | List rendering shall not re-serialize character XML. | Code review |
 | NFR-07 | The UI shall pass the accessibility checks in §4.9. | Manual checklist |
 | NFR-08 | The UI shall match DESIGN.md at 360, 768, 1024, and 1440px. | Manual checklist |
-| NFR-09 | `task generate-check`, `task test`, `go test -race ./...`, `task test-e2e`, `task build`, and `task docs-build` shall pass. | CI |
+| NFR-09 | `task generate-check`, `task test`, `go test -race ./...`, `task test-e2e`, `task build`, `task docs-build`, and `task test-scripts` shall pass. | CI |
 | NFR-10 | Committed `*_templ.go` files shall match their sources; CI fails on drift. | `task generate-check` |
 | NFR-11 | The templ generator shall be pinned with a `tool` directive. | `go.mod` review |
 | NFR-12 | View rendering shall rely on templ's escaping; `templ.Raw` is forbidden for character XML and user values. | Code review + test |
@@ -938,6 +938,7 @@ with the character count, and SIGINT shuts down within 5 seconds.
 | Layout | `TestLayout`: entry point in `cmd/fg-char-extract`, no Go files at the module root, every library package under `internal/`, no `pkg/`, fixtures in `testdata/` |
 | End to end (`//go:build e2e`) | `TestVersionReportsInjectedVersion` (release-style `-X main.version` build), `TestCLIExtract` (golden bytes from the compiled binary, explicit path and default `db.xml`), `TestCLIUsageErrors`, `TestServeWithCampaign` (page, footer version, startup log, SIGINT shutdown), `TestServeLoaderThenLoad` (loader, bad path keeps the server up, load from the UI), `TestServeBadFileExitsBeforeListen`, `TestServeNonLoopbackRequiresToken`; run with `task test-e2e` |
 | Browser (optional) | `task ui-smoke` (Lightpanda: app.js/htmx boot, accessibility labels, save dialog, extraction; Chrome when installed: native loader and Download ZIP form POSTs) and `task ui-visual` (Playwright screenshots at 360/768/1024/1440); both skip cleanly when the tool is absent |
+| Scripts | `task test-scripts` (`node --test`): `parseNumber`, `parseArgs`, `linkedIssue`, `selectPRForIssue`, `hasLabel`, and `parseNumberList`; helpers stay pure so the tests never call `gh` |
 | Manual | Keyboard-only pass, screen-reader spot check, save dialog, four viewport widths, no external requests |
 
 Tests shall not depend on port 8080 being free. Tests that change directory must
@@ -1134,6 +1135,19 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
       the empty-stem fallback, and every default-producing path.
 - [x] Update `SPEC.md`, `AGENTS.md`, `README.md`, and the docs-site pages.
 
+### Phase 13 — Post-review finish script `[x]`
+- [x] Add `scripts/finish-issue.mjs`: resolve the PR from an issue (or accept
+      `--pr`), squash-merge it, close the issue if GitHub did not, remove the
+      `in-progress` label, drop the `blocked_by` edges this issue owned, delete
+      the merged branch, and fast-forward `main` (D-42).
+- [x] Keep `--dry-run`, `--keep-branch`, and idempotent reruns (already merged or
+      already cleaned issues) so a long manual review does not force another
+      agent session just to merge and clean up.
+- [x] Add `node --test` coverage for the pure argument, PR-selection,
+      label, and dependency-list helpers, `task test-scripts`, and a CI job that
+      never calls `gh`.
+- [x] Document the workflow in `AGENTS.md` and update `SPEC.md`.
+
 ## 10. Definition of Done
 
 - [x] All FR/NFR rows have passing automated verification; the remaining manual
@@ -1146,6 +1160,8 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
   `go.mod`; the `tool` directive pins the generator.
 - [x] `go vet ./...` and `gofmt -l .` are clean.
 - [x] `task docs-build` passes with the new command documented.
+- [x] `task test-scripts` passes; `finish-issue.mjs --help` and `--dry-run` were
+  smoke-checked against a real repository.
 - [x] `task ui-smoke` passes for app.js/htmx boot, accessibility labels, the save
   dialog, extraction, and the real-Chrome native form POSTs.
 - [x] `task ui-visual` produced and we inspected the 360/768/1024/1440
@@ -1209,6 +1225,7 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
 | D-39 | Class display | Parse every `<classes>` entry into `CharacterClass{Name, Level}` in document order and keep the character-level `<level>` as the total used by filenames. The list badge and preview join usable entries as `<name> <level>` with ` / `; entries missing either value are skipped, and no usable entries fall back to the previous `Level <total>` text to avoid blank badges. Badges stay single-line with ellipsis and expose the full summary through `title`. Parsing and extracted XML are otherwise unchanged (#37) |
 | D-40 | Campaign-named ZIP | Name the selection archive after the loaded campaign file's extension-stripped basename (`db.xml` → `db-characters.zip`, `Curse of Strahd.xml` → `Curse of Strahd-characters.zip`), keeping case and inner dots. A blank stem (`.xml`) falls back to `characters.zip`; names are not truncated, since real campaign paths are short and browsers handle the browser-side length. `character.CampaignStem` owns the rule so #38 can reuse it, and `POST /download` builds the header with `mime.FormatMediaType` (RFC 2231) instead of interpolation, preventing header injection. `LibraryData.ZipFilename` renders the same name in the toolbar note, so the header and note cannot drift (#41) |
 | D-41 | Default filename prefix | Reuse `character.CampaignStem` for the default output filename prefix, keeping case, spaces, and inner dots. `Filename` falls back to `character` when the stem is empty (`.xml`), while the archive falls back to `characters.zip`. The stem is passed explicitly as a string instead of being stored on `Character`, and CLI and server derive it the same way (issue #38) |
+| D-42 | Post-review finish script | `scripts/finish-issue.mjs` performs the §5.2 cleanup outside an agent session, so a long manual review cannot expire the session cache just to merge. It resolves the PR from the issue's closing references (open first, then newest merged) so reruns are idempotent, requires a clean tree, refuses a `main` head or non-`main` base, and only switches branches when the merged head is currently checked out. Squash merging stays a `gh pr merge --squash` call; the script then closes the issue if GitHub did not, removes `in-progress` only when present, deletes the branch unless `--keep-branch`, and removes each `blocked_by` edge with verification. `--dry-run` prints the same plan using read-only calls. Pure helpers are covered by `node --test` (`task test-scripts`); the script never calls `gh` from tests |
 
 No open questions remain. New questions should be added here with a proposed
 default before implementation changes.
