@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"mime"
 	"net/http"
 	"net/url"
 	"os"
@@ -380,6 +381,55 @@ func (s *server) handleDownload(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	if _, err := w.Write(archive); err != nil {
 		slog.Error("Writing character ZIP", "error", err)
+	}
+}
+
+// handleCharacterDownload sends one character's filtered XML as an attachment.
+// It is a GET, so it never writes to the output directory.
+func (s *server) handleCharacterDownload(w http.ResponseWriter, r *http.Request) {
+	campaign := s.Campaign()
+	if campaign == nil {
+		s.renderErrorPage(w, r, http.StatusNotFound,
+			"No campaign",
+			"Load a campaign before downloading a character.")
+		return
+	}
+
+	character := campaign.characterByID(r.PathValue("id"))
+	if character == nil {
+		s.renderErrorPage(w, r, http.StatusNotFound,
+			"Character not found",
+			"That character is not in the loaded campaign.")
+		return
+	}
+
+	name, err := normalizeFilename(r.URL.Query().Get("name"), character)
+	if err != nil {
+		s.renderErrorPage(w, r, http.StatusBadRequest,
+			"Could not download character",
+			"Choose a plain .xml file name without folders, reserved names, or a trailing dot.")
+		return
+	}
+
+	var buf bytes.Buffer
+	if err := encodeCharacter(&buf, character); err != nil {
+		slog.Error("Encoding character download", "id", character.ID, "error", err)
+		s.renderErrorPage(w, r, http.StatusInternalServerError,
+			"Could not download character",
+			"The character could not be rendered. Check the server log for details.")
+		return
+	}
+
+	disposition := mime.FormatMediaType("attachment", map[string]string{"filename": name})
+	slog.Info("Character downloaded", "id", character.ID, "filename", name)
+
+	w.Header().Set("Content-Type", "application/xml; charset=utf-8")
+	w.Header().Set("Content-Disposition", disposition)
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Content-Length", strconv.Itoa(buf.Len()))
+	w.WriteHeader(http.StatusOK)
+	if _, err := w.Write(buf.Bytes()); err != nil {
+		slog.Error("Writing character download", "error", err)
 	}
 }
 

@@ -60,7 +60,7 @@ Editing the docs site itself also requires `docs-site/AGENTS.md`.
   --fgce-slate: #3d4566;        /* gradient end, feature band */
   --fgce-gold: #daa520;         /* rules, active nav, h2 */
   --fgce-gold-bright: #ffc229;  /* section headings, hovers */
-  --fgce-teal: #006a74;         /* primary action, download */
+  --fgce-teal: #006a74;         /* primary action */
   --fgce-teal-light: #7ac5cc;   /* links, accent text */
   --fgce-blue: #00bfff;         /* info edges, focus accents */
   --fgce-card: #282d43;         /* card base */
@@ -84,7 +84,7 @@ Editing the docs site itself also requires `docs-site/AGENTS.md`.
 | Dropdown surface | `#151515`, hover `#252525`, divider `#616161` |
 
 Semantic mapping: gold = brand/selection, teal = primary action, blue = info,
-green = success/extract, brown-gold = caution/share, red = error only.
+green = success/extract/download, brown-gold = caution/share, red = error only.
 
 ### Background system
 
@@ -241,6 +241,10 @@ error states keep the panel visible; never render a blank page.
 | `.fgce-button--green` | `#4c6b22` fill, `#beee11` edge |
 | `.fgce-button--blue` | `#16286f` fill, `#617ce8` edge |
 | `.fgce-button--purple` | `#490074` fill, `#aa00ff` edge |
+
+Action mapping: teal primary = “Load” and “Extract selected”; black secondary =
+“Browse…”, “Extract all”, and “Extract this character”; green = the two download
+actions, “Download XML” and “Download ZIP”.
 
 `--win` is referenced in `StartSteps.astro` but has no rule yet; it currently
 inherits the default teal. Add a real value or remove the modifier.
@@ -498,7 +502,10 @@ only explicitly, and swaps error responses by default.
   gradient only.
 - [ ] Loader, file browser, empty preview, and no-campaign states designed.
 - [ ] Output-directory field and “Download ZIP” action are visible and clearly
-  optional.
+  optional; the preview offers a green “Download XML” action.
+- [ ] Preview “Download XML” and toolbar “Download ZIP” share the green download
+  treatment, while “Extract this character” matches the black “Extract all”
+  secondary; both download paths work without JavaScript.
 - [ ] Buttons, inputs, tables, asides, and disclosures use the specs above.
 - [ ] Loading, success, error, empty, and disabled states designed.
 - [ ] htmx 4 attributes only (`:inherited`, `hx-disable`, `hx-ignore`,
@@ -523,6 +530,7 @@ All visual decisions are settled; the authoritative log is SPEC §11.
 - **Stack:** `net/http` + `templ` components + embedded htmx 4 (D-13).
 - **Loader:** path field + in-app server file browser, no upload (D-08).
 - **Output:** directory field defaulting to CWD; “Download ZIP” is optional and
-  user-triggered (D-09, D-02).
+  user-triggered (D-09, D-02). The preview also has a green “Download XML” link
+  that saves the one filtered sheet as a plain GET (D-32).
 
 Log new design questions in SPEC §11 before implementing them.

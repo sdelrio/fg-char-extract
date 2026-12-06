@@ -1,5 +1,5 @@
-// Focus, announcement, and save-dialog glue for the embedded htmx UI.
-// Business logic stays on the server.
+// Focus, announcement, save-dialog, and download-filename glue for the
+// embedded htmx UI. Business logic stays on the server.
 (() => {
 	"use strict";
 
@@ -32,19 +32,31 @@
 		return null;
 	}
 
-	// Add the row's current filename and directory to the Browse request so the
-	// dialog opens on the value the user is editing.
+	// Pass the row's current filename to the preview so its Download XML link
+	// honors the edited name, and to the Browse dialog so it opens on the value
+	// the user is editing.
 	document.addEventListener("htmx:config:request", (event) => {
 		const ctx = event.detail && event.detail.ctx;
 		const source = ctx && ctx.sourceElement;
-		if (!ctx || !source || !source.matches("[data-save-dialog]")) {
+		if (!ctx || !source) {
 			return;
 		}
 
 		const row = source.closest("[data-character-row]");
 		const url = new URL(ctx.request.action, window.location.href);
-
 		const nameInput = row && row.querySelector("[data-filename-input]");
+
+		if (source.matches(".fgce-character-link")) {
+			if (nameInput && nameInput.value.trim()) {
+				url.searchParams.set("name", nameInput.value.trim());
+			}
+			ctx.request.action = url.pathname + url.search;
+			return;
+		}
+
+		if (!source.matches("[data-save-dialog]")) {
+			return;
+		}
 		if (nameInput) {
 			url.searchParams.set("name", nameInput.value);
 		}

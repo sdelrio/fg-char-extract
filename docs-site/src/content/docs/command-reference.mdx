@@ -21,7 +21,7 @@ fg-char-extract --serve [--addr host:port] [filename]
 | Parameter   | Type     | Default                       | Description                                                                                                                |
 | ----------- | -------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `filename`  | `string` | `db.xml`                      | Path to the Fantasy Grounds campaign database file. If not specified, the tool looks for `db.xml` in the current directory. |
-| `-s`, `--serve` | `flag` | –                          | Start the local web UI instead of running CLI extraction. Load a campaign, preview characters, extract selected sheets, and download a ZIP.                     |
+| `-s`, `--serve` | `flag` | –                          | Start the local web UI instead of running CLI extraction. Load a campaign, preview and download one sheet as XML, extract selected sheets, and download a ZIP. |
 | `--addr`    | `string` | scan `127.0.0.1:8080–9090`    | With `--serve`, bind exactly this address and fail if it is busy. Using `--addr` without `--serve` is a usage error.        |
 | `-v`, `--version` | `flag` | –                         | Print the tool version and exit. `-v` is a shorthand for this flag, **not** verbose output.                                |
 | `-h`, `--help` | `flag` | –                             | Print usage and exit.                                                                                                      |
@@ -51,9 +51,10 @@ fg-char-extract --serve tests/db.xml
 # INFO Server listening url=http://127.0.0.1:8080/
 ```
 
-Open the URL to browse the character library, preview a sheet, choose characters, edit output
-filenames, extract to an existing directory, and optionally download `fg-characters.zip`. Without a
-positional file the server starts empty and shows the loader.
+Open the URL to browse the character library, preview a sheet, download one character’s filtered
+XML, choose characters, edit output filenames, extract to an existing directory, and optionally
+download `fg-characters.zip`. Without a positional file the server starts empty and shows the
+loader.
 
 Pass `--addr` to bind a specific address, including `:0` for a temporary port. The server shuts
 down gracefully on `Ctrl+C` (`SIGINT`) or `SIGTERM` within five seconds.

@@ -52,9 +52,10 @@ type CharacterItem struct {
 
 // CharacterDetailData is the input for the preview panel.
 type CharacterDetailData struct {
-	Character CharacterItem
-	ProfBonus int
-	XML       string
+	Character    CharacterItem
+	ProfBonus    int
+	XML          string
+	DownloadHref string
 }
 
 // ExtractFile is one resolved output file in the extraction result.

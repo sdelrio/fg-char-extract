@@ -153,7 +153,7 @@ templ CharacterDetail(data CharacterDetailData) {
 			</dl>
 			<div class="fgce-detail-actions">
 				<button
-					class="fgce-button fgce-button--green"
+					class="fgce-button fgce-button--secondary"
 					type="submit"
 					form="extract-form"
 					name="only"
@@ -164,6 +164,12 @@ templ CharacterDetail(data CharacterDetailData) {
 					hx-disable="this"
 					hx-indicator="#extract-progress"
 				>Extract this character</button>
+				<a
+					class="fgce-button fgce-button--green"
+					href={ templ.URL(data.DownloadHref) }
+					download={ data.Character.Filename }
+					aria-label={ "Download " + displayName(data.Character) + " XML" }
+				>Download XML</a>
 			</div>
 			<h3 class="fgce-subheading">Filtered XML</h3>
 			<pre class="fgce-xml"><code>{ data.XML }</code></pre>
