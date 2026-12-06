@@ -8,8 +8,12 @@ Go CLI (`github.com/sdelrio/fg-char-extract`, Go 1.25.7, stdlib only) that reads
 
 ## Layout
 ```
-main.go              # main/run, XML token parser, skipElement, writeCharacter
+main.go              # main/run, flags, version
+parse.go             # Character, parse, skipElement, name capture
+output.go            # encodeCharacter, characterFilename, writeCharacterFile, writeCharacter
 main_test.go         # TestRun, golden-file comparison
+parse_test.go        # parse, name-capture, and visit-error tests
+output_test.go       # encodeCharacter, filename, and file-write tests
 tests/               # db.xml input + expected_character_*.xml golden files
 docs-site/           # Astro 7 + Starlight docs -> GitHub Pages (see docs-site/AGENTS.md)
 .github/workflows/   # PR lint/test/docs, release-please, pages, action-pin check

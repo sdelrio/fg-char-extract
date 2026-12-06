@@ -64,8 +64,9 @@ working directory.
 - Locate the first `<charsheet>` or `<charsheets>`; each direct child is one
   character. The child element name is the character ID.
 - Skip `public` and `holder*` elements and their subtrees at any depth.
-- Capture direct child `<level>`, `<profbonus>`, and
-  `<abilities>/<ability>/<bonus>`.
+- Capture direct child `<name>`, `<level>`, `<profbonus>`, and
+  `<abilities>/<ability>/<bonus>`. Append successive `xml.CharData` chunks for
+  `<name>` so split values are not truncated.
 - Inject `<total type="number">ability bonus + (prof × proficiency bonus)</total>`
   after each `</stat>` inside `<skilllist>`.
 - Write `character_<ID>_<Level>.xml`; trim level and default it to `0`.
@@ -88,7 +89,8 @@ working directory.
 
 ### 3.3 Repository Map
 
-Current CLI code is concentrated in `main.go`. The feature refactor targets:
+CLI code is split into `main.go`, `parse.go`, and `output.go`. The server
+feature targets the following layout:
 
 | Path | Responsibility |
 | --- | --- |
@@ -709,12 +711,16 @@ not run in parallel. Port-scan tests should inject a small range or use
 
 ## 9. Implementation Plan
 
-### Phase 1 — Behavior-preserving refactor `[ ]`
-- [ ] Add `Name` to `Character`; capture `<name>` with accumulated `CharData`.
-- [ ] Extract `parse(filename, visit)` and `encodeCharacter(w, c)`.
-- [ ] Make `run` call `parse(file, writeCharacter)`.
-- [ ] Keep `writeCharacter` filename/overwrite behavior unchanged.
-- [ ] `task test` passes; golden file unchanged.
+### Phase 1 — Behavior-preserving refactor `[x]`
+- [x] Add `Name` to `Character`; capture `<name>` with accumulated `CharData`.
+- [x] Extract `parse(filename, visit)` and `encodeCharacter(w, c)`.
+- [x] Add `characterFilename` and `writeCharacterFile`; keep `writeCharacter` as
+  CWD + default filename.
+- [x] Split the parser and writer into `parse.go` / `output.go`; keep `main.go`
+  for the entry point and flags.
+- [x] Make `run` call `parse(file, writeCharacter)`.
+- [x] Keep `writeCharacter` filename/overwrite behavior unchanged.
+- [x] `task test` passes; golden file unchanged.
 
 ### Phase 2 — Tooling and server skeleton `[ ]`
 - [ ] Add `--serve`, `-s`, `--addr`, `--help`; preserve `-v`/`--version`.

@@ -1,0 +1,163 @@
+package main
+
+import (
+	"encoding/xml"
+	"fmt"
+	"io"
+	"os"
+	"regexp"
+)
+
+type Character struct {
+	ID             string
+	Name           string
+	Level          string
+	Tokens         []xml.Token
+	ProfBonus      int
+	AbilityBonuses map[string]int
+}
+
+// Regex for ignored tags.
+var ignoredRegex = regexp.MustCompile(`^(public|holder.*)$`)
+
+// parse streams characters from filename and calls visit once per character.
+func parse(filename string, visit func(*Character) error) error {
+	f, err := os.Open(filename)
+	if err != nil {
+		return fmt.Errorf("opening %s: %w", filename, err)
+	}
+	defer f.Close()
+
+	decoder := xml.NewDecoder(f)
+
+	var (
+		inCharsheet bool
+		currentChar *Character
+		xmlDepth    int
+		p1, p2, p3  string
+	)
+
+	for {
+		t, err := decoder.Token()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return fmt.Errorf("decoding token: %w", err)
+		}
+
+		// Ensure we work with a copy to avoid internal buffer reuse issues.
+		tok := xml.CopyToken(t)
+
+		switch token := tok.(type) {
+		case xml.StartElement:
+			if !inCharsheet && (token.Name.Local == "charsheet" || token.Name.Local == "charsheets") {
+				inCharsheet = true
+				continue
+			}
+
+			if inCharsheet {
+				if currentChar == nil {
+					if ignoredRegex.MatchString(token.Name.Local) {
+						if err := skipElement(decoder, token); err != nil {
+							return err
+						}
+						continue
+					}
+					currentChar = &Character{
+						ID:             token.Name.Local,
+						Tokens:         []xml.Token{tok},
+						AbilityBonuses: make(map[string]int),
+					}
+					xmlDepth = 1
+				} else {
+					if ignoredRegex.MatchString(token.Name.Local) {
+						if err := skipElement(decoder, token); err != nil {
+							return err
+						}
+						continue
+					}
+
+					xmlDepth++
+					currentChar.Tokens = append(currentChar.Tokens, tok)
+					switch xmlDepth {
+					case 2:
+						p1 = token.Name.Local
+					case 3:
+						p2 = token.Name.Local
+					case 4:
+						p3 = token.Name.Local
+					}
+				}
+			}
+
+		case xml.EndElement:
+			if inCharsheet {
+				if currentChar != nil {
+					currentChar.Tokens = append(currentChar.Tokens, tok)
+					if xmlDepth == 1 && token.Name.Local == currentChar.ID {
+						// End of character.
+						if err := visit(currentChar); err != nil {
+							return fmt.Errorf("visiting character %s: %w", currentChar.ID, err)
+						}
+						currentChar = nil
+						xmlDepth = 0
+					} else {
+						xmlDepth--
+					}
+				} else if token.Name.Local == "charsheet" || token.Name.Local == "charsheets" {
+					inCharsheet = false
+				}
+			}
+
+		case xml.CharData:
+			if inCharsheet && currentChar != nil {
+				currentChar.Tokens = append(currentChar.Tokens, tok)
+				cdStr := string(token)
+				if xmlDepth == 2 {
+					switch p1 {
+					case "level":
+						currentChar.Level = cdStr
+					case "profbonus":
+						fmt.Sscanf(cdStr, "%d", &currentChar.ProfBonus)
+					case "name":
+						// Append every chunk so split character data is not truncated.
+						currentChar.Name += cdStr
+					}
+				} else if xmlDepth == 4 {
+					if p1 == "abilities" && p3 == "bonus" {
+						var bonus int
+						fmt.Sscanf(cdStr, "%d", &bonus)
+						currentChar.AbilityBonuses[p2] = bonus
+					}
+				}
+			}
+
+		default:
+			if inCharsheet && currentChar != nil {
+				currentChar.Tokens = append(currentChar.Tokens, tok)
+			}
+		}
+	}
+
+	return nil
+}
+
+func skipElement(d *xml.Decoder, start xml.StartElement) error {
+	depth := 1
+	for {
+		t, err := d.Token()
+		if err != nil {
+			return err
+		}
+		switch t.(type) {
+		case xml.StartElement:
+			depth++
+		case xml.EndElement:
+			depth--
+			if depth == 0 {
+				return nil
+			}
+		}
+	}
+}
