@@ -67,23 +67,26 @@ const base = import.meta.env.BASE_URL.endsWith('/')
 				</details>
 			</div>
 
-			<figure class="fgce-faq-shot">
-				<a href={`${base}quickstart/`}>
-					<img
-						src={`${base}images/screenshots/quickstart-library.png`}
-						width="1440"
-						height="900"
-						alt="The local web UI showing the character list with a Barbarian 4 badge, editable filename fields, and a preview of Jugador Uno."
-						loading="lazy"
-						decoding="async"
-					/>
-				</a>
-				<figcaption>
-					Prefer clicking? The optional local web UI lists every character, previews sheets and
-					exports without the command line.
-					<a href={`${base}quickstart/#optional-local-web-ui`}>See the Quickstart</a>.
-				</figcaption>
-			</figure>
+			<details open>
+				<summary>Prefer clicking? Use the local web UI</summary>
+				<figure class="fgce-faq-shot">
+					<a href={`${base}quickstart/#optional-local-web-ui`}>
+						<img
+							src={`${base}images/screenshots/quickstart-library.png`}
+							width="1440"
+							height="900"
+							alt="The local web UI showing the character list with a Barbarian 4 badge, editable filename fields, and a preview of Jugador Uno."
+							loading="lazy"
+							decoding="async"
+						/>
+					</a>
+					<figcaption>
+						The optional local web UI lists every character, previews sheets and exports
+						without the command line.
+						<a href={`${base}quickstart/#optional-local-web-ui`}>See the Quickstart</a>.
+					</figcaption>
+				</figure>
+			</details>
 
 			<div class="fgce-faq-footer">
 				<p>

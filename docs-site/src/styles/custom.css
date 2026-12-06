@@ -654,8 +654,8 @@ main:has(.fgce-home) footer.sl-flex {
   /* Home FAQ: reuse the Quickstart library capture as a compact product shot. */
   .fgce-home .fgce-faq-shot {
     max-width: 900px;
-    margin: 0 auto 24px;
-    padding-inline: 28px;
+    margin: 0 auto;
+    padding: 0 20px 18px;
   }
 
   .fgce-home .fgce-faq-shot img {
