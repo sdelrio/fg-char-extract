@@ -1,7 +1,6 @@
-package main
+package cli
 
 import (
-	"bytes"
 	"flag"
 	"strings"
 	"testing"
@@ -22,8 +21,8 @@ func TestParseArgs(t *testing.T) {
 		},
 		{
 			name: "positional filename",
-			args: []string{"tests/db.xml"},
-			want: cliOptions{filename: "tests/db.xml", fileSet: true},
+			args: []string{"testdata/db.xml"},
+			want: cliOptions{filename: "testdata/db.xml", fileSet: true},
 		},
 		{
 			name: "serve short flag",
@@ -32,8 +31,8 @@ func TestParseArgs(t *testing.T) {
 		},
 		{
 			name: "serve long flag with filename",
-			args: []string{"--serve", "tests/db.xml"},
-			want: cliOptions{serve: true, filename: "tests/db.xml", fileSet: true},
+			args: []string{"--serve", "testdata/db.xml"},
+			want: cliOptions{serve: true, filename: "testdata/db.xml", fileSet: true},
 		},
 		{
 			name: "serve with explicit addr",
@@ -89,6 +88,8 @@ func TestParseArgs(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			got, err := parseArgs(tt.args)
 
 			if tt.wantHelp {
@@ -110,61 +111,5 @@ func TestParseArgs(t *testing.T) {
 				t.Errorf("parseArgs() = %+v, want %+v", got, tt.want)
 			}
 		})
-	}
-}
-
-func TestMainRunVersion(t *testing.T) {
-	var stdout, stderr bytes.Buffer
-
-	code := mainRun([]string{"--version"}, &stdout, &stderr)
-
-	if code != 0 {
-		t.Errorf("mainRun() = %d, want 0", code)
-	}
-	want := "fg-char-extract version " + version
-	if !strings.Contains(stdout.String(), want) {
-		t.Errorf("stdout = %q, want containing %q", stdout.String(), want)
-	}
-	if stderr.Len() != 0 {
-		t.Errorf("stderr = %q, want empty", stderr.String())
-	}
-}
-
-func TestMainRunVersionWinsOverUsageError(t *testing.T) {
-	var stdout, stderr bytes.Buffer
-
-	code := mainRun([]string{"-v", "--addr", "127.0.0.1:9090"}, &stdout, &stderr)
-
-	if code != 0 {
-		t.Errorf("mainRun() = %d, want 0", code)
-	}
-	if !strings.Contains(stdout.String(), "fg-char-extract version") {
-		t.Errorf("stdout = %q, want version line", stdout.String())
-	}
-}
-
-func TestMainRunUsageError(t *testing.T) {
-	var stdout, stderr bytes.Buffer
-
-	code := mainRun([]string{"--addr", "127.0.0.1:9090"}, &stdout, &stderr)
-
-	if code != 2 {
-		t.Errorf("mainRun() = %d, want 2", code)
-	}
-	if !strings.Contains(stderr.String(), "--addr requires --serve") {
-		t.Errorf("stderr = %q, want --addr guidance", stderr.String())
-	}
-}
-
-func TestMainRunHelp(t *testing.T) {
-	var stdout, stderr bytes.Buffer
-
-	code := mainRun([]string{"--help"}, &stdout, &stderr)
-
-	if code != 0 {
-		t.Errorf("mainRun() = %d, want 0", code)
-	}
-	if !strings.Contains(stdout.String(), "Usage:") {
-		t.Errorf("stdout = %q, want usage text", stdout.String())
 	}
 }

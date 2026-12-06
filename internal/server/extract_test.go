@@ -1,4 +1,4 @@
-package main
+package server_test
 
 import (
 	"archive/zip"
@@ -13,48 +13,9 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/sdelrio/fg-char-extract/internal/server"
 )
-
-// twoCharacterFixture writes a campaign with two characters in document order.
-func twoCharacterFixture(t *testing.T) string {
-	t.Helper()
-
-	return writeFixture(t, `<?xml version="1.0"?><root><charsheet>
-		<id-a><name>Alice</name><level>3</level></id-a>
-		<id-b><name>Bob</name><level>5</level></id-b>
-	</charsheet></root>`)
-}
-
-// fixtureCharacterBytes returns the CLI bytes for every character in a fixture.
-func fixtureCharacterBytes(t *testing.T, fixture string) map[string][]byte {
-	t.Helper()
-
-	campaign, err := loadCampaign(fixture)
-	if err != nil {
-		t.Fatalf("loadCampaign(%q) failed: %v", fixture, err)
-	}
-
-	out := make(map[string][]byte, len(campaign.Characters))
-	for i := range campaign.Characters {
-		var buf bytes.Buffer
-		if err := encodeCharacter(&buf, &campaign.Characters[i]); err != nil {
-			t.Fatalf("encodeCharacter(%q) failed: %v", campaign.Characters[i].ID, err)
-		}
-		out[campaign.Characters[i].ID] = buf.Bytes()
-	}
-	return out
-}
-
-func postFormHTMX(t *testing.T, s http.Handler, path string, form url.Values) *httptest.ResponseRecorder {
-	t.Helper()
-
-	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(form.Encode()))
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	req.Header.Set("HX-Request", "true")
-	rec := httptest.NewRecorder()
-	s.ServeHTTP(rec, req)
-	return rec
-}
 
 func assertFileBytes(t *testing.T, path string, want []byte) {
 	t.Helper()
@@ -80,75 +41,6 @@ func readDirNames(t *testing.T, dir string) []string {
 		names[i] = entry.Name()
 	}
 	return names
-}
-
-func TestNormalizeFilename(t *testing.T) {
-	c := &Character{ID: "id-1", Level: "4"}
-	longOK := strings.Repeat("a", 251) + ".xml"
-	longTooLong := strings.Repeat("a", 252) + ".xml"
-
-	tests := []struct {
-		name    string
-		raw     string
-		want    string
-		wantErr bool
-	}{
-		{name: "empty uses default", raw: "", want: "character_id-1_4.xml"},
-		{name: "whitespace uses default", raw: "   ", want: "character_id-1_4.xml"},
-		{name: "trims surrounding space", raw: "  Alice.xml  ", want: "Alice.xml"},
-		{name: "adds xml extension", raw: "Alice", want: "Alice.xml"},
-		{name: "keeps extension case", raw: "Alice.XML", want: "Alice.XML"},
-		{name: "rejects parent traversal", raw: "../Alice.xml", wantErr: true},
-		{name: "rejects slash", raw: "dir/Alice.xml", wantErr: true},
-		{name: "rejects backslash", raw: `dir\Alice.xml`, wantErr: true},
-		{name: "rejects nul", raw: "Alice\x00.xml", wantErr: true},
-		{name: "rejects hidden", raw: ".Alice.xml", wantErr: true},
-		{name: "rejects trailing dot", raw: "Alice.", wantErr: true},
-		{name: "rejects other extension", raw: "Alice.txt", wantErr: true},
-		{name: "rejects CON", raw: "CON", wantErr: true},
-		{name: "rejects con.xml", raw: "con.xml", wantErr: true},
-		{name: "rejects LPT9.xml", raw: "LPT9.xml", wantErr: true},
-		{name: "accepts COM0.xml", raw: "COM0.xml", want: "COM0.xml"},
-		{name: "accepts long name", raw: longOK, want: longOK},
-		{name: "rejects oversized name", raw: longTooLong, wantErr: true},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got, err := normalizeFilename(tt.raw, c)
-			if tt.wantErr {
-				if err == nil {
-					t.Fatalf("normalizeFilename(%q) = %q, want error", tt.raw, got)
-				}
-				return
-			}
-			if err != nil {
-				t.Fatalf("normalizeFilename(%q) failed: %v", tt.raw, err)
-			}
-			if got != tt.want {
-				t.Errorf("normalizeFilename(%q) = %q, want %q", tt.raw, got, tt.want)
-			}
-		})
-	}
-}
-
-func TestAssignUniqueNames(t *testing.T) {
-	targets := []extractTarget{
-		{Character: &Character{ID: "a"}, Dir: "/out", Name: "hero.xml"},
-		{Character: &Character{ID: "b"}, Dir: "/out", Name: "Hero.XML"},
-		{Character: &Character{ID: "c"}, Dir: "/out", Name: "hero.xml"},
-		{Character: &Character{ID: "d"}, Dir: "/other", Name: "hero.xml"},
-		{Character: &Character{ID: "e"}, Dir: "/out", Name: "hero_1.xml"},
-	}
-	want := []string{"hero.xml", "Hero_1.XML", "hero_2.xml", "hero.xml", "hero_1_1.xml"}
-
-	assignUniqueNames(targets)
-
-	for i := range targets {
-		if targets[i].Name != want[i] {
-			t.Errorf("target %d name = %q, want %q", i, targets[i].Name, want[i])
-		}
-	}
 }
 
 func TestExtractSelected(t *testing.T) {
@@ -393,7 +285,7 @@ func TestExtractFullPagePreservesForm(t *testing.T) {
 }
 
 func TestExtractWithoutCampaign(t *testing.T) {
-	rec := postFormHTMX(t, newServer(false), "/extract", url.Values{"id": {"id-a"}})
+	rec := postFormHTMX(t, server.New(server.Config{}), "/extract", url.Values{"id": {"id-a"}})
 
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("status = %d, want 404", rec.Code)
@@ -602,8 +494,7 @@ func TestCharacterDownload(t *testing.T) {
 	workDir := t.TempDir()
 	t.Chdir(workDir)
 
-	rec := httptest.NewRecorder()
-	s.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/characters/id-a/download", nil))
+	rec := get(s, "/characters/id-a/download")
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200; body: %s", rec.Code, rec.Body.String())
@@ -640,9 +531,8 @@ func TestCharacterDownload(t *testing.T) {
 func TestCharacterDownloadCustomFilename(t *testing.T) {
 	s := loadedServer(t, twoCharacterFixture(t))
 	query := url.Values{"name": {"alice"}}
-	rec := httptest.NewRecorder()
-	s.ServeHTTP(rec, httptest.NewRequest(
-		http.MethodGet, "/characters/id-a/download?"+query.Encode(), nil))
+
+	rec := get(s, "/characters/id-a/download?"+query.Encode())
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200; body: %s", rec.Code, rec.Body.String())
@@ -659,9 +549,8 @@ func TestCharacterDownloadCustomFilename(t *testing.T) {
 func TestCharacterDownloadInvalidFilename(t *testing.T) {
 	s := loadedServer(t, twoCharacterFixture(t))
 	query := url.Values{"name": {"../alice.xml"}}
-	rec := httptest.NewRecorder()
-	s.ServeHTTP(rec, httptest.NewRequest(
-		http.MethodGet, "/characters/id-a/download?"+query.Encode(), nil))
+
+	rec := get(s, "/characters/id-a/download?"+query.Encode())
 
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("status = %d, want 400; body: %s", rec.Code, rec.Body.String())
@@ -676,9 +565,8 @@ func TestCharacterDownloadInvalidFilename(t *testing.T) {
 
 func TestCharacterDownloadUnknownID(t *testing.T) {
 	s := loadedServer(t, twoCharacterFixture(t))
-	rec := httptest.NewRecorder()
-	s.ServeHTTP(rec, httptest.NewRequest(
-		http.MethodGet, "/characters/missing/download", nil))
+
+	rec := get(s, "/characters/missing/download")
 
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("status = %d, want 404", rec.Code)
@@ -689,9 +577,7 @@ func TestCharacterDownloadUnknownID(t *testing.T) {
 }
 
 func TestCharacterDownloadWithoutCampaign(t *testing.T) {
-	rec := httptest.NewRecorder()
-	newServer(false).ServeHTTP(rec, httptest.NewRequest(
-		http.MethodGet, "/characters/id-a/download", nil))
+	rec := get(server.New(server.Config{}), "/characters/id-a/download")
 
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("status = %d, want 404", rec.Code)
@@ -777,8 +663,8 @@ func TestSaveDialog(t *testing.T) {
 
 	s := loadedServer(t, twoCharacterFixture(t))
 	query := url.Values{"dir": {root}, "name": {"custom.xml"}, "id": {"id-a"}}
-	rec := httptest.NewRecorder()
-	s.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/save-dialog?"+query.Encode(), nil))
+
+	rec := get(s, "/save-dialog?"+query.Encode())
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200; body: %s", rec.Code, rec.Body.String())
@@ -812,8 +698,7 @@ func TestSaveDialogInvalidDir(t *testing.T) {
 	missing := filepath.Join(t.TempDir(), "missing")
 	query := url.Values{"dir": {missing}, "name": {"custom.xml"}, "id": {"id-a"}}
 
-	rec := httptest.NewRecorder()
-	s.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/save-dialog?"+query.Encode(), nil))
+	rec := get(s, "/save-dialog?"+query.Encode())
 
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("status = %d, want 400; body: %s", rec.Code, rec.Body.String())
@@ -827,8 +712,7 @@ func TestSaveDialogUnknownID(t *testing.T) {
 	s := loadedServer(t, twoCharacterFixture(t))
 	query := url.Values{"dir": {t.TempDir()}, "id": {"missing"}}
 
-	rec := httptest.NewRecorder()
-	s.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/save-dialog?"+query.Encode(), nil))
+	rec := get(s, "/save-dialog?"+query.Encode())
 
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("status = %d, want 404", rec.Code)
@@ -840,9 +724,8 @@ func TestLibraryExtractionForm(t *testing.T) {
 	t.Chdir(workDir)
 
 	s := loadedServer(t, twoCharacterFixture(t))
-	rec := httptest.NewRecorder()
-	s.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
 
+	rec := get(s, "/")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200", rec.Code)
 	}

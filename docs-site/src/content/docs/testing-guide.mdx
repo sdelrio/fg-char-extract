@@ -14,7 +14,9 @@ approach compares generated output against pre-validated expected files to ensur
 correct extraction.
 
 :::note
-Tests are located in `main_test.go` with test data in the `tests/` directory.
+Tests live next to the code they cover, under `cmd/` and `internal/`, with shared fixtures in the
+`testdata/` directory. Test files for an unexported helper use the package name; tests that
+exercise a package's public surface use the `package <name>_test` form.
 :::
 
 ## Running Tests
@@ -39,10 +41,18 @@ go test -v ./...
 
 </TabItem>
 
+<TabItem label="Specific Package">
+
+```bash
+go test -v ./internal/character/...
+```
+
+</TabItem>
+
 <TabItem label="Specific Test">
 
 ```bash
-go test -v -run TestRun
+go test -v ./internal/cli/... -run TestRun
 ```
 
 </TabItem>
@@ -50,8 +60,19 @@ go test -v -run TestRun
 <TabItem label="Run Multiple Times">
 
 ```bash
-go test -v -run TestRun -count=10
+go test -v ./internal/cli/... -run TestRun -count=10
 ```
+
+</TabItem>
+
+<TabItem label="End to End">
+
+```bash
+task test-e2e
+```
+
+Builds the binary and runs `test/e2e` (behind the `e2e` build tag), so the default suite stays
+fast.
 
 </TabItem>
 
@@ -63,60 +84,71 @@ The `-v` flag provides verbose output showing each test step. Remove it for quie
 
 ## Test Structure
 
-The project includes one comprehensive integration test that validates the entire extraction
-pipeline.
+Tests are grouped by the package they exercise:
+
+| Package | What it covers |
+| --- | --- |
+| `internal/character` | Parser, encoder, filename rules, campaign loading |
+| `internal/extract` | Selection, destination validation, collision suffixes, ZIP assembly |
+| `internal/auth` | Token generation, authorization, same-origin check, security headers |
+| `internal/server` | Handlers, routing, static cache, listener selection, shutdown |
+| `internal/views` | Rendered `templ` components |
+| `internal/cli` | Flag parsing, exit codes, CLI extraction, `--serve` dispatch |
+| `test/e2e` | The compiled binary (build tag `e2e`) |
 
 ### Test Files
 
 ```text
-tests/
+testdata/
 ├── db.xml                                 # Input: Sample FG campaign database
 └── expected_character_id-00001_4.xml      # Expected output: Golden file
 ```
 
 ### Test Flow
 
-The `TestRun` function in `main_test.go:10-43` follows this pattern:
+The golden comparison in `internal/character/output_test.go` follows this pattern:
 
 <Steps>
 
-1. **Setup and cleanup.**
+1. **Parse the fixture.**
 
     ```go
-    defer os.Remove("character_id-00001_4.xml")
+    var first *character.Character
+    err := character.Parse("../../testdata/db.xml", func(c *character.Character) error {
+        if first == nil {
+            first = c
+        }
+        return nil
+    })
     ```
 
-    Ensures generated files are cleaned up after the test, even if it fails.
+    Streams characters out of the test database, keeping the first one.
 
-2. **Execute extraction.**
+2. **Encode the character.**
 
     ```go
-    if err := run("tests/db.xml"); err != nil {
-        t.Fatalf("run() failed: %v", err)
+    var got bytes.Buffer
+    if err := character.Encode(&got, first); err != nil {
+        t.Fatalf("Encode() failed: %v", err)
     }
     ```
 
-    Runs the extraction against the test database file.
+    Produces the same standalone document the CLI writes to disk.
 
-3. **Verify file creation.**
+3. **Compare with the golden file.**
 
     ```go
-    if _, err := os.Stat(expectedOutput); os.IsNotExist(err) {
-        t.Fatalf("Expected output file %s was not created", expectedOutput)
+    want, err := os.ReadFile("../../testdata/expected_character_id-00001_4.xml")
+    if !bytes.Equal(want, got.Bytes()) {
+        t.Errorf("Encode() bytes do not match the golden file")
     }
     ```
 
-    Confirms the output file was generated.
+    Performs a byte-for-byte comparison with the expected output.
 
-4. **Compare with golden file.**
-
-    ```go
-    if !bytes.Equal(expectedContent, generatedContent) {
-        t.Errorf("Generated content does not match golden file")
-    }
-    ```
-
-    Performs byte-for-byte comparison with the expected output.
+4. **Cover the CLI path too.** `TestRun` in `internal/cli/cli_test.go` runs the same fixture
+   through `cli.New(...).Run(...)` from a temporary working directory, so the golden bytes are
+   checked at the command-line boundary as well.
 
 </Steps>
 
@@ -157,49 +189,47 @@ To add a new test case:
 
 <Steps>
 
-1. **Create test input.** Add a new Fantasy Grounds database XML file to `tests/`:
+1. **Create test input.** Add a new Fantasy Grounds database XML file to `testdata/`:
 
     ```bash
-    tests/new_scenario.xml
+    testdata/new_scenario.xml
     ```
 
 2. **Generate expected output.** Run the extraction manually to generate the output:
 
     ```bash
-    go run main.go tests/new_scenario.xml
+    go run ./cmd/fg-char-extract testdata/new_scenario.xml
     ```
 
 3. **Verify and save golden file.** Review the generated `character_*.xml` file carefully. If
-   correct, move it to the tests directory:
+   correct, move it to the fixtures directory:
 
     ```bash
-    mv character_id-00002_5.xml tests/expected_character_id-00002_5.xml
+    mv character_id-00002_5.xml testdata/expected_character_id-00002_5.xml
     ```
 
-4. **Write the test function.** Add a new test function to `main_test.go`:
+4. **Write the test function.** Add it next to the code it covers, in the package that owns the
+   behavior — for example `internal/character/output_test.go` for an encoder golden:
 
     ```go
-    func TestRunMultipleCharacters(t *testing.T) {
-        expectedOutput := "character_id-00002_5.xml"
-        defer os.Remove(expectedOutput)
-
-        if err := run("tests/new_scenario.xml"); err != nil {
-            t.Fatalf("run() failed: %v", err)
+    func TestEncodeNewScenarioMatchesGolden(t *testing.T) {
+        var got bytes.Buffer
+        err := character.Parse("../../testdata/new_scenario.xml", func(c *character.Character) error {
+            if c.ID != "id-00002" {
+                return nil
+            }
+            return character.Encode(&got, c)
+        })
+        if err != nil {
+            t.Fatalf("Parse() failed: %v", err)
         }
 
-        goldenFile := filepath.Join("tests", "expected_"+expectedOutput)
-        expectedContent, err := os.ReadFile(goldenFile)
+        want, err := os.ReadFile("../../testdata/expected_character_id-00002_5.xml")
         if err != nil {
             t.Fatalf("Failed to read golden file: %v", err)
         }
-
-        generatedContent, err := os.ReadFile(expectedOutput)
-        if err != nil {
-            t.Fatalf("Failed to read generated file: %v", err)
-        }
-
-        if !bytes.Equal(expectedContent, generatedContent) {
-            t.Errorf("Content mismatch for %s", expectedOutput)
+        if !bytes.Equal(want, got.Bytes()) {
+            t.Errorf("Content mismatch for id-00002")
         }
     }
     ```
@@ -222,13 +252,13 @@ When tests fail, follow these debugging steps:
 Use a diff tool to see what changed:
 
 ```bash
-diff character_id-00001_4.xml tests/expected_character_id-00001_4.xml
+diff character_id-00001_4.xml testdata/expected_character_id-00001_4.xml
 ```
 
 Or use a visual diff tool:
 
 ```bash
-code --diff character_id-00001_4.xml tests/expected_character_id-00001_4.xml
+code --diff character_id-00001_4.xml testdata/expected_character_id-00001_4.xml
 ```
 
 </details>
@@ -239,7 +269,7 @@ code --diff character_id-00001_4.xml tests/expected_character_id-00001_4.xml
 Compare file sizes to identify major discrepancies:
 
 ```bash
-ls -lh character_id-00001_4.xml tests/expected_character_id-00001_4.xml
+ls -lh character_id-00001_4.xml testdata/expected_character_id-00001_4.xml
 ```
 
 </details>
@@ -251,7 +281,7 @@ Validate that both files are well-formed XML:
 
 ```bash
 xmllint --format character_id-00001_4.xml > generated_formatted.xml
-xmllint --format tests/expected_character_id-00001_4.xml > expected_formatted.xml
+xmllint --format testdata/expected_character_id-00001_4.xml > expected_formatted.xml
 diff generated_formatted.xml expected_formatted.xml
 ```
 
@@ -263,7 +293,7 @@ diff generated_formatted.xml expected_formatted.xml
 If the test previously passed, check what changed:
 
 ```bash
-git diff main.go
+git diff internal/
 git log --oneline -10
 ```
 
@@ -279,7 +309,7 @@ If the output change is intentional and correct:
 cat character_id-00001_4.xml
 
 # Update the golden file
-cp character_id-00001_4.xml tests/expected_character_id-00001_4.xml
+cp character_id-00001_4.xml testdata/expected_character_id-00001_4.xml
 
 # Run tests again
 task test
@@ -289,7 +319,7 @@ task test
 
 ## Test Data Structure
 
-The test database (`tests/db.xml`) contains:
+The test database (`testdata/db.xml`) contains:
 
 - **Fantasy Grounds campaign data** with character sheets
 - **Sample character** with ID `id-00001` at level 4
@@ -297,7 +327,7 @@ The test database (`tests/db.xml`) contains:
 - **Skill list data** to validate proficiency bonus calculations
 - **Tags to filter** (`<public>`, `<holder*>`) to test exclusion logic
 
-The expected output (`tests/expected_character_id-00001_4.xml`) validates:
+The expected output (`testdata/expected_character_id-00001_4.xml`) validates:
 
 - Correct XML structure with proper root element
 - Character data extraction and filtering
@@ -316,6 +346,9 @@ go test -v -race -coverprofile=coverage.out ./...
 :::note
 The `-race` flag detects race conditions, and `-coverprofile` generates coverage data.
 :::
+
+Pull requests run `task generate-check`, `task test`, `go test -race ./...`, `task test-e2e`, and
+the documentation build.
 
 ## Test Coverage
 

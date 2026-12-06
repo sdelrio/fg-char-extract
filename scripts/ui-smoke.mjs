@@ -49,7 +49,7 @@ async function checkChromeNativeForms() {
 		const page = await cdp.open(loaderApp.url);
 		await page.waitFor("document.readyState === 'complete'", "loader page");
 		await page.evaluate(
-			`document.querySelector('#campaign-path').value = ${JSON.stringify(join(root, "tests", "db.xml"))}`,
+			`document.querySelector('#campaign-path').value = ${JSON.stringify(join(root, "testdata", "db.xml"))}`,
 		);
 		await page.evaluate(
 			`document.querySelector('form[action="/campaign"] button[type="submit"]').click()`,
@@ -197,7 +197,7 @@ try {
 	);
 
 	const expected = await readFile(
-		join(root, "tests", "expected_character_id-00001_4.xml"),
+		join(root, "testdata", "expected_character_id-00001_4.xml"),
 	);
 	const actual = await readFile(join(outDir, "browser-smoke.xml"));
 	assert(actual.equals(expected), "extracted bytes differ from the CLI golden file");

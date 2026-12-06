@@ -1,7 +1,7 @@
 # SPEC.md — FG Character Extractor
 
 **Status:** Living specification (Spec-Driven Development)
-**Baseline:** CLI implemented (v0.2.0) · **Phase 2:** `--serve` skeleton implemented · **Phase 3:** loader, browse, and preview implemented · **Phase 4:** selection, filenames, extraction, and ZIP implemented · **Phase 5:** token auth, hardening, tests, and docs implemented · **Phase 6:** single-character XML download implemented · **Phase 7:** single-selection ZIP clarity implemented
+**Baseline:** CLI implemented (v0.2.0) · **Phase 2:** `--serve` skeleton implemented · **Phase 3:** loader, browse, and preview implemented · **Phase 4:** selection, filenames, extraction, and ZIP implemented · **Phase 5:** token auth, hardening, tests, and docs implemented · **Phase 6:** single-character XML download implemented · **Phase 7:** single-selection ZIP clarity implemented · **Phase 8:** `cmd/` + `internal/` project layout implemented
 **Last updated:** 2026-12-06
 **Design contract:** [DESIGN.md](DESIGN.md) · **Agent rules:** [AGENTS.md](AGENTS.md) · [docs-site/AGENTS.md](docs-site/AGENTS.md)
 **View engine:** [`templ`](https://templ.guide/) v0.3.1020 (pinned with a `tool` directive)
@@ -33,7 +33,8 @@ This spec covers:
   Manual-only checks are listed separately.
 - Implementation tasks in §9 are ordered; keep the build green after each phase.
 - Status markers: `[x]` implemented, `[ ]` pending. The web UI is implemented
-  through Phase 7; release status is tracked separately.
+  through Phase 7 and the project layout through Phase 8; release status is
+  tracked separately.
 - When this spec and the code disagree, the code is wrong unless the spec is
   explicitly amended.
 - Resolved design questions live in the decision log (§11). Do not reopen them
@@ -61,7 +62,9 @@ fg-char-extract --serve [--addr host:port] [filename]
 | any failure | Logs to stderr with `slog`; exits 1 |
 
 Version defaults to `dev`; release builds inject it with
-`-ldflags="-X main.version=<tag>"`. Output files are written to the current
+`-ldflags="-X main.version=<tag>"`. The `main` package lives in
+`cmd/fg-char-extract`, so the flag targets it when building
+`./cmd/fg-char-extract` (D-36). Output files are written to the current
 working directory.
 
 ### 3.2 Extraction and Output Contract
@@ -95,24 +98,26 @@ working directory.
 
 ### 3.3 Repository Map
 
-CLI code is split into `main.go`, `parse.go`, and `output.go`. The server
-feature targets the following layout:
+The project follows the Standard Go Project Layout with domain boundaries
+(D-34): a thin `cmd/` entry point, library code under `internal/`, fixtures in
+`testdata/`, and a tag-gated end-to-end suite. There is no `pkg/`.
 
 | Path | Responsibility |
 | --- | --- |
-| `main.go` | entry point, flag parsing, exit codes, CLI/server dispatch |
-| `parse.go` | `Character`, `parse`, `skipElement` |
-| `output.go` | `encodeCharacter`, `characterFilename`, `normalizeFilename`, `writeCharacter` |
-| `extract.go` | selection, destination validation, collision suffixes, extraction writes, single-character XML download, ZIP selection download, extract/download/save-dialog handlers |
-| `auth.go` | token generation, query/cookie auth, Origin checks, CSP/security headers, 401 page |
-| `server.go` | router, campaign state, loader/browse/preview handlers, listener/port selection, shutdown |
-| `web/views/*.templ` | typed components (`Layout`, `Loader`, `Browse`, `CharacterList`, `CharacterDetail`, `SaveDialog`, `ExtractResult`, `ErrorPanel`) |
-| `web/views/*_templ.go` | generated Go views (committed) |
-| `web/static/` | embedded `tokens.css`, `app.css`, `app.js`, vendored htmx 4.0.2, fonts, logo |
-| `main_test.go`, `main_flags_test.go`, `server_test.go`, `server_phase3_test.go`, `extract_test.go`, `auth_test.go` | golden CLI test, flag/exit-code tests, handler/server tests, extraction/ZIP download tests, auth/CSRF/header/path tests |
-| `tests/` | `db.xml` fixture and expected output |
+| `cmd/fg-char-extract/main.go` | entry point: `var version` and `main`; wiring only |
+| `internal/cli/` | `CLI`, `New`, `Run`, `parseArgs`, usage, exit codes, CLI/server dispatch |
+| `internal/character/` | `Character`, `Parse`, `skipElement`, `Campaign`/`LoadCampaign`/`ByID`, `Encode`, `Filename`, `NormalizeFilename`, `WriteFile`, `WriteToWorkingDir` |
+| `internal/extract/` | `Target`, `Select`, `ResolveDir`, `BuildTargets`, `BuildDownloadTargets`, collision suffixes, `Write`, `Zip`, `Paths` |
+| `internal/auth/` | `GenerateToken`, `TokensEqual`, `AuthenticatedURL`, `Authorize`, `SameOriginRequest`, `SetSecurityHeaders`, `RenderUnauthorized` |
+| `internal/server/` | `Config`, `New`, `Serve`, router, campaign state, loader/browse/preview/extract/download/save-dialog handlers, static handler, listener/port selection, shutdown |
+| `internal/views/*.templ` | typed components (`Layout`, `Loader`, `Browse`, `CharacterList`, `CharacterDetail`, `SaveDialog`, `ExtractResult`, `ErrorPanel`) |
+| `internal/views/*_templ.go` | generated Go views (committed) |
+| `web/embed.go`, `web/static/` | `web.Static()` embedding `tokens.css`, `app.css`, `app.js`, vendored htmx 4.0.2, logo (D-35) |
+| `internal/**/*_test.go` | unit tests beside the code they cover: `package x_test` at public boundaries, white-box only for unexported helpers |
+| `test/e2e/` | compiled-binary journeys behind the `e2e` build tag (D-36) |
+| `testdata/` | `db.xml` fixture and expected output |
 | `scripts/` | `update-htmx.mjs`; optional `ui-smoke.mjs` (Lightpanda + real Chrome form POSTs) and `ui-visual.mjs` (Playwright) harnesses |
-| `Taskfile.yml` | build, generate, generate-check, cross-build, test, UI smoke/visual, docs, clean |
+| `Taskfile.yml` | build, generate, generate-check, cross-build, test, test-e2e, UI smoke/visual, docs, clean |
 | `docs-site/` | Astro/Starlight documentation (own rules) |
 | `.github/workflows/` | PR checks, Pages, release-please |
 
@@ -366,32 +371,43 @@ Request/response details:
 ### 4.7 Domain and Refactor Requirements
 
 ```go
-// parse streams characters from filename and calls visit once per character.
-func parse(filename string, visit func(*Character) error) error
+// internal/character
 
-// encodeCharacter writes the standalone document for one character.
-func encodeCharacter(w io.Writer, c *Character) error
+// Parse streams characters from filename and calls visit once per character.
+func Parse(filename string, visit func(*Character) error) error
 
-// characterFilename returns the default character_<ID>_<Level>.xml name.
-func characterFilename(c *Character) string
+// Encode writes the standalone document for one character.
+func Encode(w io.Writer, c *Character) error
 
-// normalizeFilename validates an override, defaults empty input, and appends
+// Filename returns the default character_<ID>_<Level>.xml name.
+func Filename(c *Character) string
+
+// NormalizeFilename validates an override, defaults empty input, and appends
 // .xml when no extension was supplied.
-func normalizeFilename(raw string, c *Character) (string, error)
+func NormalizeFilename(raw string, c *Character) (string, error)
 
-// writeCharacterFile writes one character into dir under name.
-func writeCharacterFile(dir, name string, c *Character) error
+// WriteFile writes one character into dir under name.
+func WriteFile(dir, name string, c *Character) error
 
-// writeCharacter keeps the CLI behavior: CWD + default filename.
-func writeCharacter(c *Character) error
+// WriteToWorkingDir keeps the CLI behavior: CWD + default filename.
+func WriteToWorkingDir(c *Character) error
+
+// internal/extract
+
+func Select(campaign *character.Campaign, ids []string, all bool, only string) ([]*character.Character, error)
+func BuildTargets(characters []*character.Character, out string, files, dirs map[string]string) ([]Target, error)
+func BuildDownloadTargets(characters []*character.Character, files map[string]string) ([]Target, error)
+func Write(targets []Target) error
+func Zip(targets []Target) ([]byte, error)
 ```
 
-- CLI `run` becomes `parse(filename, writeCharacter)`.
-- Extraction orchestration lives in `extract.go`: `selectedCharacters` resolves
-  `id`/`all`/`only`, `buildExtractTargets` validates directories and filenames,
-  `assignUniqueNames` applies deterministic suffixes, `writeExtractTargets`
-  encodes then writes, and `buildZip` assembles the download in memory.
-- The server holds one optional `Campaign`:
+- CLI extraction is `character.Parse(filename, character.WriteToWorkingDir)`,
+  driven by `cli.Run` (D-37).
+- Extraction orchestration lives in `internal/extract`: `Select` resolves
+  `id`/`all`/`only`, `BuildTargets` validates directories and filenames,
+  `assignUniqueNames` applies deterministic suffixes, `Write` encodes then
+  writes, and `Zip` assembles the download in memory.
+- The server holds one optional `character.Campaign`:
 
   ```go
   type Campaign struct {
@@ -407,12 +423,12 @@ func writeCharacter(c *Character) error
 - Name capture appends successive `xml.CharData` chunks until `</name>` so
   entity-split values (`Bob &amp; Sue`) are not truncated.
 - Duplicate character IDs are a load error in server mode.
-- `encodeCharacter` must produce bytes identical to the current golden file for
-  `tests/db.xml`.
+- `Encode` must produce bytes identical to the current golden file for
+  `testdata/db.xml`.
 
 **Filename rules**
 
-- Empty, missing, or whitespace-only `file_<ID>` → `characterFilename(c)`.
+- Empty, missing, or whitespace-only `file_<ID>` → `character.Filename(c)`.
 - Trim surrounding whitespace. Reject empty results after a non-empty override.
 - Accept a base name only: reject `/`, `\`, NUL, `.`, `..`, and any value where
   `filepath.Base(raw) != raw`.
@@ -444,7 +460,7 @@ func writeCharacter(c *Character) error
 - Resolve with `filepath.Abs` + `filepath.Clean`; require an existing directory
   and a write probe (create/remove a temp file) before writing anything.
 - Validate every destination directory before the first write.
-- ZIP assembly uses `archive/zip` and the same `encodeCharacter` bytes; no
+- ZIP assembly uses `archive/zip` and the same `character.Encode` bytes; no
   filesystem read of prior outputs and no directory overrides.
 
 ### 4.8 Security and Operations
@@ -575,11 +591,11 @@ save dialog after an htmx swap.
   go tool templ generate -include-version=false
   ```
 
-- `.templ` sources live in `web/views/`; generated `*_templ.go` files are
+- `.templ` sources live in `internal/views/`; generated `*_templ.go` files are
   committed so `go build ./...` works from a clean checkout.
 - `task generate` runs `go tool templ generate -include-version=false`;
-  `task generate-check` regenerates and fails if any `web/views/*_templ.go` file
-  is modified or untracked. `task build` and `task test` depend on `generate`.
+  `task generate-check` regenerates and fails if any `internal/views/*_templ.go`
+  file is modified or untracked. `task build` and `task test` depend on `generate`.
   The PR workflow runs `generate-check` before tests and `go test -race ./...`
   after the normal suite.
 - Phase 2 ships `Layout(PageData)`, a server skeleton with the FG header, panel,
@@ -587,7 +603,7 @@ save dialog after an htmx swap.
   `Browse(BrowseData)`, `CharacterList([]CharacterItem, selectedID string)`,
   `CharacterDetail(CharacterDetailData)`, and `ErrorPanel(string)`. Phase 4 adds
   `SaveDialog(SaveDialogData)` and `ExtractResult(ExtractResultData)`. List rows
-  use a small view model (`CharacterItem`) so `web/views` never imports parser
+  use a small view model (`CharacterItem`) so `internal/views` never imports parser
   types; it carries selection, filename, directory, and save-dialog fields.
 - Fragment handlers render components directly
   (`templ.Handler(views.CharacterDetail(...))`); error fragments use
@@ -617,7 +633,7 @@ save dialog after an htmx swap.
 | ID | Requirement | Verification |
 | --- | --- | --- |
 | FR-01 | `--serve` shall start the UI; without it, CLI extraction shall be unchanged. | `TestParseArgs`, `TestRun` |
-| FR-02 | `--version`/`-v` shall print the version and exit 0 before reading input. | `TestMainRunVersion`, `TestMainRunVersionWinsOverUsageError` |
+| FR-02 | `--version`/`-v` shall print the version and exit 0 before reading input. | `TestRunVersion`, `TestRunVersionWinsOverUsageError`, `TestVersionReportsInjectedVersion` (e2e) |
 | FR-03 | `--serve` with a filename shall load and parse it before listening; read/parse/duplicate-ID failures exit 1. | `TestServeBadFileBeforeListen`, `TestLoadCampaignDuplicateID` |
 | FR-04 | `--serve` without a filename shall start empty and render the loader. | `TestServeEmptyLoader` |
 | FR-05 | `POST /campaign` shall load a server-side path, reject a second load with 409, and keep the server alive on parse errors. | `TestLoadCampaign`, `TestLoadCampaignRoute`, `TestLoadCampaignRouteInvalidPathKeepsServerAlive` |
@@ -641,9 +657,9 @@ save dialog after an htmx swap.
 | FR-23 | Duplicate final names in the same directory shall get `_1`, `_2`, … suffixes. | `TestAssignUniqueNames`, `TestExtractCollisions` |
 | FR-24 | `GET /save-dialog` shall return a directory/filename picker fragment for one character. | `TestSaveDialog` |
 | FR-25 | ZIP entries shall use the edited filenames and the same auto-suffix results. | `TestDownloadZip`, `TestDownloadZipCollisions` |
-| FR-26 | `--addr` without `--serve`, unknown flags, and extra filenames shall be usage errors (exit 2); `--help` shall print usage and exit 0. | `TestParseArgs`, `TestMainRunUsageError`, `TestMainRunHelp` |
+| FR-26 | `--addr` without `--serve`, unknown flags, and extra filenames shall be usage errors (exit 2); `--help` shall print usage and exit 0. | `TestParseArgs`, `TestRunUsageError`, `TestRunHelp`, `TestCLIUsageErrors` (e2e) |
 | FR-27 | `GET /` shall render the FG shell with the absolute campaign path and character count when a campaign is loaded. | `TestRouterIndexEmpty`, `TestRouterIndexLoaded`, `TestLoadCampaign` |
-| FR-28 | Server-rendered full pages shall show the build version in the footer. | `TestServerShowsVersion`, `TestLayoutShowsVersion` |
+| FR-28 | Server-rendered full pages shall show the build version in the footer. | `TestServerShowsVersion`, `TestLayoutShowsVersion`, `TestServeWithCampaign` (e2e) |
 | FR-29 | `GET /characters/{id}/download` shall return one character's filtered XML as an attachment without writing files; the preview shall offer a plain download link. | `TestCharacterDownload`, `TestCharacterDownloadCustomFilename`, `TestCharacterDownloadInvalidFilename`, `TestCharacterDownloadUnknownID`, `TestCharacterDownloadWithoutCampaign`, `TestDetailDownloadLink`, `TestDetailDownloadLinkUsesEditedFilename` |
 
 ### 5.2 Non-Functional
@@ -658,7 +674,7 @@ save dialog after an htmx swap.
 | NFR-06 | List rendering shall not re-serialize character XML. | Code review |
 | NFR-07 | The UI shall pass the accessibility checks in §4.9. | Manual checklist |
 | NFR-08 | The UI shall match DESIGN.md at 360, 768, 1024, and 1440px. | Manual checklist |
-| NFR-09 | `task generate-check`, `task test`, `go test -race ./...`, `task build`, and `task docs-build` shall pass. | CI |
+| NFR-09 | `task generate-check`, `task test`, `go test -race ./...`, `task test-e2e`, `task build`, and `task docs-build` shall pass. | CI |
 | NFR-10 | Committed `*_templ.go` files shall match their sources; CI fails on drift. | `task generate-check` |
 | NFR-11 | The templ generator shall be pinned with a `tool` directive. | `go.mod` review |
 | NFR-12 | View rendering shall rely on templ's escaping; `templ.Raw` is forbidden for character XML and user values. | Code review + test |
@@ -668,17 +684,19 @@ save dialog after an htmx swap.
 | NFR-16 | Campaign state reads shall be safe under concurrent requests. | `go test -race` |
 | NFR-17 | Filename resolution and auto-suffixing shall be deterministic in document order and case-insensitive per directory. | `TestAssignUniqueNames`, `TestExtractCollisions` |
 | NFR-18 | Without JavaScript, users shall still edit filenames and extract to the global output directory. | `TestExtractFullPagePreservesForm` + manual |
+| NFR-19 | The entry point shall live in `cmd/fg-char-extract` with no Go files at the module root; domain, extraction, auth, server, views, and CLI code shall live under `internal/` with no import cycles and no `pkg/`; fixtures shall live in `testdata/`. | `TestLayout` (`task test-e2e`), `go build ./...` |
+| NFR-20 | Release builds shall inject and report the build version: `-X main.version=<tag>` shall change both `--version` output and the UI footer. | `TestVersionReportsInjectedVersion`, `TestServeWithCampaign` (e2e), release workflow check |
 
 ## 6. Acceptance Scenarios
 
 **A-1 CLI regression**
 Given a valid `db.xml`,
-when I run `fg-char-extract tests/db.xml`,
+when I run `fg-char-extract testdata/db.xml`,
 then `character_id-00001_4.xml` matches the golden file byte for byte.
 
 **A-2 Serve with a file**
-Given `tests/db.xml`,
-when I run `fg-char-extract --serve tests/db.xml`,
+Given `testdata/db.xml`,
+when I run `fg-char-extract --serve testdata/db.xml`,
 then the process logs a URL, `GET /` returns 200, and the page lists `id-00001`
 with its name and level.
 
@@ -690,7 +708,7 @@ Browse action.
 
 **A-4 Browse and load**
 Given the empty server,
-when I browse to `tests/`, select `db.xml`, and submit,
+when I browse to `testdata/`, select `db.xml`, and submit,
 then I am redirected to the library and the character list appears.
 
 **A-5 Preview without losing selection**
@@ -830,8 +848,8 @@ when I run the binary,
 then it prints usage to stderr and exits 2; `--help` prints usage and exits 0.
 
 **A-25 Server skeleton**
-Given `tests/db.xml`,
-when I run `fg-char-extract --serve tests/db.xml`,
+Given `testdata/db.xml`,
+when I run `fg-char-extract --serve testdata/db.xml`,
 then the startup log shows the URL and absolute path, `GET /` renders the shell
 with the character count, and SIGINT shuts down within 5 seconds.
 
@@ -839,9 +857,9 @@ with the character count, and SIGINT shuts down within 5 seconds.
 
 | Layer | Tests |
 | --- | --- |
-| CLI | `TestParseArgs` table (defaults, `-s`/`--serve`, `--addr`, version precedence, help, usage errors); `TestMainRunVersion`; `TestMainRunUsageError`; `TestMainRunHelp` |
+| CLI | `TestParseArgs` table (defaults, `-s`/`--serve`, `--addr`, version precedence, help, usage errors); `TestRun` (golden CLI regression); `TestRunVersion`; `TestRunVersionWinsOverUsageError`; `TestRunUsageError`; `TestRunHelp`; `TestRunServe` (config handed to the server, dev cache policy); `TestRunExtractUsesDefaultFilename` |
 | Parser | Name capture (plain and entity-split), missing name fallback, existing golden fixture |
-| Encoder | `encodeCharacter` bytes equal `tests/expected_character_id-00001_4.xml`; ZIP entry bytes match |
+| Encoder | `Encode` bytes equal `testdata/expected_character_id-00001_4.xml`; `WriteFile` and `WriteToWorkingDir` write the same bytes; ZIP entry bytes match |
 | Filenames | `TestNormalizeFilename` (defaults, extension normalization, invalid names, reserved names, 255-byte limit); `TestAssignUniqueNames` (case-insensitive collisions, `_1` suffixes, per-directory namespaces) |
 | Views | Render `Layout`, `Loader`, `Browse`, `CharacterDetail`, `CharacterList`, `ExtractResult`, and `SaveDialog` to a buffer; assert escaped XML/user data, active row, extraction fields, the Download XML `href`/`download`/`aria-label`, the Download ZIP note, htmx targets, the htmx config meta, the footer version, and no inline styles |
 | Loader | `TestServeEmptyLoader`, `TestLoadCampaignRoute`, `TestLoadCampaignRouteInvalidPathKeepsServerAlive`, `TestBrowse`, `TestBrowseInvalidPath`, `TestBrowseRedirectsWhenLoaded` |
@@ -855,6 +873,8 @@ with the character count, and SIGINT shuts down within 5 seconds.
 | Security | `TestCSRFOrigin`, `TestSameOriginRequest`, `TestNativeFormPostOriginNull`, `TestSecurityHeaders`, `TestNoInlineStyles`, cache headers |
 | Generated | `task generate-check` fails on stale/missing `*_templ.go`; CI runs it before tests |
 | Server | `TestHTTPServerTimeouts`, `TestLoadCampaign`, `TestServeBadFileBeforeListen`, `TestServeGracefulShutdown`, `TestServerShowsVersion`, `-race` |
+| Layout | `TestLayout`: entry point in `cmd/fg-char-extract`, no Go files at the module root, every library package under `internal/`, no `pkg/`, fixtures in `testdata/` |
+| End to end (`//go:build e2e`) | `TestVersionReportsInjectedVersion` (release-style `-X main.version` build), `TestCLIExtract` (golden bytes from the compiled binary, explicit path and default `db.xml`), `TestCLIUsageErrors`, `TestServeWithCampaign` (page, footer version, startup log, SIGINT shutdown), `TestServeLoaderThenLoad` (loader, bad path keeps the server up, load from the UI), `TestServeBadFileExitsBeforeListen`, `TestServeNonLoopbackRequiresToken`; run with `task test-e2e` |
 | Browser (optional) | `task ui-smoke` (Lightpanda: app.js/htmx boot, accessibility labels, save dialog, extraction; Chrome when installed: native loader and Download ZIP form POSTs) and `task ui-visual` (Playwright screenshots at 360/768/1024/1440); both skip cleanly when the tool is absent |
 | Manual | Keyboard-only pass, screen-reader spot check, save dialog, four viewport widths, no external requests |
 
@@ -891,6 +911,11 @@ checks but cannot verify the rendered DOM or browser referrer policy.
 - Auto-opening the browser.
 
 ## 9. Implementation Plan
+
+Phases 1–7 record the work as it was done. Phase 8 moved that code into
+`cmd/` and `internal/` packages, so file names and unexported identifiers
+mentioned in earlier phases (for example `main.go`, `parse.go`, or
+`encodeCharacter`) are historical; §3.3 and §4.7 describe the current layout.
 
 ### Phase 1 — Behavior-preserving refactor `[x]`
 - [x] Add `Name` to `Character`; capture `<name>` with accumulated `CharData`.
@@ -977,6 +1002,23 @@ checks but cannot verify the rendered DOM or browser referrer policy.
 - [x] Update `SPEC.md`, `DESIGN.md`, `AGENTS.md`, `docs-site/AGENTS.md`, and the
       user-facing docs pages.
 
+### Phase 8 — `cmd/` + `internal/` project layout `[x]`
+- [x] Add `cmd/fg-char-extract/main.go`; keep `var version` in `package main` so
+      `-X main.version` still applies.
+- [x] Move CLI orchestration to `internal/cli`, the domain to
+      `internal/character`, extraction to `internal/extract`, token/origin/
+      headers to `internal/auth`, campaign state/handlers/listener to
+      `internal/server`, and the templ views to `internal/views`.
+- [x] Keep `web/static` at the module root and embed it from `web` (D-35).
+- [x] Move fixtures to `testdata/`; update golden tests and the UI harness.
+- [x] Split tests per package: `package x_test` at public boundaries, white-box
+      only for unexported helpers; add `t.Parallel()` where safe.
+- [x] Add `test/e2e` behind the `e2e` build tag plus `task test-e2e`, a PR
+      workflow step, and a release-version check (D-36).
+- [x] Update `Taskfile.yml`, workflows, `README.md`, `AGENTS.md`, `DESIGN.md`,
+      `docs-site/AGENTS.md`, and the docs-site pages (no stale `main.go` or
+      root-build instructions).
+
 ## 10. Definition of Done
 
 - [x] All FR/NFR rows have passing automated verification; the remaining manual
@@ -1000,6 +1042,9 @@ checks but cannot verify the rendered DOM or browser referrer policy.
 - [ ] Manual screen-reader spot check and keyboard-only pass remain for the
   reviewer.
 - [x] `SPEC.md` status markers, `AGENTS.md`, and `DESIGN.md` are consistent.
+- [x] The entry point lives in `cmd/fg-char-extract`, library code under
+      `internal/`, fixtures in `testdata/`, and `test/e2e` exercises the
+      compiled binary (NFR-19, NFR-20).
 
 ## 11. Decision Log
 
@@ -1038,6 +1083,10 @@ checks but cannot verify the rendered DOM or browser referrer policy.
 | D-31 | Native form referrer policy | `Referrer-Policy: same-origin` instead of `no-referrer`: Chrome serializes `Origin: null` on native form POSTs from a `no-referrer` document, which broke loader load and ZIP download (#30). Defense in depth accepts `null` only with `Sec-Fetch-Site: same-origin`. `task ui-smoke` verifies native POSTs in real Chrome when available |
 | D-32 | Single-character download | The preview uses a plain `GET /characters/{id}/download?name=…` link with `download` and no `hx-get`. `name` is validated with the extraction rules and empty input uses `character_<ID>_<Level>.xml`; the preview falls back to the default if the suggested name is invalid, while the endpoint returns `400`. The body is the same `encodeCharacter` document as the CLI/preview, so the action never writes to disk. `app.js` forwards the row's current filename to the detail request (#31) |
 | D-33 | One-character selection download | Keep `POST /download` ZIP-only for every selection size and keep the “Download ZIP” label. macOS Safari's “Open safe files” auto-extracts one-entry ZIPs and can discard the archive, so the toolbar adds an accessible note that the action always saves `fg-characters.zip` and points to the Safari setting (#32). A one-character test covers the ZIP headers and entry bytes. |
+| D-34 | Project layout | Adopt `cmd/` + `internal/` grouped by domain (`character`, `extract`, `auth`, `server`, `views`, `cli`), fixtures in `testdata/`, tests beside their sources. No `pkg/`: nothing is imported by external modules. The move is behavior-preserving; only identifiers that cross a package boundary are exported, and package-local helpers stay unexported. Tests use `package x_test` at public boundaries and white-box only for genuinely unexported helpers (issue #39) |
+| D-35 | Static asset embedding | Keep `web/static` at the module root and embed it from a `web` package (`web.Static()`): `go:embed` patterns are package-relative and cannot reach a parent directory, so the tree is either co-located with its consumer or kept at the root behind a tiny package. Root placement matches the target layout and keeps the htmx updater and DESIGN/SPEC paths stable |
+| D-36 | End-to-end suite and version check | `test/e2e` builds the binary with `-ldflags "-X main.version=<v>"` and covers CLI extraction, `--version`, `--serve` boot, the loader POST, and the non-loopback token URL, plus a layout guard. It is gated behind `//go:build e2e` so `go test ./...` stays fast, runs as `task test-e2e` in the PR workflow, and the release workflow asserts the built Linux binary reports the release tag |
+| D-37 | CLI and server wiring | `cli.New(version)` returns a `*CLI` whose `Run` reports exit codes and dispatches to injectable `Serve`/`Extract` functions, so orchestration is testable without binding ports or signals; signals are only handled in `--serve` mode. `server.New(Config)` takes the dev flag and build version, `server.Serve(ctx, Config)` owns listener selection and shutdown. The logger and filesystem stay on the `slog`/`os` defaults; #40 owns logging |
 
 No open questions remain. New questions should be added here with a proposed
 default before implementation changes.

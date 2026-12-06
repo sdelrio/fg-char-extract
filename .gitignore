@@ -2,6 +2,7 @@
 .task/
 devbox.lock
 *.xml
+!testdata/*.xml
 dist/**
 docs-site/node_modules/
 docs-site/dist/

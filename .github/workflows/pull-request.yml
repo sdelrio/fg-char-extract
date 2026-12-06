@@ -88,6 +88,9 @@ jobs:
       - name: Run Race Tests
         run: go test -race ./...
 
+      - name: Run End-to-End Tests
+        run: task test-e2e
+
   docs:
     runs-on: ubuntu-latest
     steps:

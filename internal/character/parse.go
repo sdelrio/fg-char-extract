@@ -1,4 +1,7 @@
-package main
+// Package character is the domain layer: it parses Fantasy Grounds campaign
+// databases, encodes standalone character documents, and owns the output
+// filename rules.
+package character
 
 import (
 	"encoding/xml"
@@ -8,6 +11,8 @@ import (
 	"regexp"
 )
 
+// Character is one entry of a campaign's <charsheet> or <charsheets> section.
+// Tokens holds the filtered XML of the entry, in document order.
 type Character struct {
 	ID             string
 	Name           string
@@ -20,8 +25,8 @@ type Character struct {
 // Regex for ignored tags.
 var ignoredRegex = regexp.MustCompile(`^(public|holder.*)$`)
 
-// parse streams characters from filename and calls visit once per character.
-func parse(filename string, visit func(*Character) error) error {
+// Parse streams characters from filename and calls visit once per character.
+func Parse(filename string, visit func(*Character) error) error {
 	f, err := os.Open(filename)
 	if err != nil {
 		return fmt.Errorf("opening %s: %w", filename, err)
@@ -143,6 +148,7 @@ func parse(filename string, visit func(*Character) error) error {
 	return nil
 }
 
+// skipElement consumes the rest of a nested element and its subtree.
 func skipElement(d *xml.Decoder, start xml.StartElement) error {
 	depth := 1
 	for {

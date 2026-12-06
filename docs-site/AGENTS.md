@@ -41,6 +41,13 @@ This directory holds the Astro + Starlight site published to
   dependencies”. Document `--serve` as the current UI (loader, browse, preview,
   single-character XML download, extract, always-ZIP selection download including
   one-character selections) and mention the non-loopback token requirement.
+- Build and run commands come from the module root and target the entry point:
+  `go build -o fg-char-extract ./cmd/fg-char-extract` and
+  `go run ./cmd/fg-char-extract …`. The library code lives under `internal/`
+  (`internal/character`, `internal/extract`, `internal/auth`, `internal/server`,
+  `internal/views`, `internal/cli`) and test fixtures live in `testdata/`. Never
+  reference a root `main.go` or a `tests/` directory; both were removed when the
+  project adopted `cmd/` + `internal/`.
 
 ## Commands
 

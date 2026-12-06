@@ -1,0 +1,223 @@
+package cli_test
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/sdelrio/fg-char-extract/internal/cli"
+	"github.com/sdelrio/fg-char-extract/internal/server"
+)
+
+const (
+	fixturePath = "../../testdata/db.xml"
+	goldenPath  = "../../testdata/expected_character_id-00001_4.xml"
+)
+
+// TestRun is the CLI regression (A-1): the default mode writes the golden
+// bytes into the working directory and exits 0.
+func TestRun(t *testing.T) {
+	fixture, err := filepath.Abs(fixturePath)
+	if err != nil {
+		t.Fatalf("filepath.Abs() failed: %v", err)
+	}
+	want, err := os.ReadFile(goldenPath)
+	if err != nil {
+		t.Fatalf("reading golden file: %v", err)
+	}
+
+	// The CLI writes to the working directory, so run it from a scratch one.
+	t.Chdir(t.TempDir())
+
+	var stdout, stderr bytes.Buffer
+	if code := cli.New("dev").Run([]string{fixture}, &stdout, &stderr); code != 0 {
+		t.Fatalf("Run() = %d, want 0; stderr: %s", code, stderr.String())
+	}
+
+	got, err := os.ReadFile("character_id-00001_4.xml")
+	if err != nil {
+		t.Fatalf("reading generated file: %v", err)
+	}
+	if !bytes.Equal(want, got) {
+		t.Errorf("generated content does not match %s (want %d bytes, got %d)",
+			goldenPath, len(want), len(got))
+	}
+}
+
+func TestRunExtractUsesDefaultFilename(t *testing.T) {
+	var got string
+	c := cli.New("dev")
+	c.Extract = func(filename string) error {
+		got = filename
+		return nil
+	}
+
+	var stdout, stderr bytes.Buffer
+	if code := c.Run(nil, &stdout, &stderr); code != 0 {
+		t.Fatalf("Run() = %d, want 0", code)
+	}
+	if got != "db.xml" {
+		t.Errorf("extracted %q, want the default db.xml", got)
+	}
+}
+
+func TestRunExtractFailureExitsOne(t *testing.T) {
+	c := cli.New("dev")
+	c.Extract = func(string) error { return errors.New("boom") }
+
+	var stdout, stderr bytes.Buffer
+	if code := c.Run([]string{"campaign.xml"}, &stdout, &stderr); code != 1 {
+		t.Fatalf("Run() = %d, want 1", code)
+	}
+}
+
+func TestRunVersion(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+
+	code := cli.New("v1.2.3").Run([]string{"--version"}, &stdout, &stderr)
+
+	if code != 0 {
+		t.Errorf("Run() = %d, want 0", code)
+	}
+	if want := "fg-char-extract version v1.2.3\n"; stdout.String() != want {
+		t.Errorf("stdout = %q, want %q", stdout.String(), want)
+	}
+	if stderr.Len() != 0 {
+		t.Errorf("stderr = %q, want empty", stderr.String())
+	}
+}
+
+func TestRunVersionWinsOverUsageError(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+
+	code := cli.New("v1.2.3").Run([]string{"-v", "--addr", "127.0.0.1:9090"}, &stdout, &stderr)
+
+	if code != 0 {
+		t.Errorf("Run() = %d, want 0", code)
+	}
+	if !strings.Contains(stdout.String(), "fg-char-extract version") {
+		t.Errorf("stdout = %q, want version line", stdout.String())
+	}
+}
+
+func TestRunVersionSkipsExtraction(t *testing.T) {
+	c := cli.New("v1.2.3")
+	c.Extract = func(string) error {
+		t.Error("--version must not read input")
+		return nil
+	}
+
+	var stdout, stderr bytes.Buffer
+	if code := c.Run([]string{"--version", "campaign.xml"}, &stdout, &stderr); code != 0 {
+		t.Errorf("Run() = %d, want 0", code)
+	}
+}
+
+func TestRunUsageError(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+
+	code := cli.New("dev").Run([]string{"--addr", "127.0.0.1:9090"}, &stdout, &stderr)
+
+	if code != 2 {
+		t.Errorf("Run() = %d, want 2", code)
+	}
+	if !strings.Contains(stderr.String(), "--addr requires --serve") {
+		t.Errorf("stderr = %q, want --addr guidance", stderr.String())
+	}
+	if !strings.Contains(stderr.String(), "Usage:") {
+		t.Errorf("stderr = %q, want usage text", stderr.String())
+	}
+}
+
+func TestRunHelp(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+
+	code := cli.New("dev").Run([]string{"--help"}, &stdout, &stderr)
+
+	if code != 0 {
+		t.Errorf("Run() = %d, want 0", code)
+	}
+	if !strings.Contains(stdout.String(), "Usage:") {
+		t.Errorf("stdout = %q, want usage text", stdout.String())
+	}
+	if stderr.Len() != 0 {
+		t.Errorf("stderr = %q, want empty", stderr.String())
+	}
+}
+
+func TestRunServe(t *testing.T) {
+	tests := []struct {
+		name    string
+		version string
+		args    []string
+		want    server.Config
+	}{
+		{
+			name:    "with a campaign file",
+			version: "v1.2.3",
+			args:    []string{"--serve", "--addr", "127.0.0.1:0", "campaign.xml"},
+			want: server.Config{
+				Addr:         "127.0.0.1:0",
+				CampaignFile: "campaign.xml",
+				Version:      "v1.2.3",
+			},
+		},
+		{
+			name:    "without a campaign file",
+			version: "v1.2.3",
+			args:    []string{"--serve"},
+			want:    server.Config{Version: "v1.2.3"},
+		},
+		{
+			name:    "dev build selects the dev cache policy",
+			version: "dev",
+			args:    []string{"--serve"},
+			want:    server.Config{Dev: true, Version: "dev"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := cli.New(tt.version)
+			var got server.Config
+			var calls int
+			c.Serve = func(ctx context.Context, cfg server.Config) error {
+				if ctx == nil {
+					t.Error("Serve was called without a context")
+				}
+				calls++
+				got = cfg
+				return nil
+			}
+			c.Extract = func(string) error {
+				t.Error("--serve must not run CLI extraction")
+				return nil
+			}
+
+			var stdout, stderr bytes.Buffer
+			if code := c.Run(tt.args, &stdout, &stderr); code != 0 {
+				t.Fatalf("Run() = %d, want 0; stderr: %s", code, stderr.String())
+			}
+			if calls != 1 {
+				t.Fatalf("Serve was called %d times, want 1", calls)
+			}
+			if got != tt.want {
+				t.Errorf("Serve config = %+v, want %+v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestRunServeFailureExitsOne(t *testing.T) {
+	c := cli.New("dev")
+	c.Serve = func(context.Context, server.Config) error { return errors.New("boom") }
+
+	var stdout, stderr bytes.Buffer
+	if code := c.Run([]string{"--serve"}, &stdout, &stderr); code != 1 {
+		t.Fatalf("Run() = %d, want 1", code)
+	}
+}

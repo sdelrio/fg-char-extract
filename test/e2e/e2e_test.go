@@ -1,0 +1,591 @@
+//go:build e2e
+
+// Package e2e_test builds the real binary the way release builds do and walks
+// the journeys that unit tests cover only in process: the project layout,
+// --version injection, CLI extraction, --serve startup, the loader POST, and
+// the non-loopback token URL.
+//
+// It is gated behind the e2e build tag so `go test ./...` stays fast. Run it
+// with `task test-e2e`.
+package e2e_test
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"net/http/cookiejar"
+	"net/url"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"runtime"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+)
+
+// injectedVersion is passed with -X main.version, exactly as release builds do.
+const injectedVersion = "v9.9.9-e2e"
+
+var (
+	// repoRoot is the module root; go test starts this package in test/e2e.
+	repoRoot string
+	// binary is the binary built once for every test.
+	binary string
+)
+
+func TestMain(m *testing.M) {
+	code, err := buildAndRun(m)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "e2e:", err)
+		code = 1
+	}
+	os.Exit(code)
+}
+
+func buildAndRun(m *testing.M) (int, error) {
+	dir, err := os.Getwd()
+	if err != nil {
+		return 0, err
+	}
+	repoRoot = filepath.Dir(filepath.Dir(dir))
+
+	binDir, err := os.MkdirTemp("", "fgce-e2e-*")
+	if err != nil {
+		return 0, err
+	}
+	defer os.RemoveAll(binDir)
+
+	binary = filepath.Join(binDir, "fg-char-extract")
+	if runtime.GOOS == "windows" {
+		binary += ".exe"
+	}
+	if err := build(binary); err != nil {
+		return 0, err
+	}
+
+	return m.Run(), nil
+}
+
+// build compiles the entry point with the release flag, proving that
+// -X main.version still targets the main package under cmd/.
+func build(bin string) error {
+	cmd := exec.Command("go", "build",
+		"-ldflags", "-X main.version="+injectedVersion,
+		"-o", bin, "./cmd/fg-char-extract")
+	cmd.Dir = repoRoot
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("go build ./cmd/fg-char-extract: %v\n%s", err, out)
+	}
+	return nil
+}
+
+// skipOnWindows skips tests that stop the server with a POSIX signal.
+func skipOnWindows(t *testing.T) {
+	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("graceful shutdown is driven by SIGINT/SIGTERM, which Windows cannot deliver")
+	}
+}
+
+func TestLayout(t *testing.T) {
+	t.Run("entry point lives in cmd/fg-char-extract", func(t *testing.T) {
+		src, err := os.ReadFile(filepath.Join(repoRoot, "cmd", "fg-char-extract", "main.go"))
+		if err != nil {
+			t.Fatalf("reading entry point: %v", err)
+		}
+		for _, want := range []string{"package main", `var version = "dev"`} {
+			if !strings.Contains(string(src), want) {
+				t.Errorf("cmd/fg-char-extract/main.go missing %q", want)
+			}
+		}
+	})
+
+	t.Run("module root has no Go files", func(t *testing.T) {
+		entries, err := os.ReadDir(repoRoot)
+		if err != nil {
+			t.Fatalf("reading module root: %v", err)
+		}
+		for _, entry := range entries {
+			if !entry.IsDir() && strings.HasSuffix(entry.Name(), ".go") {
+				t.Errorf("found %s at the module root; library code belongs under internal/", entry.Name())
+			}
+		}
+	})
+
+	t.Run("library code lives under internal/ with no pkg/", func(t *testing.T) {
+		for _, pkg := range []string{"character", "extract", "auth", "server", "views", "cli"} {
+			if _, err := os.Stat(filepath.Join(repoRoot, "internal", pkg)); err != nil {
+				t.Errorf("internal/%s is missing: %v", pkg, err)
+			}
+		}
+		if _, err := os.Stat(filepath.Join(repoRoot, "pkg")); !os.IsNotExist(err) {
+			t.Error("pkg/ must not exist; nothing is imported by external modules")
+		}
+	})
+
+	t.Run("fixtures live in testdata/", func(t *testing.T) {
+		for _, name := range []string{"db.xml", "expected_character_id-00001_4.xml"} {
+			if _, err := os.Stat(filepath.Join(repoRoot, "testdata", name)); err != nil {
+				t.Errorf("testdata/%s is missing: %v", name, err)
+			}
+		}
+		if _, err := os.Stat(filepath.Join(repoRoot, "tests")); !os.IsNotExist(err) {
+			t.Error("tests/ still exists; fixtures belong in testdata/")
+		}
+	})
+}
+
+func TestVersionReportsInjectedVersion(t *testing.T) {
+	stdout, stderr, code := runBinary(t, repoRoot, "--version")
+
+	if code != 0 {
+		t.Fatalf("--version exited %d, want 0; stderr: %s", code, stderr)
+	}
+	if want := "fg-char-extract version " + injectedVersion + "\n"; stdout != want {
+		t.Errorf("--version stdout = %q, want %q", stdout, want)
+	}
+	if stderr != "" {
+		t.Errorf("--version stderr = %q, want empty", stderr)
+	}
+}
+
+// TestCLIExtract is the CLI regression (A-1): the compiled binary writes the
+// golden bytes into the working directory.
+func TestCLIExtract(t *testing.T) {
+	golden, err := os.ReadFile(filepath.Join(repoRoot, "testdata", "expected_character_id-00001_4.xml"))
+	if err != nil {
+		t.Fatalf("reading golden file: %v", err)
+	}
+
+	t.Run("explicit path", func(t *testing.T) {
+		workDir := t.TempDir()
+
+		_, stderr, code := runBinary(t, workDir, filepath.Join(repoRoot, "testdata", "db.xml"))
+
+		if code != 0 {
+			t.Fatalf("extraction exited %d, want 0; stderr: %s", code, stderr)
+		}
+		assertGoldenOutput(t, workDir, golden)
+	})
+
+	t.Run("no argument reads db.xml in the working directory", func(t *testing.T) {
+		workDir := t.TempDir()
+		fixture, err := os.ReadFile(filepath.Join(repoRoot, "testdata", "db.xml"))
+		if err != nil {
+			t.Fatalf("reading fixture: %v", err)
+		}
+		if err := os.WriteFile(filepath.Join(workDir, "db.xml"), fixture, 0o644); err != nil {
+			t.Fatalf("copying fixture: %v", err)
+		}
+
+		_, stderr, code := runBinary(t, workDir)
+
+		if code != 0 {
+			t.Fatalf("extraction exited %d, want 0; stderr: %s", code, stderr)
+		}
+		assertGoldenOutput(t, workDir, golden)
+	})
+}
+
+func assertGoldenOutput(t *testing.T, workDir string, golden []byte) {
+	t.Helper()
+
+	got, err := os.ReadFile(filepath.Join(workDir, "character_id-00001_4.xml"))
+	if err != nil {
+		t.Fatalf("reading generated file: %v", err)
+	}
+	if !bytes.Equal(golden, got) {
+		t.Errorf("generated content does not match the golden file (want %d bytes, got %d)",
+			len(golden), len(got))
+	}
+}
+
+func TestCLIUsageErrors(t *testing.T) {
+	t.Run("--addr without --serve exits 2", func(t *testing.T) {
+		_, stderr, code := runBinary(t, t.TempDir(), "--addr", "127.0.0.1:9090")
+
+		if code != 2 {
+			t.Fatalf("exit code = %d, want 2", code)
+		}
+		for _, want := range []string{"--addr requires --serve", "Usage:"} {
+			if !strings.Contains(stderr, want) {
+				t.Errorf("stderr missing %q: %s", want, stderr)
+			}
+		}
+	})
+
+	t.Run("--help exits 0", func(t *testing.T) {
+		stdout, _, code := runBinary(t, t.TempDir(), "--help")
+
+		if code != 0 {
+			t.Fatalf("exit code = %d, want 0", code)
+		}
+		if !strings.Contains(stdout, "Usage:") {
+			t.Errorf("stdout missing usage text: %q", stdout)
+		}
+	})
+}
+
+// TestServeWithCampaign covers A-2 and A-25: the page lists the character, the
+// footer and the startup log carry the build version and absolute path, and a
+// signal stops the server within 5 seconds (FR-19).
+func TestServeWithCampaign(t *testing.T) {
+	skipOnWindows(t)
+
+	campaignFile := filepath.Join(repoRoot, "testdata", "db.xml")
+	app := startApp(t, "127.0.0.1", campaignFile)
+
+	body, code := app.get(t, "/")
+	if code != http.StatusOK {
+		t.Fatalf("GET / = %d, want 200", code)
+	}
+	for _, want := range []string{"Jugador Uno", "id-00001", "Version " + injectedVersion} {
+		if !strings.Contains(body, want) {
+			t.Errorf("library page missing %q", want)
+		}
+	}
+
+	logs := app.logString()
+	for _, want := range []string{"Campaign loaded", campaignFile, "Server listening", app.url} {
+		if !strings.Contains(logs, want) {
+			t.Errorf("startup log missing %q", want)
+		}
+	}
+	if strings.Contains(logs, "token=") {
+		t.Error("loopback bind logged a token; loopback stays token-free")
+	}
+
+	if code := app.stop(t); code != 0 {
+		t.Errorf("server exited %d after SIGINT, want 0", code)
+	}
+}
+
+// TestServeLoaderThenLoad covers A-3, A-4, and A-13: the empty server shows the
+// loader, a bad path keeps it alive, and a good path redirects to the library.
+func TestServeLoaderThenLoad(t *testing.T) {
+	skipOnWindows(t)
+
+	app := startApp(t, "127.0.0.1")
+
+	body, code := app.get(t, "/")
+	if code != http.StatusOK {
+		t.Fatalf("GET / = %d, want 200", code)
+	}
+	for _, want := range []string{"Load a Campaign", `name="path"`, `action="/campaign"`, "Browse…"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("loader page missing %q", want)
+		}
+	}
+
+	missing := filepath.Join(t.TempDir(), "missing.xml")
+	body, code = app.post(t, url.Values{"path": {missing}})
+	if code != http.StatusBadRequest {
+		t.Fatalf("POST /campaign (bad path) = %d, want 400", code)
+	}
+	if !strings.Contains(body, "Could not load") {
+		t.Errorf("bad load response missing friendly error")
+	}
+	if _, code := app.get(t, "/"); code != http.StatusOK {
+		t.Fatalf("GET / after a bad load = %d, want 200; the server must stay up", code)
+	}
+
+	_, code = app.post(t, url.Values{"path": {filepath.Join(repoRoot, "testdata", "db.xml")}})
+	if code != http.StatusSeeOther {
+		t.Fatalf("POST /campaign = %d, want 303", code)
+	}
+
+	body, code = app.get(t, "/")
+	if code != http.StatusOK {
+		t.Fatalf("GET / after load = %d, want 200", code)
+	}
+	for _, want := range []string{"Jugador Uno", "id-00001"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("library page missing %q after loading from the UI", want)
+		}
+	}
+}
+
+// TestServeBadFileExitsBeforeListen covers A-12: a missing startup file exits 1
+// and leaves no listener.
+func TestServeBadFileExitsBeforeListen(t *testing.T) {
+	port := freePort(t)
+
+	_, stderr, code := runBinary(t, repoRoot,
+		"--serve", "--addr", fmt.Sprintf("127.0.0.1:%d", port),
+		filepath.Join(t.TempDir(), "missing.xml"))
+
+	if code != 1 {
+		t.Fatalf("exit code = %d, want 1; stderr: %s", code, stderr)
+	}
+	if !strings.Contains(stderr, "opening") {
+		t.Errorf("stderr missing the parse error: %s", stderr)
+	}
+	if conn, err := net.DialTimeout("tcp", fmt.Sprintf("127.0.0.1:%d", port), time.Second); err == nil {
+		conn.Close()
+		t.Errorf("a listener is still bound on port %d", port)
+	}
+}
+
+// TestServeNonLoopbackRequiresToken covers A-14 on a real listener: startup
+// logs one authenticated URL, requests without the token get 401, and the
+// token trades for a cookie that authorizes later requests. It binds all
+// interfaces for the duration of the test, which is the condition that
+// requires the token.
+func TestServeNonLoopbackRequiresToken(t *testing.T) {
+	app := startApp(t, "0.0.0.0")
+
+	tokenURL := app.authenticatedURL(t)
+	if !strings.Contains(tokenURL, "?token=") {
+		t.Fatalf("startup URL %q has no token", tokenURL)
+	}
+
+	jar, err := cookiejar.New(nil)
+	if err != nil {
+		t.Fatalf("cookie jar: %v", err)
+	}
+	client := &http.Client{
+		Jar: jar,
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+		Timeout: 5 * time.Second,
+	}
+
+	resp, err := client.Get(app.url)
+	if err != nil {
+		t.Fatalf("GET without token: %v", err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("GET without token = %d, want 401", resp.StatusCode)
+	}
+
+	resp, err = client.Get(tokenURL)
+	if err != nil {
+		t.Fatalf("GET with token: %v", err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusSeeOther {
+		t.Fatalf("GET with token = %d, want 303", resp.StatusCode)
+	}
+	if got := resp.Header.Get("Location"); got != "/" {
+		t.Errorf("Location = %q, want the clean path /", got)
+	}
+
+	resp, err = client.Get(app.url)
+	if err != nil {
+		t.Fatalf("GET with cookie: %v", err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("GET with cookie = %d, want 200", resp.StatusCode)
+	}
+}
+
+// app is a running --serve process.
+type app struct {
+	cmd  *exec.Cmd
+	logs *syncBuffer
+	url  string
+	done chan error
+}
+
+// startApp boots the binary on a free port of host and optionally loads a
+// campaign. The process is stopped when the test ends.
+func startApp(t *testing.T, host string, args ...string) *app {
+	t.Helper()
+
+	port := freePort(t)
+	argv := append([]string{"--serve", "--addr", fmt.Sprintf("%s:%d", host, port)}, args...)
+	cmd := exec.Command(binary, argv...)
+	cmd.Dir = repoRoot
+	logs := &syncBuffer{}
+	cmd.Stdout = logs
+	cmd.Stderr = logs
+	if err := cmd.Start(); err != nil {
+		t.Fatalf("starting %v: %v", argv, err)
+	}
+
+	a := &app{
+		cmd:  cmd,
+		logs: logs,
+		url:  fmt.Sprintf("http://127.0.0.1:%d/", port),
+		done: make(chan error, 1),
+	}
+	go func() { a.done <- cmd.Wait() }()
+	t.Cleanup(func() { a.stop(t) })
+
+	a.waitReady(t)
+	return a
+}
+
+// waitReady blocks until the server answers any request, including a 401.
+func (a *app) waitReady(t *testing.T) {
+	t.Helper()
+
+	client := &http.Client{Timeout: 2 * time.Second}
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		resp, err := client.Get(a.url)
+		if err == nil {
+			resp.Body.Close()
+			return
+		}
+		select {
+		case err := <-a.done:
+			t.Fatalf("server exited before listening: %v\n%s", err, a.logString())
+		default:
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("server did not start listening: %v\n%s", err, a.logString())
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+}
+
+// get performs a plain GET and returns the body and status code.
+func (a *app) get(t *testing.T, path string) (string, int) {
+	t.Helper()
+
+	req, err := http.NewRequest(http.MethodGet, a.url+path[1:], nil)
+	if err != nil {
+		t.Fatalf("building request: %v", err)
+	}
+	client := &http.Client{Timeout: 5 * time.Second}
+	return a.do(t, client.Do, req)
+}
+
+// post submits a form the way the loader does and returns the body and status.
+func (a *app) post(t *testing.T, form url.Values) (string, int) {
+	t.Helper()
+
+	req, err := http.NewRequest(http.MethodPost, a.url+"campaign", strings.NewReader(form.Encode()))
+	if err != nil {
+		t.Fatalf("building request: %v", err)
+	}
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	client := &http.Client{
+		Timeout: 5 * time.Second,
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+	return a.do(t, client.Do, req)
+}
+
+func (a *app) do(t *testing.T, send func(*http.Request) (*http.Response, error), req *http.Request) (string, int) {
+	t.Helper()
+
+	resp, err := send(req)
+	if err != nil {
+		t.Fatalf("%s %s: %v", req.Method, req.URL, err)
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatalf("reading response: %v", err)
+	}
+	return string(body), resp.StatusCode
+}
+
+// authenticatedURL returns the one-time URL from the startup log. slog quotes
+// values that contain a colon, so the quotes are stripped.
+func (a *app) authenticatedURL(t *testing.T) string {
+	t.Helper()
+
+	match := regexp.MustCompile(`url="?([^"\s]*token=[^"\s]+)"?`).FindStringSubmatch(a.logString())
+	if match == nil {
+		t.Fatalf("startup log has no authenticated URL:\n%s", a.logString())
+	}
+	return match[1]
+}
+
+func (a *app) logString() string {
+	return a.logs.String()
+}
+
+// stop sends SIGINT and waits for the graceful shutdown. It returns the exit
+// code and is safe to call more than once.
+func (a *app) stop(t *testing.T) int {
+	t.Helper()
+
+	if a.cmd.ProcessState != nil {
+		return a.cmd.ProcessState.ExitCode()
+	}
+	if err := a.cmd.Process.Signal(os.Interrupt); err != nil {
+		t.Errorf("sending SIGINT: %v", err)
+	}
+
+	select {
+	case <-a.done:
+	case <-time.After(5 * time.Second):
+		t.Error("server did not stop within 5 seconds of SIGINT")
+		a.cmd.Process.Kill()
+		<-a.done
+	}
+	return a.cmd.ProcessState.ExitCode()
+}
+
+func freePort(t *testing.T) int {
+	t.Helper()
+
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("reserving a port: %v", err)
+	}
+	port := ln.Addr().(*net.TCPAddr).Port
+	ln.Close()
+	return port
+}
+
+// runBinary runs the binary in dir and returns stdout, stderr, and the exit code.
+func runBinary(t *testing.T, dir string, args ...string) (string, string, int) {
+	t.Helper()
+
+	cmd := exec.Command(binary, args...)
+	cmd.Dir = dir
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
+	// Read the buffers only after Run returns; output captured earlier is empty.
+	err := cmd.Run()
+	return stdout.String(), stderr.String(), exitCode(t, err)
+}
+
+func exitCode(t *testing.T, err error) int {
+	t.Helper()
+
+	if err == nil {
+		return 0
+	}
+	var exitErr *exec.ExitError
+	if errors.As(err, &exitErr) {
+		return exitErr.ExitCode()
+	}
+	t.Fatalf("running binary: %v", err)
+	return -1
+}
+
+// syncBuffer collects a process's output while tests read it.
+type syncBuffer struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+}
+
+func (b *syncBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.Write(p)
+}
+
+func (b *syncBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.String()
+}

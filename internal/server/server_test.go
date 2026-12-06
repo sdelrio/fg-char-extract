@@ -1,6 +1,7 @@
-package main
+package server_test
 
 import (
+	"bytes"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -8,19 +9,82 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/sdelrio/fg-char-extract/internal/auth"
+	"github.com/sdelrio/fg-char-extract/internal/character"
+	"github.com/sdelrio/fg-char-extract/internal/server"
 )
 
-// loadedServer returns a server with a parsed campaign from the given fixture.
-func loadedServer(t *testing.T, fixture string) *server {
+const (
+	fixturePath = "../../testdata/db.xml"
+	wantCSP     = "default-src 'self'; img-src 'self' data:; style-src 'self'; " +
+		"script-src 'self'; connect-src 'self'; frame-ancestors 'none'"
+)
+
+func writeFixture(t *testing.T, body string) string {
 	t.Helper()
 
-	campaign, err := loadCampaign(fixture)
-	if err != nil {
-		t.Fatalf("loadCampaign(%q) failed: %v", fixture, err)
+	path := filepath.Join(t.TempDir(), "db.xml")
+	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+		t.Fatalf("writing fixture: %v", err)
 	}
-	s := newServer(false)
+	return path
+}
+
+// twoCharacterFixture writes a campaign with two characters in document order.
+func twoCharacterFixture(t *testing.T) string {
+	t.Helper()
+
+	return writeFixture(t, `<?xml version="1.0"?><root><charsheet>
+		<id-a><name>Alice</name><level>3</level></id-a>
+		<id-b><name>Bob</name><level>5</level></id-b>
+	</charsheet></root>`)
+}
+
+// loadedServer returns a server with a parsed campaign from the given fixture.
+func loadedServer(t *testing.T, fixture string) *server.Server {
+	t.Helper()
+
+	campaign, err := character.LoadCampaign(fixture)
+	if err != nil {
+		t.Fatalf("LoadCampaign(%q) failed: %v", fixture, err)
+	}
+	s := server.New(server.Config{})
 	s.SetCampaign(campaign)
 	return s
+}
+
+// tokenServer returns a server that requires token authentication.
+func tokenServer(t *testing.T) (*server.Server, string) {
+	t.Helper()
+
+	token, err := auth.GenerateToken()
+	if err != nil {
+		t.Fatalf("GenerateToken() failed: %v", err)
+	}
+	s := server.New(server.Config{})
+	s.SetToken(token)
+	return s, token
+}
+
+// fixtureCharacterBytes returns the CLI bytes for every character in a fixture.
+func fixtureCharacterBytes(t *testing.T, fixture string) map[string][]byte {
+	t.Helper()
+
+	campaign, err := character.LoadCampaign(fixture)
+	if err != nil {
+		t.Fatalf("LoadCampaign(%q) failed: %v", fixture, err)
+	}
+
+	out := make(map[string][]byte, len(campaign.Characters))
+	for i := range campaign.Characters {
+		var buf bytes.Buffer
+		if err := character.Encode(&buf, &campaign.Characters[i]); err != nil {
+			t.Fatalf("Encode(%q) failed: %v", campaign.Characters[i].ID, err)
+		}
+		out[campaign.Characters[i].ID] = buf.Bytes()
+	}
+	return out
 }
 
 func postForm(t *testing.T, s http.Handler, path string, form url.Values) *httptest.ResponseRecorder {
@@ -33,9 +97,150 @@ func postForm(t *testing.T, s http.Handler, path string, form url.Values) *httpt
 	return rec
 }
 
-func TestServeEmptyLoader(t *testing.T) {
+func postFormHTMX(t *testing.T, s http.Handler, path string, form url.Values) *httptest.ResponseRecorder {
+	t.Helper()
+
+	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("HX-Request", "true")
 	rec := httptest.NewRecorder()
-	newServer(false).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+	s.ServeHTTP(rec, req)
+	return rec
+}
+
+func assertSecurityHeaders(t *testing.T, rec *httptest.ResponseRecorder) {
+	t.Helper()
+
+	if got := rec.Header().Get("Content-Security-Policy"); got != wantCSP {
+		t.Errorf("Content-Security-Policy = %q, want %q", got, wantCSP)
+	}
+	if got := rec.Header().Get("X-Content-Type-Options"); got != "nosniff" {
+		t.Errorf("X-Content-Type-Options = %q, want nosniff", got)
+	}
+	if got := rec.Header().Get("Referrer-Policy"); got != "same-origin" {
+		t.Errorf("Referrer-Policy = %q, want same-origin", got)
+	}
+}
+
+func get(s http.Handler, target string) *httptest.ResponseRecorder {
+	rec := httptest.NewRecorder()
+	s.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, target, nil))
+	return rec
+}
+
+func TestRouterIndexEmpty(t *testing.T) {
+	rec := get(server.New(server.Config{}), "/")
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/html") {
+		t.Errorf("Content-Type = %q, want text/html", ct)
+	}
+	if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
+		t.Errorf("Cache-Control = %q, want no-store", cc)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{"FG Character Extractor", "No campaign loaded"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("body missing %q", want)
+		}
+	}
+}
+
+func TestRouterIndexLoaded(t *testing.T) {
+	s := server.New(server.Config{})
+	s.SetCampaign(&character.Campaign{
+		Path:       "/tmp/campaign/db.xml",
+		Characters: []character.Character{{ID: "id-1", Name: "Alice"}},
+	})
+
+	rec := get(s, "/")
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	if !strings.Contains(body, "/tmp/campaign/db.xml") {
+		t.Errorf("body missing campaign path")
+	}
+	if !strings.Contains(body, "1 character") {
+		t.Errorf("body missing character count")
+	}
+}
+
+func TestServerShowsVersion(t *testing.T) {
+	s := server.New(server.Config{Version: "v9.9.9"})
+
+	for _, target := range []string{"/", "/browse", "/missing"} {
+		rec := get(s, target)
+
+		if !strings.Contains(rec.Body.String(), "Version v9.9.9") {
+			t.Errorf("GET %s body missing version", target)
+		}
+	}
+}
+
+func TestRouterStaticCache(t *testing.T) {
+	tests := []struct {
+		name   string
+		dev    bool
+		wantCC string
+	}{
+		{name: "release", dev: false, wantCC: "public, max-age=86400"},
+		{name: "dev", dev: true, wantCC: "no-cache"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := get(server.New(server.Config{Dev: tt.dev}), "/static/css/app.css")
+
+			if rec.Code != http.StatusOK {
+				t.Fatalf("status = %d, want 200", rec.Code)
+			}
+			if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/css") {
+				t.Errorf("Content-Type = %q, want text/css", ct)
+			}
+			if cc := rec.Header().Get("Cache-Control"); cc != tt.wantCC {
+				t.Errorf("Cache-Control = %q, want %q", cc, tt.wantCC)
+			}
+			if rec.Body.Len() == 0 {
+				t.Error("body is empty, want embedded CSS")
+			}
+		})
+	}
+}
+
+func TestRouterStaticMissing(t *testing.T) {
+	rec := get(server.New(server.Config{}), "/static/css/missing.css")
+
+	if rec.Code != http.StatusNotFound {
+		t.Errorf("status = %d, want 404", rec.Code)
+	}
+}
+
+func TestRouterNotFound(t *testing.T) {
+	rec := get(server.New(server.Config{}), "/nope")
+
+	if rec.Code != http.StatusNotFound {
+		t.Errorf("status = %d, want 404", rec.Code)
+	}
+	if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/html") {
+		t.Errorf("Content-Type = %q, want text/html", ct)
+	}
+}
+
+func TestRouterMethodNotAllowed(t *testing.T) {
+	rec := httptest.NewRecorder()
+	server.New(server.Config{}).ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/", nil))
+
+	if rec.Code != http.StatusMethodNotAllowed {
+		t.Errorf("status = %d, want 405", rec.Code)
+	}
+}
+
+func TestServeEmptyLoader(t *testing.T) {
+	rec := get(server.New(server.Config{}), "/")
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200", rec.Code)
@@ -56,9 +261,9 @@ func TestServeEmptyLoader(t *testing.T) {
 }
 
 func TestLoadCampaignRoute(t *testing.T) {
-	s := newServer(false)
+	s := server.New(server.Config{})
 
-	rec := postForm(t, s, "/campaign", url.Values{"path": {"tests/db.xml"}})
+	rec := postForm(t, s, "/campaign", url.Values{"path": {fixturePath}})
 	if rec.Code != http.StatusSeeOther {
 		t.Fatalf("status = %d, want 303; body: %s", rec.Code, rec.Body.String())
 	}
@@ -70,7 +275,7 @@ func TestLoadCampaignRoute(t *testing.T) {
 	if campaign == nil {
 		t.Fatal("campaign was not loaded")
 	}
-	wantPath, err := filepath.Abs("tests/db.xml")
+	wantPath, err := filepath.Abs(fixturePath)
 	if err != nil {
 		t.Fatalf("filepath.Abs() failed: %v", err)
 	}
@@ -82,7 +287,7 @@ func TestLoadCampaignRoute(t *testing.T) {
 	}
 
 	// A second load must be rejected and must keep the first campaign.
-	rec = postForm(t, s, "/campaign", url.Values{"path": {"tests/db.xml"}})
+	rec = postForm(t, s, "/campaign", url.Values{"path": {fixturePath}})
 	if rec.Code != http.StatusConflict {
 		t.Fatalf("second load status = %d, want 409", rec.Code)
 	}
@@ -95,7 +300,7 @@ func TestLoadCampaignRoute(t *testing.T) {
 }
 
 func TestLoadCampaignRouteInvalidPathKeepsServerAlive(t *testing.T) {
-	s := newServer(false)
+	s := server.New(server.Config{})
 	missing := filepath.Join(t.TempDir(), "missing.xml")
 
 	rec := postForm(t, s, "/campaign", url.Values{"path": {missing}})
@@ -109,9 +314,7 @@ func TestLoadCampaignRouteInvalidPathKeepsServerAlive(t *testing.T) {
 		t.Error("campaign was loaded for an invalid path")
 	}
 
-	rec = httptest.NewRecorder()
-	s.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
-	if rec.Code != http.StatusOK {
+	if rec := get(s, "/"); rec.Code != http.StatusOK {
 		t.Errorf("GET / after bad load = %d, want 200", rec.Code)
 	}
 }
@@ -130,9 +333,7 @@ func TestBrowse(t *testing.T) {
 		}
 	}
 
-	rec := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodGet, "/browse?path="+url.QueryEscape(root), nil)
-	newServer(false).ServeHTTP(rec, req)
+	rec := get(server.New(server.Config{}), "/browse?path="+url.QueryEscape(root))
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200; body: %s", rec.Code, rec.Body.String())
@@ -161,10 +362,8 @@ func TestBrowse(t *testing.T) {
 }
 
 func TestBrowseInvalidPath(t *testing.T) {
-	rec := httptest.NewRecorder()
 	missing := filepath.Join(t.TempDir(), "missing")
-	req := httptest.NewRequest(http.MethodGet, "/browse?path="+url.QueryEscape(missing), nil)
-	newServer(false).ServeHTTP(rec, req)
+	rec := get(server.New(server.Config{}), "/browse?path="+url.QueryEscape(missing))
 
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("status = %d, want 400", rec.Code)
@@ -175,9 +374,8 @@ func TestBrowseInvalidPath(t *testing.T) {
 }
 
 func TestBrowseRedirectsWhenLoaded(t *testing.T) {
-	s := loadedServer(t, "tests/db.xml")
-	rec := httptest.NewRecorder()
-	s.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/browse", nil))
+	s := loadedServer(t, fixturePath)
+	rec := get(s, "/browse")
 
 	if rec.Code != http.StatusSeeOther {
 		t.Fatalf("status = %d, want 303", rec.Code)
@@ -195,8 +393,7 @@ func TestIndexListsCharacters(t *testing.T) {
 	</charsheet></root>`)
 	s := loadedServer(t, fixture)
 
-	rec := httptest.NewRecorder()
-	s.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+	rec := get(s, "/")
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200", rec.Code)
@@ -223,10 +420,9 @@ func TestIndexListsCharacters(t *testing.T) {
 }
 
 func TestCharacterDetail(t *testing.T) {
-	s := loadedServer(t, "tests/db.xml")
+	s := loadedServer(t, fixturePath)
 
-	rec := httptest.NewRecorder()
-	s.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/characters/id-00001", nil))
+	rec := get(s, "/characters/id-00001")
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200", rec.Code)
@@ -250,7 +446,7 @@ func TestCharacterDetail(t *testing.T) {
 }
 
 func TestFragmentNegotiation(t *testing.T) {
-	s := loadedServer(t, "tests/db.xml")
+	s := loadedServer(t, fixturePath)
 
 	req := httptest.NewRequest(http.MethodGet, "/characters/id-00001", nil)
 	req.Header.Set("HX-Request", "true")
@@ -302,11 +498,10 @@ func TestCharacterDetailEscapesXML(t *testing.T) {
 }
 
 func TestCharacterDetailNotFound(t *testing.T) {
-	s := loadedServer(t, "tests/db.xml")
+	s := loadedServer(t, fixturePath)
 
 	for _, id := range []string{"missing", "id-00002"} {
-		rec := httptest.NewRecorder()
-		s.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/characters/"+id, nil))
+		rec := get(s, "/characters/"+id)
 		if rec.Code != http.StatusNotFound {
 			t.Errorf("GET /characters/%s status = %d, want 404", id, rec.Code)
 		}
@@ -314,8 +509,7 @@ func TestCharacterDetailNotFound(t *testing.T) {
 }
 
 func TestCharacterDetailWithoutCampaign(t *testing.T) {
-	rec := httptest.NewRecorder()
-	newServer(false).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/characters/id-1", nil))
+	rec := get(server.New(server.Config{}), "/characters/id-1")
 
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("status = %d, want 404", rec.Code)
@@ -326,10 +520,9 @@ func TestCharacterDetailWithoutCampaign(t *testing.T) {
 }
 
 func TestNoExternalAssets(t *testing.T) {
-	rec := httptest.NewRecorder()
-	newServer(false).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+	s := server.New(server.Config{})
 
-	body := rec.Body.String()
+	body := get(s, "/").Body.String()
 	if !strings.Contains(body, "/static/js/htmx.min.js") {
 		t.Error("page does not load vendored htmx")
 	}
@@ -348,31 +541,24 @@ func TestNoExternalAssets(t *testing.T) {
 		"/static/js/app.js",
 		"/static/images/logo.svg",
 	} {
-		rec := httptest.NewRecorder()
-		newServer(false).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
-		if rec.Code != http.StatusOK {
+		if rec := get(s, path); rec.Code != http.StatusOK {
 			t.Errorf("GET %s = %d, want 200", path, rec.Code)
 		}
 	}
 
-	versionRec := httptest.NewRecorder()
-	newServer(false).ServeHTTP(versionRec, httptest.NewRequest(http.MethodGet, "/static/js/HTMX_VERSION", nil))
-	version := strings.TrimSpace(versionRec.Body.String())
+	version := strings.TrimSpace(get(s, "/static/js/HTMX_VERSION").Body.String())
 	if version == "" || strings.Count(version, ".") != 2 {
 		t.Fatalf("HTMX_VERSION = %q, want x.y.z", version)
 	}
 
-	rec = httptest.NewRecorder()
-	newServer(false).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/static/js/HTMX-LICENSE.txt", nil))
+	license := get(s, "/static/js/HTMX-LICENSE.txt").Body.String()
 	for _, want := range []string{version, "Zero-Clause BSD"} {
-		if !strings.Contains(rec.Body.String(), want) {
+		if !strings.Contains(license, want) {
 			t.Errorf("htmx license missing %q", want)
 		}
 	}
 
-	logoRec := httptest.NewRecorder()
-	newServer(false).ServeHTTP(logoRec, httptest.NewRequest(http.MethodGet, "/static/images/logo.svg", nil))
-	if !strings.Contains(logoRec.Body.String(), "EXTRACTOR") {
+	if !strings.Contains(get(s, "/static/images/logo.svg").Body.String(), "EXTRACTOR") {
 		t.Error("logo does not match the docs-site wordmark")
 	}
 }

@@ -77,7 +77,7 @@ function captureLogs(child) {
 	return () => chunks.join("");
 }
 
-export async function startApp({ fixture = "tests/db.xml" } = {}) {
+export async function startApp({ fixture = "testdata/db.xml" } = {}) {
 	const binary = join(root, "dist", "fg-char-extract");
 	try {
 		await access(binary);
