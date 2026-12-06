@@ -434,7 +434,8 @@ func TestCharacterDetail(t *testing.T) {
 		"Jugador Uno",
 		"id-00001",
 		"Level 4",
-		"Proficiency bonus",
+		"<dt>PROF</dt>",
+		"<dd>+2</dd>",
 		"Filtered XML",
 		"&lt;id-00001",
 		"&lt;name type=",
@@ -442,6 +443,9 @@ func TestCharacterDetail(t *testing.T) {
 		if !strings.Contains(body, want) {
 			t.Errorf("detail body missing %q", want)
 		}
+	}
+	if strings.Contains(body, "Proficiency bonus") {
+		t.Error("detail body still shows the long proficiency label")
 	}
 }
 
