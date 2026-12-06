@@ -18,7 +18,7 @@ internal/logging/           # New/NewWithOptions, level-routing splitWriter, per
 internal/server/            # Config, New, Serve, campaign state, router, handlers (loader, browse, preview, extract, download, save dialog), static handler, port scan, shutdown
 internal/views/             # templ sources + committed *_templ.go (Layout, Loader, Browse, list/detail, save dialog, result, errors)
 web/                        # embed.go (web.Static()) + embedded static tree: tokens.css, app.css, prism.css, app.js, htmx 4.0.2 + version/license, Prism core/markup + version/license, logo
-scripts/                    # finish-issue.mjs post-merge cleanup, update-htmx.mjs, optional ui-smoke/ui-visual browser harnesses
+scripts/                    # finish-issue.mjs post-merge cleanup, update-htmx.mjs, archive-release-docs.mjs, optional ui-smoke/ui-visual browser harnesses
 test/e2e/                   # compiled-binary journeys behind the e2e build tag
 testdata/                   # db.xml input + expected_character_*.xml golden files
 docs-site/                  # Astro 7 + Starlight docs -> GitHub Pages; versioned Canary + archives
@@ -59,6 +59,7 @@ task clean         # remove dist/ and generated XML files (db_*.xml, character_*
 task docs-dev      # docs server at :4321/fg-char-extract/
 task docs-build    # docs build + link validation + versioned-output guard
 task docs-base-surface # report hardcoded docs base-path surface (#55)
+task release-docs TAG=fg-char-extract-vX.Y.Z # generate the docs archive for a release tag
 task test-scripts  # Node tests for scripts/ and the docs-site link helpers
 task gosec         # gosec v2.30.0 via the repo Go toolchain (0 issues required)
 ```
@@ -71,7 +72,7 @@ Tests for a package's public surface use `package <name>_test`; white-box tests 
 Server tests use `httptest` plus injected listeners/port ranges; never assume 8080 is free. After editing a `.templ` file, run `task generate` and commit the regenerated `*_templ.go`; `task generate-check` fails on drift.
 Extraction tests use `t.TempDir()`/`t.Chdir()` and check exact bytes, final collision names, ZIP entries, the one-selection ZIP response, single-XML download, and that validation failures write nothing.
 `task test-e2e` builds the binary with `-X main.version` and exercises it end to end; the suite is tag-gated so `task test` stays fast, and CI runs both.
-`task test-scripts` runs `node --test` on the maintenance scripts and the docs-site link helpers; those tests cover pure helpers only (no `gh`, no browser, no network) and must run under Node 24 so the `.ts` spec is type-stripped natively.
+`task test-scripts` runs `node --test` on the maintenance scripts, the release docs helpers, and the docs-site link helpers; those tests cover pure helpers only (no `gh`, no browser, no network) and must run under Node 24 so the `.ts` spec is type-stripped natively.
 `task gosec` pins gosec v2.30.0 and builds it with the repo's Go toolchain; it must report 0 issues. Every suppression must name its rule and justify it with a `--` reason.
 After a manual review, finish a PR-mode issue with `node scripts/finish-issue.mjs <issue>` (or `--pr <number>`). It squash-merges the reviewed PR, closes the issue if needed, removes the `in-progress` label, drops the `blocked_by` edges this issue owned, and syncs `main`; `--dry-run` prints the plan. It needs a clean working tree and refuses `main` as the PR head.
 Optional browser checks: `task ui-smoke` uses Lightpanda (CDP) to verify app.js/htmx boot, accessibility labels, the save dialog, and an extraction write; it skips when `lightpanda` is absent. Lightpanda needs a test-harness `Headers.prototype[Symbol.iterator]` polyfill for htmx 4. When Chrome or Chromium is installed, the same task also drives a real browser through CDP to submit the loader and `Download ZIP` forms natively; that check skips when no Chrome is found. `task ui-visual` uses the Playwright CLI for screenshots at the DESIGN.md widths, writes them to `dist/ui-screenshots/`, and skips when Playwright or its browsers are absent. `task docs-screenshots` uses Playwright to regenerate the committed Quickstart images in `docs-site/public/images/screenshots/` from `testdata/db.xml`; it skips the same way and never runs in CI. Curl remains for HTTP/header checks; neither browser task replaces the Go suite.
@@ -100,7 +101,7 @@ Optional browser checks: `task ui-smoke` uses Lightpanda (CDP) to verify app.js/
 - Phase 5 (token auth, CSRF/origin checks, security headers, CI, docs) is implemented; keep the docs and spec in sync.
 - Phase 8 (`cmd/` + `internal/` layout, `testdata/` fixtures, `test/e2e`) is implemented; keep SPEC §9, the layout map above, and the docs-site command examples consistent with it.
 - Recently rebuilt the docs site with Fantasy Grounds-themed home sections, branding and art; keep it building and visually consistent.
-- Docs are versioned (SPEC D-48): Canary at `/`, the frozen one-page v0.2 archive at `/0.2/`, a header version selector, and a “Latest release” link. `task docs-build` now fails if a build rewrites the archived sources. Archive v0.3 only at release time. Spike #55 recommended serving the latest release at `/` with Canary at `/canary/` via a single staged build (SPEC D-49, `docs-site/LATEST-RELEASE-DEFAULT.md`); production stays on D-48 until the follow-up implementation.
+- Docs are versioned (SPEC D-48): Canary at `/`, the frozen one-page v0.2 archive at `/0.2/`, a header version selector, and a “Latest release” link. `task docs-build` now fails if a build rewrites the archived sources. Archive v0.3 only at release time. Spike #55 recommended serving the latest release at `/` with Canary at `/canary/` via a single staged build (SPEC D-49, `docs-site/LATEST-RELEASE-DEFAULT.md`); production stays on D-48 until the follow-up implementation. After a release-please release, `.github/workflows/release-please.yml` opens a docs PR generated from the release tag; merging that PR updates the archive and the “Latest release” chip (SPEC D-50). Set the optional `RELEASE_DOCS_TOKEN` secret so the bot PR triggers the normal PR checks.
 - List badges and previews show each class with its level (`Barbarian 4 / Wizard 3`) and fall back to `Level <total>` when a character has no `<classes>` data (SPEC D-39).
 - Goal: polish docs and character-extraction accuracy, then ship through release-please (latest tag `fg-char-extract-v0.2.0`).
 - Before finishing: `task generate-check`, `task test`, `go test -race ./...`, `task test-e2e`, `task test-scripts`, `task gosec`, and `task docs-build` must pass; keep cross-platform builds green.

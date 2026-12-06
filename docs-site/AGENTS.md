@@ -13,6 +13,8 @@ This directory holds the Astro + Starlight site published to
 - `src/components/home/` — the Fantasy Grounds-style home page sections (`StartSteps`,
   `GamesGrid`, `PromoSection`, `BlurbSections`, `FeatureList`, `FaqSection`)
 - `src/lib/version-url.ts` — version-aware URL helpers (+ colocated `node --test` specs)
+- `src/lib/docs-versions.json` — archived versions, newest first; single source of truth for
+  `astro.config.mjs` and `version-url.ts`
 - `src/styles/custom.css` — Starlight token overrides (FG palette, type, docs chrome)
 - `src/styles/fg-char-extract.css` — layout primitives cloned from fantasygrounds.com
 - `public/images/` — Fantasy Grounds artwork used by the home page and footer
@@ -94,23 +96,44 @@ base-path surface before changing any link convention.
 - Search is scoped per version by the plugin's `VersionSearch` override; the header renders
   `virtual:starlight/components/Search`, so it picks that up automatically.
 - `task docs-build` runs `node scripts/check-docs-versions.mjs --build`, which snapshots the
-  version dirs, builds, fails on any new uncommitted generated file, and then verifies
+  version sources, builds, fails on any new uncommitted generated file, and then verifies
   `dist/index.html` and `dist/<slug>/index.html` (selector, release link, notice link, per-version
-  search metadata, and no versioned image copies).
+  search metadata, and no versioned image copies). Every archive must appear in the selector;
+  only the newest archive also needs the “Latest release” href.
 
 ### Adding a release snapshot
 
-Only at release time, and only for the version being archived:
+`src/lib/docs-versions.json` is the single source of truth for the archive list. It is ordered
+newest first and drives both `astro.config.mjs` and `DOCS_VERSIONS` / `LATEST_RELEASE_VERSION` in
+`src/lib/version-url.ts`.
 
-1. Add the slug to the `versions` array in `astro.config.mjs` with its `label` and
-   `redirect: 'root'`, and mirror it in `DOCS_VERSIONS` in `src/lib/version-url.ts`.
-2. Run `npm run build` so `starlight-versions` copies the current docs into
-   `src/content/docs/<slug>/`, writes `src/content/versions/<slug>.json`, and rewrites links.
-3. Review the copied pages, run the links validator, and commit the new archive together with
-   the config change.
+At release time, the `release-please` workflow runs
+`node scripts/archive-release-docs.mjs --tag <tag>`. The script:
 
-Do not archive Canary (the current docs) ahead of a release; the next expected snapshot is
-`0.3`.
+1. derives the minor slug (`fg-char-extract-v0.3.0` → `0.3`, label `v0.3`);
+2. adds it to `src/lib/docs-versions.json`;
+3. builds the docs from the release tag in a temporary worktree, so
+   `starlight-versions` copies the release docs into `src/content/docs/<slug>/`, writes
+   `src/content/versions/<slug>.json`, and rewrites links;
+4. copies those generated files into the current checkout.
+
+The workflow opens a PR with the archive and version-list change. Review it, then merge it; the
+merge triggers the normal Pages deploy and updates the Canary “Latest release” chip. A patch
+release reuses the existing minor archive and produces no docs PR. Set the optional
+`RELEASE_DOCS_TOKEN` secret (a PAT) if the bot branch should trigger the normal PR checks; with
+only `GITHUB_TOKEN`, GitHub suppresses workflow runs for the bot push, and the release job runs
+the archive build and helper tests itself.
+
+Manual fallback, if the automation is unavailable:
+
+1. Add `{ "slug": "<minor>", "label": "v<minor>" }` to `src/lib/docs-versions.json` in the
+   correct newest-first position.
+2. Run `npm run build` so `starlight-versions` generates the archive and version config.
+3. Review the copied pages, run the links validator, and commit the archive, version config, and
+   `docs-versions.json` together.
+
+Do not archive Canary (the current docs) ahead of a release. Only one missing version can be
+generated per build.
 
 ## Commands
 
