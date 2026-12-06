@@ -13,6 +13,7 @@ This directory holds the Astro + Starlight site published to
 - `src/styles/custom.css` — Starlight token overrides (FG palette, type, docs chrome)
 - `src/styles/fg-char-extract.css` — layout primitives cloned from fantasygrounds.com
 - `public/images/` — Fantasy Grounds artwork used by the home page and footer
+- `public/images/screenshots/` — committed Quickstart UI screenshots
 - `astro.config.mjs` — base path, sidebar, plugins, font loading
 
 ## Rules
@@ -42,6 +43,9 @@ This directory holds the Astro + Starlight site published to
   single-character XML download, extract, always-ZIP selection download including
   one-character selections, and the campaign-named archive such as
   `db-characters.zip`) and mention the non-loopback token requirement.
+- Regenerating UI screenshots: run `task docs-screenshots` from the module root;
+  it uses Playwright, rewrites `public/images/screenshots/`, and skips when the
+  browser tooling is absent. Do not edit those PNGs by hand.
 - Build and run commands come from the module root and target the entry point:
   `go build -o fg-char-extract ./cmd/fg-char-extract` and
   `go run ./cmd/fg-char-extract …`. The library code lives under `internal/`

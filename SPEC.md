@@ -119,7 +119,7 @@ The project follows the Standard Go Project Layout with domain boundaries
 | `internal/**/*_test.go` | unit tests beside the code they cover: `package x_test` at public boundaries, white-box only for unexported helpers |
 | `test/e2e/` | compiled-binary journeys behind the `e2e` build tag (D-36) |
 | `testdata/` | `db.xml` fixture and expected output |
-| `scripts/` | `finish-issue.mjs` (post-review squash merge, issue label/dependency cleanup, `main` sync); `update-htmx.mjs`; optional `ui-smoke.mjs` (Lightpanda + real Chrome form POSTs) and `ui-visual.mjs` (Playwright) harnesses |
+| `scripts/` | `finish-issue.mjs` (post-review squash merge, issue label/dependency cleanup, `main` sync); `update-htmx.mjs`; optional `ui-smoke.mjs` (Lightpanda + real Chrome form POSTs), `ui-visual.mjs` (Playwright), and `docs-screenshots.mjs` (committed Quickstart images) harnesses |
 | `Taskfile.yml` | build, generate, generate-check, cross-build, test, test-e2e, UI smoke/visual, docs, clean |
 | `docs-site/` | Astro/Starlight documentation (own rules) |
 | `.github/workflows/` | PR checks, Pages, release-please |
@@ -741,6 +741,7 @@ save dialog after an htmx swap.
 | NFR-20 | Release builds shall inject and report the build version: `-X main.version=<tag>` shall change both `--version` output and the UI footer. | `TestVersionReportsInjectedVersion`, `TestServeWithCampaign` (e2e), release workflow check |
 | NFR-21 | Diagnostics shall use one injected `zerolog` logger: Debug/Info records go to stdout, Warn/Error records go to stderr, no record is duplicated, level filtering applies, and color is enabled per stream only on interactive terminals unless `NO_COLOR`, `CLICOLOR=0`, or `TERM=dumb` disables it. Usage and `--version` output stays plain. | `TestLevelRouting`, `TestNoDuplicateRecords`, `TestLevelFiltering`, `TestColorIsIndependentPerStream`, `TestNonTerminalOutputIsPlain`, `TestColorAllowed`, `TestRun`, `TestRunExtractFailureExitsOne`, `TestServerDiagnosticsRouteByLevel` |
 | NFR-22 | The security scan shall report zero gosec findings. Intentional user-path reads, the HTTP-only cookie, and same-origin redirects may be suppressed only with the rule ID and an inline justification; output writes and filename parsing shall not need suppressions. | `task gosec` |
+| NFR-23 | The Quickstart shall embed three 1440×900 viewport screenshots of the local UI captured from `testdata/db.xml`; the home FAQ shall reuse the library capture and Usage Examples shall reuse the save-dialog and loader captures. The committed PNGs shall live under `docs-site/public/images/screenshots/`, contain no personal paths or footer version, and stay under 300 KB each. `task docs-screenshots` shall regenerate them with Playwright or skip cleanly. | `task docs-screenshots`, `task test-scripts`, `task docs-build` |
 
 ## 6. Acceptance Scenarios
 
@@ -963,8 +964,8 @@ with the character count, and SIGINT shuts down within 5 seconds.
 | Server | `TestHTTPServerTimeouts`, `TestLoadCampaign`, `TestServeBadFileBeforeListen`, `TestServeGracefulShutdown`, `TestServerShowsVersion`, `-race` |
 | Layout | `TestLayout`: entry point in `cmd/fg-char-extract`, no Go files at the module root, every library package under `internal/`, no `pkg/`, fixtures in `testdata/` |
 | End to end (`//go:build e2e`) | `TestVersionReportsInjectedVersion` (release-style `-X main.version` build), `TestCLIExtract` (golden bytes from the compiled binary, explicit path and default `db.xml`), `TestCLIUsageErrors`, `TestServeWithCampaign` (page, footer version, startup log, SIGINT shutdown), `TestServeLoaderThenLoad` (loader, bad path keeps the server up, load from the UI), `TestServeBadFileExitsBeforeListen`, `TestServeNonLoopbackRequiresToken`; run with `task test-e2e` |
-| Browser (optional) | `task ui-smoke` (Lightpanda: app.js/htmx boot, accessibility labels, save dialog, extraction; Chrome when installed: native loader and Download ZIP form POSTs) and `task ui-visual` (Playwright screenshots at 360/768/1024/1440); both skip cleanly when the tool is absent |
-| Scripts | `task test-scripts` (`node --test`): `parseNumber`, `parseArgs`, `linkedIssue`, `selectPRForIssue`, `hasLabel`, and `parseNumberList`; helpers stay pure so the tests never call `gh` |
+| Browser (optional) | `task ui-smoke` (Lightpanda: app.js/htmx boot, accessibility labels, save dialog, extraction; Chrome when installed: native loader and Download ZIP form POSTs), `task ui-visual` (Playwright screenshots at 360/768/1024/1440), and `task docs-screenshots` (Playwright Quickstart library/dialog/loader captures from `testdata/db.xml`); all skip cleanly when the tool is absent |
+| Scripts | `task test-scripts` (`node --test`): `parseNumber`, `parseArgs`, `linkedIssue`, `selectPRForIssue`, `hasLabel`, and `parseNumberList`; the docs screenshot plan plus committed 1440×900 PNG size checks; helpers stay pure so the tests never call `gh` or launch a browser |
 | Manual | Keyboard-only pass, screen-reader spot check, save dialog, four viewport widths, no external requests |
 
 Tests shall not depend on port 8080 being free. Tests that change directory must
@@ -978,9 +979,13 @@ harness code, not production code. When Chrome or Chromium is installed,
 `task ui-smoke` also drives a real browser to submit the loader and selection
 download forms natively, covering the `Origin: null` regression from issue #30.
 `task ui-visual` uses the Playwright CLI and writes review screenshots under
-`dist/ui-screenshots/`. Both tasks skip with an instruction when their tool or
-browser binaries are unavailable. Curl remains useful for HTTP status/header
-checks but cannot verify the rendered DOM or browser referrer policy.
+`dist/ui-screenshots/`. `task docs-screenshots` uses the Playwright module to
+regenerate the committed Quickstart images in
+`docs-site/public/images/screenshots/` from `testdata/db.xml`; its tests check
+the plan and PNG dimensions without launching a browser. These optional tasks
+skip with an instruction when their tool or browser binaries are unavailable
+and never run in CI. Curl remains useful for HTTP status/header checks but
+cannot verify the rendered DOM or browser referrer policy.
 
 ## 8. Out of Scope
 
@@ -1209,6 +1214,33 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
 - [x] Verify with the full suite, repeated e2e shutdown runs, and
       `task build-all`.
 
+### Phase 17 — Quickstart UI screenshots `[x]`
+- [x] Add `scripts/docs-screenshots.mjs`: start the app with
+      `testdata/db.xml` and without a fixture, wait for `html.fgce-js`, preview
+      the first character, tick its row, open the save dialog, and capture
+      1440×900 viewport PNGs (NFR-23, issue #51).
+- [x] Write the library, save-dialog, and loader captures straight to
+      `docs-site/public/images/screenshots/`; hide the footer version, show the
+      fixture path as `testdata/db.xml`, and hide the dialog's absolute
+      current-directory line so no local paths leak.
+- [x] Add `task docs-screenshots` (build dependency, Playwright, clean skip when
+      the module or browser binaries are absent) and keep it out of CI.
+- [x] Embed the three images in **Optional Local Web UI** with alt text,
+      captions, `width`/`height`, `loading="lazy"`, the `/fg-char-extract/`
+      base path, and the `.fgce-doc-shot` framing class in
+      `@layer starlight.core`.
+- [x] Reuse the library capture in the home FAQ inside a default-open
+      `<details>` item (`.fgce-faq-shot`) with the same alt text, dimensions,
+      lazy loading, and the `#optional-local-web-ui` Quickstart link.
+- [x] Reuse the save-dialog and loader captures in **Usage Examples → Local Web
+      UI** with the same framing, alt text, and lazy loading.
+- [x] Add `scripts/docs-screenshots.test.mjs` for the plan, output directory,
+      and committed PNG signature/dimensions/size; run it from
+      `task test-scripts`.
+- [x] Update `SPEC.md`, `AGENTS.md`, and `docs-site/AGENTS.md`; verify with
+      `task docs-screenshots`, `task docs-build`, `task test-scripts`, and the
+      desktop/mobile `task docs-dev` review.
+
 ## 10. Definition of Done
 
 - [x] All FR/NFR rows have passing automated verification; the remaining manual
@@ -1228,6 +1260,9 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
   dialog, extraction, and the real-Chrome native form POSTs.
 - [x] `task ui-visual` produced and we inspected the 360/768/1024/1440
   screenshots.
+- [x] The Quickstart embeds three reproducible local-UI screenshots generated by
+      `task docs-screenshots`; the committed PNGs are 1440×900, under 300 KB,
+      and free of local paths and footer versions (NFR-23).
 - [x] Server-rendered full pages show the build version in the footer.
 - [x] The preview downloads one character's filtered XML without writing files.
 - [x] Default output filenames use the campaign file's basename as the prefix in
@@ -1299,6 +1334,7 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
 | D-44 | Go toolchain baseline | Go 1.27.4 is the declared and provisioned toolchain (`go.mod` plus `devbox.json`); workflows keep reading `go-version-file: go.mod`. Raising the baseline is toolchain-only by itself: generated views, workflows, and behavior stay unchanged. The dependency refresh enabled by the new baseline is recorded in D-45 (#48) |
 | D-45 | Dependency refresh | `templ` moves to v0.3.1118, `golang.org/x/term` to v0.48.0, and their transitive modules to the versions resolved by `go mod tidy`; `gosec@latest` is added to `devbox.json`. Views are regenerated with the new generator, and the e2e readiness request drains its body before closing so `Shutdown` does not wait on an unread connection. Application behavior and the level-to-stream contract are unchanged (#48, #50) |
 | D-46 | Security scan hardening | gosec v2.30.0 (built with the repo Go toolchain) replaces the stale Go 1.26 devbox binary as the canonical scan. Character writes go through `os.Root` with `0600` files, integer parsing checks its errors, and the token redirect is rebuilt as a relative same-origin path. Intentional user-path reads (campaign, browse), the HTTP-only auth cookie, and the redirect helper carry inline `#nosec` justifications; `task gosec` enforces rule IDs and reasons and gates CI |
+| D-47 | Documentation UI screenshots | Capture three 1440×900 viewport PNGs with `scripts/docs-screenshots.mjs` (Playwright, `testdata/db.xml`, `html.fgce-js` ready marker): library with the first character previewed and selected, the save dialog over the dimmed library, and the empty loader. Writes go straight to `docs-site/public/images/screenshots/` so refreshes are a reviewable docs diff. The script rewrites the resolved campaign path to the fixture argument, removes the footer version, and removes the dialog's absolute current-directory line because CSP forbids inline style injection; the screenshot keeps a directory list built from a scratch `dist/` tree instead. `quickstart.mdx` embeds the images with alt text, captions, dimensions, `loading="lazy"`, and the base-path URL, framed by `.fgce-doc-shot` in `@layer starlight.core`; the home FAQ reuses the library capture inside a default-open `<details>` item with `.fgce-faq-shot` and links to `quickstart/#optional-local-web-ui`, and Usage Examples reuses the loader and save-dialog captures. `task docs-screenshots` is local-only and skips when Playwright or its browsers are missing; `scripts/docs-screenshots.test.mjs` keeps the plan and committed PNGs under check (#51) |
 
 No open questions remain. New questions should be added here with a proposed
 default before implementation changes.
