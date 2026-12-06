@@ -117,10 +117,11 @@ The docs site also paints `fgce-body-bg-moon-book-sheet.webp`; the binary does
 (SPEC D-11).
 
 Section bands keep the home page moving without a flat background: the step band
-runs `#202020 → #4a516b`, the games band `#201010 → #282b32`, and the promo
-band `#282b32 → #3d4566`, separated by the softer 3px `--fgce-gold-line` rule
-for major transitions. The games and promo sections center their content; no
-raster emblem sits behind the promo copy.
+is transparent so the fixed artwork gradient shows through behind it, the games
+band runs `#201010 → #282b32`, and the promo band `#282b32 → #3d4566`,
+separated by the softer 3px `--fgce-gold-line` rule for major transitions. The
+games and promo sections center their content; no raster emblem sits behind the
+promo copy.
 
 ### Contrast guardrails
 
