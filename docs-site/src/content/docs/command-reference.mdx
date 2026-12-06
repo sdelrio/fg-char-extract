@@ -66,7 +66,9 @@ static assets, returns `401` without the token.
 :::
 
 The server also rejects cross-origin form posts and applies the CSP and security headers described
-in `SPEC.md` §4.8.
+in `SPEC.md` §4.8. Responses use `Referrer-Policy: same-origin`, so native form posts (the loader,
+`Extract all` without JavaScript, and `Download ZIP`) keep a real `Origin` while cross-origin
+requests still leak no referrer.
 
 ## Command Behavior
 

@@ -55,7 +55,7 @@ tasks:
       - go test -v ./...
 
   ui-smoke:
-    desc: Optional Lightpanda DOM/JS/accessibility smoke test (skips without lightpanda)
+    desc: Optional Lightpanda DOM/JS smoke + real-Chrome form POSTs (skips if absent)
     deps: [build]
     cmds:
       - node scripts/ui-smoke.mjs
