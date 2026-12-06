@@ -1,6 +1,6 @@
 module github.com/sdelrio/fg-char-extract
 
-go 1.25.7
+go 1.27.4
 
 require (
 	github.com/a-h/templ v0.3.1020
