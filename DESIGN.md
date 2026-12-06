@@ -244,7 +244,9 @@ error states keep the panel visible; never render a blank page.
 
 Action mapping: teal primary = “Load” and “Extract selected”; black secondary =
 “Browse…”, “Extract all”, and “Extract this character”; green = the two download
-actions, “Download XML” and “Download ZIP”.
+actions, “Download XML” and “Download ZIP”. “Download ZIP” always saves
+`fg-characters.zip`, including a one-character selection, with an explanatory
+helper line about macOS Safari (D-33).
 
 `--win` is referenced in `StartSteps.astro` but has no rule yet; it currently
 inherits the default teal. Add a real value or remove the modifier.
@@ -505,7 +507,9 @@ only explicitly, and swaps error responses by default.
   optional; the preview offers a green “Download XML” action.
 - [ ] Preview “Download XML” and toolbar “Download ZIP” share the green download
   treatment, while “Extract this character” matches the black “Extract all”
-  secondary; both download paths work without JavaScript.
+  secondary; both download paths work without JavaScript. The toolbar note
+  explains that the action always saves an archive and mentions the macOS Safari
+  “Open safe files after downloading” setting.
 - [ ] Buttons, inputs, tables, asides, and disclosures use the specs above.
 - [ ] Loading, success, error, empty, and disabled states designed.
 - [ ] htmx 4 attributes only (`:inherited`, `hx-disable`, `hx-ignore`,
@@ -530,7 +534,8 @@ All visual decisions are settled; the authoritative log is SPEC §11.
 - **Stack:** `net/http` + `templ` components + embedded htmx 4 (D-13).
 - **Loader:** path field + in-app server file browser, no upload (D-08).
 - **Output:** directory field defaulting to CWD; “Download ZIP” is optional and
-  user-triggered (D-09, D-02). The preview also has a green “Download XML” link
-  that saves the one filtered sheet as a plain GET (D-32).
+  user-triggered (D-09, D-02, D-33) and always returns a ZIP, including one
+  character. The preview also has a green “Download XML” link that saves the one
+  filtered sheet as a plain GET (D-32).
 
 Log new design questions in SPEC §11 before implementing them.

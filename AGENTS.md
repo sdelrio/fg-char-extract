@@ -12,7 +12,7 @@ Go CLI + local web UI (`github.com/sdelrio/fg-char-extract`, Go 1.25.7) that rea
 main.go              # main/mainRun/run, flag parsing, usage, version
 parse.go             # Character, parse, skipElement, name capture
 output.go            # encodeCharacter, characterFilename, normalizeFilename, writeCharacterFile, writeCharacter
-extract.go           # selection, dir/filename validation, collisions, writes, single-XML + ZIP downloads, extract/download/save-dialog handlers
+extract.go           # selection, dir/filename validation, collisions, writes, single-XML + ZIP selection downloads, extract/download/save-dialog handlers
 auth.go              # token generation/auth cookie, Origin checks, CSP/security headers, 401 page
 server.go            # Campaign state, loader/browse/preview handlers, router, static tree, port scan, shutdown
 web/views/           # templ sources + committed *_templ.go (Layout, Loader, Browse, list/detail, save dialog, result, errors)
@@ -22,7 +22,7 @@ main_test.go         # TestRun, golden-file comparison
 main_flags_test.go   # parseArgs, exit codes, version/help/usage
 parse_test.go        # parse, name-capture, and visit-error tests
 output_test.go       # encodeCharacter, filename, and file-write tests
-extract_test.go      # filename rules, collisions, extraction, ZIP, single-XML download, save dialog, form markup
+extract_test.go      # filename rules, collisions, extraction, ZIP, one-selection ZIP download, single-XML download, save dialog, form markup
 server_test.go       # listeners, campaign loading, router, static cache, shutdown
 server_phase3_test.go # loader, campaign route, browse, list, detail, fragment negotiation
 auth_test.go         # token auth, CSRF/Origin, security headers, path validation
@@ -57,7 +57,7 @@ Use `devbox shell` when Go 1.25.7 or Task is missing. Run `gofmt` before committ
 Golden-file pattern: run extraction, then compare byte-for-byte with `tests/expected_<output>.xml`; clean up with `defer os.Remove`.
 After an intentional output change: regenerate, inspect, copy to `tests/expected_...`, rerun `task test`. Add a test for every behavior change.
 Server tests use `httptest` plus injected listeners/port ranges; never assume 8080 is free. After editing a `.templ` file, run `task generate` and commit the regenerated `*_templ.go`; `task generate-check` fails on drift.
-Extraction tests use `t.TempDir()`/`t.Chdir()` and check exact bytes, final collision names, ZIP entries, and that validation failures write nothing.
+Extraction tests use `t.TempDir()`/`t.Chdir()` and check exact bytes, final collision names, ZIP entries, the one-selection ZIP response, and that validation failures write nothing.
 Optional browser checks: `task ui-smoke` uses Lightpanda (CDP) to verify app.js/htmx boot, accessibility labels, the save dialog, and an extraction write; it skips when `lightpanda` is absent. Lightpanda needs a test-harness `Headers.prototype[Symbol.iterator]` polyfill for htmx 4. When Chrome or Chromium is installed, the same task also drives a real browser through CDP to submit the loader and `Download ZIP` forms natively; that check skips when no Chrome is found. `task ui-visual` uses the Playwright CLI for screenshots at the DESIGN.md widths, writes them to `dist/ui-screenshots/`, and skips when Playwright or its browsers are absent. Curl remains for HTTP/header checks; neither browser task replaces the Go suite.
 
 ## Conventions

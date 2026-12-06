@@ -462,6 +462,69 @@ func TestDownloadZip(t *testing.T) {
 	}
 }
 
+// A single selected character is still a ZIP, with one entry. The Safari
+// auto-extract caveat is handled by documentation, not by changing the response
+// type (FR-15, A-29).
+func TestDownloadSingleCharacterZip(t *testing.T) {
+	tests := []struct {
+		name      string
+		form      url.Values
+		entryName string
+	}{
+		{
+			name:      "default filename",
+			form:      url.Values{"id": {"id-a"}},
+			entryName: "character_id-a_3.xml",
+		},
+		{
+			name: "edited filename",
+			form: url.Values{
+				"id":        {"id-a"},
+				"file_id-a": {"alice.xml"},
+			},
+			entryName: "alice.xml",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			fixture := twoCharacterFixture(t)
+			s := loadedServer(t, fixture)
+			workDir := t.TempDir()
+			t.Chdir(workDir)
+
+			rec := postForm(t, s, "/download", tt.form)
+			if rec.Code != http.StatusOK {
+				t.Fatalf("status = %d, want 200; body: %s", rec.Code, rec.Body.String())
+			}
+			if ct := rec.Header().Get("Content-Type"); ct != "application/zip" {
+				t.Errorf("Content-Type = %q, want application/zip", ct)
+			}
+			if cd := rec.Header().Get("Content-Disposition"); !strings.Contains(cd, "fg-characters.zip") {
+				t.Errorf("Content-Disposition = %q, want fg-characters.zip", cd)
+			}
+			if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
+				t.Errorf("Cache-Control = %q, want no-store", cc)
+			}
+			if got := rec.Header().Get("Content-Length"); got != strconv.Itoa(rec.Body.Len()) {
+				t.Errorf("Content-Length = %q, want %d", got, rec.Body.Len())
+			}
+
+			entries := readZipEntries(t, rec.Body.Bytes())
+			if len(entries) != 1 {
+				t.Fatalf("zip entries = %d, want 1", len(entries))
+			}
+			want := fixtureCharacterBytes(t, fixture)["id-a"]
+			if !bytes.Equal(entries[tt.entryName], want) {
+				t.Errorf("ZIP entry %s bytes differ from CLI output", tt.entryName)
+			}
+			if names := readDirNames(t, workDir); len(names) != 0 {
+				t.Errorf("download wrote files to disk: %v", names)
+			}
+		})
+	}
+}
+
 func TestDownloadZipCollisions(t *testing.T) {
 	s := loadedServer(t, twoCharacterFixture(t))
 
@@ -796,6 +859,9 @@ func TestLibraryExtractionForm(t *testing.T) {
 		"Extract selected",
 		"Extract all",
 		"Download ZIP",
+		"Always saves fg-characters.zip. On macOS Safari, disable “Open safe files after downloading” to keep the archive.",
+		`aria-describedby="download-note"`,
+		`id="download-note"`,
 		`formaction="/download"`,
 		`id="extract-result"`,
 		`aria-live="polite"`,
