@@ -22,7 +22,7 @@ scripts/                    # finish-issue.mjs post-merge cleanup, update-htmx.m
 test/e2e/                   # compiled-binary journeys behind the e2e build tag
 testdata/                   # db.xml input + expected_character_*.xml golden files
 docs-site/                  # Astro 7 + Starlight docs -> GitHub Pages; versioned Canary + archives
-                            # (src/lib/version-url.ts, src/content/versions/) — see docs-site/AGENTS.md
+                            # (src/lib/docs-versions.json, src/lib/version-url.ts, src/content/versions/) — see docs-site/AGENTS.md
 docs-site/LATEST-RELEASE-DEFAULT.md # #55 spike decision record (recommendation only)
 .github/workflows/          # PR lint/test/docs, release-please, pages, action-pin check
 Taskfile.yml                # canonical task runner
