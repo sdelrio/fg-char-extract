@@ -493,6 +493,15 @@ func TestCharacterDetail(t *testing.T) {
 		"Barbarian 4",
 		"<dt>PROF</dt>",
 		"<dd>+2</dd>",
+		"<h3 class=\"fgce-subheading\">Abilities</h3>",
+		"<dt>STR</dt>",
+		"<dd>+3</dd>",
+		"<dt>CHA</dt>",
+		"<dd>+0</dd>",
+		"<dt>XP</dt>",
+		"<dd class=\"fgce-xp-value\">0</dd>",
+		"<dt>XP NEEDED</dt>",
+		"<dd class=\"fgce-xp-value\">6,500</dd>",
 		"Filtered XML",
 		"&lt;id-00001",
 		"&lt;name type=",
@@ -597,8 +606,13 @@ func TestNoExternalAssets(t *testing.T) {
 		"/static/js/htmx.min.js",
 		"/static/js/HTMX-LICENSE.txt",
 		"/static/js/HTMX_VERSION",
+		"/static/js/prism-core.min.js",
+		"/static/js/prism-markup.min.js",
+		"/static/js/PRISM-LICENSE.txt",
+		"/static/js/PRISM_VERSION",
 		"/static/css/tokens.css",
 		"/static/css/app.css",
+		"/static/css/prism.css",
 		"/static/js/app.js",
 		"/static/images/logo.svg",
 	} {
@@ -616,6 +630,18 @@ func TestNoExternalAssets(t *testing.T) {
 	for _, want := range []string{version, "Zero-Clause BSD"} {
 		if !strings.Contains(license, want) {
 			t.Errorf("htmx license missing %q", want)
+		}
+	}
+
+	prismVersion := strings.TrimSpace(get(s, "/static/js/PRISM_VERSION").Body.String())
+	if prismVersion == "" || strings.Count(prismVersion, ".") != 2 {
+		t.Fatalf("PRISM_VERSION = %q, want x.y.z", prismVersion)
+	}
+
+	prismLicense := get(s, "/static/js/PRISM-LICENSE.txt").Body.String()
+	for _, want := range []string{"MIT LICENSE", "Lea Verou"} {
+		if !strings.Contains(prismLicense, want) {
+			t.Errorf("Prism license missing %q", want)
 		}
 	}
 

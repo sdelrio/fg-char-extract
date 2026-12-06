@@ -40,7 +40,7 @@ _Last updated: 2026-12-06_
 | Fonts + site config | `docs-site/astro.config.mjs` |
 | Imagery | `docs-site/public/images/` |
 | Font licensing | `docs-site/FONT-LICENSES.md` |
-| Binary views | `internal/views/*.templ` (composition) + `web/static/css/` (tokens/styles) |
+| Binary views | `internal/views/*.templ` (composition) + `web/static/css/` (tokens/styles) + vendored Prism for XML highlighting |
 
 The binary carries an extracted `tokens.css` plus an `app.css` that ports
 the shared components, rendered through `templ` components in `internal/views/`. Do
@@ -159,7 +159,7 @@ raster emblem sits behind the promo copy.
 | Token | Value |
 | --- | --- |
 | FG card radius | `24px 24px 6px 6px` |
-| Button radius | `24px` (docs home); `24px 24px 6px 6px` (binary buttons) |
+| Button radius | `24px` (docs home and binary buttons) |
 | Input radius | `6–8px` |
 | Panel radius | `10–16px` (docs), `24px 24px 6px 6px` (FG panels) |
 | Hairline | `1px solid rgba(131, 131, 131, 0.35–0.7)` |
@@ -242,7 +242,7 @@ error states keep the panel visible; never render a blank page.
 | `.fgce-hero-button--black` | `#010101` fill; hover teal |
 | `.fgce-hero-button--purple` | `#490074` fill, `#aa00ff` edge |
 | `.fgce-hero-button--wide` | 250px wide |
-| `.fgce-button` | docs home: min 40px high, 8×14px padding, `24px` radius, 12px uppercase; the binary keeps the FG card radius |
+| `.fgce-button` | min 40px high, 8×14px padding, `24px` radius, 12px uppercase; the binary shares the docs-home radius |
 | `.fgce-button--green` | `#4c6b22` fill, `#beee11` edge |
 | `.fgce-button--blue` | `#16286f` fill, `#617ce8` edge |
 | `.fgce-button--purple` | `#490074` fill, `#aa00ff` edge |
@@ -259,9 +259,9 @@ Install, Examples, Local Web UI, Output Format, FAQ). Platform modifiers
 (`--win`, `--mac`, `--linux`) are retired, and the game badge has no inner
 action — the whole circular card is the link.
 
-States: hover brightens or turns orange `#d17600` (hero), and every home button
-adds the outer glow (`box-shadow: var(--fgce-glow)`) with a 0.15s ease
-transition. Active presses without moving layout; disabled is 45% opacity,
+States: hover brightens or turns orange `#d17600` (hero), and every button —
+docs home and binary — adds the outer glow (`box-shadow: var(--fgce-glow)`) with
+a 0.15s ease transition. Active presses without moving layout; disabled is 45% opacity,
 `cursor: not-allowed`, no hover; focus-visible is a 2px gold-bright outline with
 2px offset. Every icon-only button needs an `aria-label`.
 
@@ -310,6 +310,22 @@ transition. Active presses without moving layout; disabled is 45% opacity,
   summary so the value remains available at 360px and on hover.
 - The character-level total still drives filenames and the fallback; class
   display never rewrites the extracted XML.
+- The preview card shows ability modifiers as `STR` / `DEX` / `CON` / `INT` /
+  `WIS` / `CHA` chips in that order, each with an explicit sign (`+3`, `+0`,
+  `-1`). Abilities the character does not define are omitted, and the block is
+  hidden when none are present.
+- Current XP and the XP needed for the next level appear as `XP` and
+  `XP NEEDED` metadata rows when the parsed values are present. Values use
+  thousands separators; a missing element hides only its row.
+- Class, ID, and `PROF` rows use a two-column grid with baseline alignment so
+  each label and value share a line at every width.
+- Hovering a character row tints it teal and shows the gold left accent; the
+  current row keeps the same accent. Transitions follow the 0.15s ease rule.
+- Filtered XML sits in a native `<details>` disclosure that is closed by default,
+  so the large document never dominates the preview. The summary reuses the
+  disclosure spec (teal border, `+` / `–` marker) and keeps the `<pre><code>`
+  block scrollable when opened. Hovering the summary mirrors the character-row
+  selection treatment: teal tint plus the gold left accent.
 
 ### Filename field and save dialog
 
@@ -355,7 +371,10 @@ dropping columns.
 
 Inline: `#232838`, 4px radius, `#ffd47d`, 0.85em. Blocks: `#0d0f15`, 10px
 radius, 1px `rgba(131,131,131,.35)`, 1rem padding. Preserve whitespace and add
-a copy affordance only if it is keyboard reachable.
+a copy affordance only if it is keyboard reachable. The filtered XML preview is
+highlighted by the vendored Prism core + markup bundle: it loads locally with
+`data-manual`, highlights lazily when the disclosure opens, and uses
+`prism.css` (FG tokens) for tag, attribute, value, and comment colors.
 
 ### Asides
 

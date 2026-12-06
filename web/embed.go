@@ -1,5 +1,5 @@
 // Package web embeds the static assets of the local UI: the design tokens,
-// styles, app script, vendored htmx, and the logo.
+// styles, app script, vendored htmx and Prism, and the logo.
 //
 // The tree stays at the module root and is embedded here because go:embed
 // patterns are package-relative and cannot reach a parent directory.

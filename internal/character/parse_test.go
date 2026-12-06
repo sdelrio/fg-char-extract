@@ -261,6 +261,78 @@ func TestParseNumericFields(t *testing.T) {
 	}
 }
 
+func TestParseExperience(t *testing.T) {
+	tests := []struct {
+		name        string
+		charXML     string
+		wantCurrent *int
+		wantNeeded  *int
+	}{
+		{
+			name:        "valid values",
+			charXML:     `<id-1><exp type="number">0</exp><expneeded type="number">6500</expneeded></id-1>`,
+			wantCurrent: intPtr(0),
+			wantNeeded:  intPtr(6500),
+		},
+		{
+			name:        "whitespace tolerated",
+			charXML:     `<id-1><exp type="number"> 1234 </exp><expneeded type="number"> 6500 </expneeded></id-1>`,
+			wantCurrent: intPtr(1234),
+			wantNeeded:  intPtr(6500),
+		},
+		{
+			name:    "missing values",
+			charXML: `<id-1></id-1>`,
+		},
+		{
+			name:    "malformed values",
+			charXML: `<id-1><exp type="number">lots</exp><expneeded type="number">lots</expneeded></id-1>`,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			path := writeFixture(t, `<?xml version="1.0"?><root><charsheet>`+
+				tt.charXML+`</charsheet></root>`)
+
+			var got *character.Character
+			err := character.Parse(path, func(c *character.Character) error {
+				got = c
+				return nil
+			})
+			if err != nil {
+				t.Fatalf("Parse() failed: %v", err)
+			}
+			if got == nil {
+				t.Fatal("Parse() visited no characters")
+			}
+			assertIntPtr(t, "Experience.Current", got.Experience.Current, tt.wantCurrent)
+			assertIntPtr(t, "Experience.Needed", got.Experience.Needed, tt.wantNeeded)
+		})
+	}
+}
+
+func intPtr(value int) *int {
+	return &value
+}
+
+func assertIntPtr(t *testing.T, label string, got, want *int) {
+	t.Helper()
+	if want == nil {
+		if got != nil {
+			t.Errorf("%s = %d, want nil", label, *got)
+		}
+		return
+	}
+	if got == nil {
+		t.Fatalf("%s = nil, want %d", label, *want)
+	}
+	if *got != *want {
+		t.Errorf("%s = %d, want %d", label, *got, *want)
+	}
+}
+
 func TestParseMissingFile(t *testing.T) {
 	t.Parallel()
 

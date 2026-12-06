@@ -1,5 +1,6 @@
-// Focus, announcement, save-dialog, and download-filename glue for the
-// embedded htmx UI. Business logic stays on the server.
+// Focus, announcement, save-dialog, download-filename, and lazy XML
+// highlighting glue for the embedded htmx UI. Business logic stays on the
+// server.
 (() => {
 	"use strict";
 
@@ -12,6 +13,44 @@
 		const target = root.querySelector("[data-autofocus]");
 		if (target) {
 			target.focus();
+		}
+	}
+
+	// Highlight the filtered XML only when its disclosure opens. Prism is
+	// loaded with data-manual so large previews stay cheap until requested.
+	// Re-running is safe and keeps the highlight correct after an htmx morph.
+	function highlightXML(details) {
+		const code = details.querySelector("code.language-xml");
+		if (!code || !window.Prism || typeof window.Prism.highlightElement !== "function") {
+			return;
+		}
+		window.Prism.highlightElement(code);
+	}
+
+	function wireXMLDisclosures(root) {
+		if (!root || typeof root.querySelectorAll !== "function") {
+			return;
+		}
+		const disclosures = [];
+		if (typeof root.matches === "function" && root.matches(".fgce-disclosure")) {
+			disclosures.push(root);
+		}
+		for (const details of root.querySelectorAll(".fgce-disclosure")) {
+			disclosures.push(details);
+		}
+		for (const details of disclosures) {
+			if (details.dataset.xmlWired === "true") {
+				continue;
+			}
+			details.dataset.xmlWired = "true";
+			details.addEventListener("toggle", () => {
+				if (details.open) {
+					highlightXML(details);
+				}
+			});
+			if (details.open) {
+				highlightXML(details);
+			}
 		}
 	}
 
@@ -82,6 +121,8 @@
 				? event.detail.elt
 				: event.target;
 
+		wireXMLDisclosures(root);
+
 		const dialog = saveDialog();
 		if (dialog && (root === dialog || dialog.contains(root)) &&
 			dialog.querySelector("[data-save-dialog-content]")) {
@@ -140,9 +181,14 @@
 		}
 	});
 
-	if (document.readyState === "loading") {
-		document.addEventListener("DOMContentLoaded", () => focusAutofocus(document));
-	} else {
+	function boot() {
 		focusAutofocus(document);
+		wireXMLDisclosures(document);
+	}
+
+	if (document.readyState === "loading") {
+		document.addEventListener("DOMContentLoaded", boot);
+	} else {
+		boot();
 	}
 })();

@@ -25,8 +25,12 @@ func TestLayoutAddsHTMXConfigWithoutInlineStyles(t *testing.T) {
 	for _, want := range []string{
 		`href="/static/css/tokens.css"`,
 		`href="/static/css/app.css"`,
+		`href="/static/css/prism.css"`,
+		`src="/static/js/prism-core.min.js"`,
+		`src="/static/js/prism-markup.min.js"`,
 		`src="/static/js/htmx.min.js"`,
 		`src="/static/js/app.js"`,
+		`data-manual`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("layout missing %q", want)
