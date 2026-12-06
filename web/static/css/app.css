@@ -275,6 +275,9 @@ code {
 	color: var(--fgce-heading);
 	font-family: var(--fgce-font-mono);
 	font-size: 14px;
+	/* Chromium computes a "normal" line box that can clip the low underscore
+	   glyph in monospace inputs. Keep descenders inside the box. */
+	line-height: 1.5;
 }
 
 .fgce-input::placeholder {

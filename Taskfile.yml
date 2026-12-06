@@ -21,6 +21,7 @@ tasks:
       - go build -ldflags="-X main.version={{.VERSION}}" -o dist/fg-char-extract ./cmd/fg-char-extract
     sources:
       - "**/*.go"
+      - "web/**/*"
     generates:
       - dist/fg-char-extract
 
