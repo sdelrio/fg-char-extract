@@ -21,11 +21,13 @@
   --fgce-slate: #3d4566;
   --fgce-gold: #daa520;
   --fgce-gold-bright: #ffc229;
+  --fgce-gold-line: #c49a2a;
   --fgce-teal: #006a74;
   --fgce-teal-light: #7ac5cc;
   --fgce-blue: #00bfff;
   --fgce-card: #282d43;
   --fgce-border: rgba(131, 131, 131, 0.7);
+  --fgce-glow: 0 0 18px rgba(122, 197, 204, 0.6);
   --fgce-font-heading: 'Poppins', sans-serif;
   --fgce-font-body: 'Lato', sans-serif;
 
@@ -566,7 +568,7 @@ main:has(.fgce-home) footer.sl-flex {
 
 /* The FG navbar is black with a gold rule and a fixed 60px content row. */
 .header {
-  border-bottom: 1.5px solid var(--fgce-gold);
+  border-bottom: 1.5px solid var(--fgce-gold-line);
   background-color: #000;
 }
 
@@ -596,7 +598,6 @@ main:has(.fgce-home) footer.sl-flex {
   font-family: var(--fgce-font-heading);
   font-size: 32px;
   font-weight: 700;
-  text-transform: uppercase;
 }
 
 .sl-markdown-content .fgce-home .fgce-license-name {
@@ -606,7 +607,6 @@ main:has(.fgce-home) footer.sl-flex {
   font-weight: 700;
   line-height: 30px;
   text-align: left;
-  text-transform: uppercase;
 }
 
 .sl-markdown-content .fgce-home p,
@@ -658,6 +658,18 @@ main:has(.fgce-home) footer.sl-flex {
     padding: 0 20px 18px;
   }
 
+  .fgce-home .fgce-faq-emblem {
+    max-width: 220px;
+    margin: 0 auto 18px;
+    padding: 0 20px;
+  }
+
+  .fgce-home .fgce-faq-emblem img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
   .fgce-home .fgce-faq-shot img {
     display: block;
     width: 100%;
@@ -680,5 +692,11 @@ main:has(.fgce-home) footer.sl-flex {
   .fgce-home .fgce-faq-shot figcaption a {
     color: var(--fgce-teal-light);
   }
+}
+
+/* The Starlight reset/content layers are declared after this file, so the
+   emblem's margin must be unlayered to leave space above the section border. */
+.fgce-home .fgce-faq-emblem {
+  margin-bottom: 18px;
 }
 
