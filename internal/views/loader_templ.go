@@ -23,10 +23,6 @@ func Loader(data LoaderData) templ.Component {
 			}()
 		}
 		ctx = templ.InitializeContext(ctx)
-		templ_7745c5c3_Var1 := templ.GetChildren(ctx)
-		if templ_7745c5c3_Var1 == nil {
-			templ_7745c5c3_Var1 = templ.NopComponent
-		}
 		ctx = templ.ClearChildren(ctx)
 		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<section class=\"fgce-panel fgce-loader\" aria-labelledby=\"loader-title\"><h2 id=\"loader-title\" class=\"fgce-panel-title\">Load a Campaign</h2><p class=\"fgce-helper\">No campaign loaded. Enter the path to a db.xml file, or browse the server.</p>")
 		if templ_7745c5c3_Err != nil {
@@ -43,7 +39,7 @@ func Loader(data LoaderData) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var2 string
-		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.ResolveAttributeValue(data.Path)
+		templ_7745c5c3_Var2, templ_7745c5c3_Err = templruntime.NewAttributeExpression(data.Path).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
 			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/views/loader.templ`, Line: 17, Col: 21}
 		}

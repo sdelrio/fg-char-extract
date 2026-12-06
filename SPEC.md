@@ -1,10 +1,10 @@
 # SPEC.md — FG Character Extractor
 
 **Status:** Living specification (Spec-Driven Development)
-**Baseline:** CLI implemented (v0.2.0) · **Phase 2:** `--serve` skeleton implemented · **Phase 3:** loader, browse, and preview implemented · **Phase 4:** selection, filenames, extraction, and ZIP implemented · **Phase 5:** token auth, hardening, tests, and docs implemented · **Phase 6:** single-character XML download implemented · **Phase 7:** single-selection ZIP clarity implemented · **Phase 8:** `cmd/` + `internal/` project layout implemented · **Phases 9–13:** preview, class, ZIP, filename, and finish-script work implemented · **Phase 14:** Zerolog diagnostics implemented · **Phase 15:** Go 1.27.4 toolchain implemented
+**Baseline:** CLI implemented (v0.2.0) · **Phase 2:** `--serve` skeleton implemented · **Phase 3:** loader, browse, and preview implemented · **Phase 4:** selection, filenames, extraction, and ZIP implemented · **Phase 5:** token auth, hardening, tests, and docs implemented · **Phase 6:** single-character XML download implemented · **Phase 7:** single-selection ZIP clarity implemented · **Phase 8:** `cmd/` + `internal/` project layout implemented · **Phases 9–13:** preview, class, ZIP, filename, and finish-script work implemented · **Phase 14:** Zerolog diagnostics implemented · **Phase 15:** Go 1.27.4 toolchain implemented · **Phase 16:** dependency refresh and stable e2e shutdown implemented
 **Last updated:** 2026-12-06
 **Design contract:** [DESIGN.md](DESIGN.md) · **Agent rules:** [AGENTS.md](AGENTS.md) · [docs-site/AGENTS.md](docs-site/AGENTS.md)
-**View engine:** [`templ`](https://templ.guide/) v0.3.1020 (pinned with a `tool` directive)
+**View engine:** [`templ`](https://templ.guide/) v0.3.1118 (pinned with a `tool` directive)
 
 ## 1. Purpose
 
@@ -625,13 +625,12 @@ save dialog after an htmx swap.
 ### 4.10 View Layer (`templ`)
 
 - Add `github.com/a-h/templ` and pin the generator with a Go 1.24+ tool
-  directive. v0.3.1020 is pinned deliberately; revisiting the pin and
-  regenerating the committed views is separate work, now that Go 1.26+ is
-  available:
+  directive. v0.3.1118 is the current pin; after changing it, regenerate and
+  commit the views:
 
   ```bash
-  go get github.com/a-h/templ@v0.3.1020
-  go get -tool github.com/a-h/templ/cmd/templ@v0.3.1020
+  go get github.com/a-h/templ@v0.3.1118
+  go get -tool github.com/a-h/templ/cmd/templ@v0.3.1118
   go tool templ generate -include-version=false
   ```
 
@@ -1187,10 +1186,20 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
 - [x] Update `AGENTS.md`, `README.md`, `SPEC.md`, and the docs-site version
       references, and reword the templ-pin rationale so the pin is deliberate
       rather than blocked by the toolchain.
-- [x] Keep dependencies, generated views, workflows, and application behavior
-      unchanged; CI keeps reading the version from `go.mod`.
+- [x] The toolchain bump alone leaves dependencies, generated views, workflows,
+      and application behavior unchanged; CI keeps reading the version from
+      `go.mod`.
 - [x] Verify with `task generate-check`, `task test`, `go test -race ./...`,
       `task test-e2e`, `task test-scripts`, `task docs-build`, and
+      `task build-all`.
+
+### Phase 16 — Dependency refresh and stable e2e shutdown `[x]`
+- [x] Upgrade `templ` to v0.3.1118, `golang.org/x/term` to v0.48.0, and their
+      transitive modules; regenerate every committed view (#48, #50).
+- [x] Add `gosec@latest` to `devbox.json` for the optional dev environment.
+- [x] Drain the e2e readiness response before closing it, so `Server.Shutdown`
+      does not wait on an unread connection during SIGINT tests.
+- [x] Verify with the full suite, repeated e2e shutdown runs, and
       `task build-all`.
 
 ## 10. Definition of Done
@@ -1221,6 +1230,8 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
       (NFR-21).
 - [x] `go.mod`, `devbox.json`, and every documented prerequisite declare Go
       1.27.4, and `go mod tidy` leaves the dependency set unchanged.
+- [x] `templ` v0.3.1118 and `golang.org/x/term` v0.48.0 are committed with
+      regenerated views, and repeated e2e shutdown runs stay green.
 - [x] “Download ZIP” always returns an archive named after the loaded campaign
       file, including a one-character selection; the Safari caveat is documented
       and tested.
@@ -1252,7 +1263,7 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
 | D-15 | Output filenames | Per-character editable field prefilled with `<campaign-stem>_<ID>_<Level>.xml` (the campaign file stem), plus an in-app save dialog |
 | D-16 | Filename scope | Edited names apply to disk writes and ZIP entries |
 | D-17 | Name collisions | Auto-suffix `_1`, `_2`, … before `.xml` within the request |
-| D-18 | templ pin | v0.3.1020, pinned deliberately with a `tool` directive and committed generated views; revisiting the pin and regenerating views is separate work |
+| D-18 | templ pin | v0.3.1118, pinned with a `tool` directive and committed generated views; change the version and regenerate the views together |
 | D-19 | Dev cache mode | `version == "dev"` selects `Cache-Control: no-cache` for `/static/*`; release builds use `public, max-age=86400` |
 | D-20 | Phase 2 non-loopback binds | Superseded by D-27; non-loopback binds now generate a token before serving |
 | D-21 | htmx pin | Vendored htmx 4.0.2 as `web/static/js/htmx.min.js` with the 0BSD license; `web/static/js/HTMX_VERSION` is canonical and Task targets update patch/minor/major versions |
@@ -1278,7 +1289,8 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
 | D-41 | Default filename prefix | Reuse `character.CampaignStem` for the default output filename prefix, keeping case, spaces, and inner dots. `Filename` falls back to `character` when the stem is empty (`.xml`), while the archive falls back to `characters.zip`. The stem is passed explicitly as a string instead of being stored on `Character`, and CLI and server derive it the same way (issue #38) |
 | D-42 | Post-review finish script | `scripts/finish-issue.mjs` performs the §5.2 cleanup outside an agent session, so a long manual review cannot expire the session cache just to merge. It resolves the PR from the issue's closing references (open first, then newest merged) so reruns are idempotent, requires a clean tree, refuses a `main` head or non-`main` base, and only switches branches when the merged head is currently checked out. Squash merging stays a `gh pr merge --squash` call; the script then closes the issue if GitHub did not, removes `in-progress` only when present, deletes the branch unless `--keep-branch`, and removes each `blocked_by` edge with verification. `--dry-run` prints the same plan using read-only calls. Pure helpers are covered by `node --test` (`task test-scripts`); the script never calls `gh` from tests |
 | D-43 | Diagnostic logging | `internal/logging` builds one `zerolog` logger around a `splitWriter`: Debug/Info records go to stdout and Warn/Error records to stderr. `MultiLevelWriter` duplicates every record, so it is not used. `ConsoleWriter` keeps the human-readable `time.Kitchen` format and the default level is Info. Color is resolved per stream: an explicit option wins for tests, otherwise color requires a terminal and is disabled by `NO_COLOR` (any value), `CLICOLOR=0`, or `TERM=dumb`; non-TTY output stays plain instead of JSON so piped output remains readable. No new CLI flags are added; the environment variables are the color controls. The logger is injected through `server.Config.Logger` and the CLI `Extract` hook, avoiding process-global state. Usage and `--version` output stay `fmt` lines on their existing streams, and `character.WriteFile` is logging-free so the domain stays independent of the logger (#40) |
-| D-44 | Go toolchain baseline | Go 1.27.4 is the declared and provisioned toolchain (`go.mod` plus `devbox.json`); workflows keep reading `go-version-file: go.mod`. Raising the baseline is toolchain-only: dependencies, generated templ views, and behavior stay unchanged, and the `templ` v0.3.1020 pin is deliberate rather than forced by the previous toolchain. Dependency bumps unlocked by the new baseline (for example `golang.org/x/term@latest`) are separate issues (#48) |
+| D-44 | Go toolchain baseline | Go 1.27.4 is the declared and provisioned toolchain (`go.mod` plus `devbox.json`); workflows keep reading `go-version-file: go.mod`. Raising the baseline is toolchain-only by itself: generated views, workflows, and behavior stay unchanged. The dependency refresh enabled by the new baseline is recorded in D-45 (#48) |
+| D-45 | Dependency refresh | `templ` moves to v0.3.1118, `golang.org/x/term` to v0.48.0, and their transitive modules to the versions resolved by `go mod tidy`; `gosec@latest` is added to `devbox.json`. Views are regenerated with the new generator, and the e2e readiness request drains its body before closing so `Shutdown` does not wait on an unread connection. Application behavior and the level-to-stream contract are unchanged (#48, #50) |
 
 No open questions remain. New questions should be added here with a proposed
 default before implementation changes.

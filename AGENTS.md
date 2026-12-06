@@ -39,7 +39,7 @@ test/e2e/e2e_test.go         # layout guard, version injection, CLI golden, --se
 
 ## Commands
 ```
-task generate      # regenerate internal/views/*_templ.go (templ v0.3.1020)
+task generate      # regenerate internal/views/*_templ.go (templ v0.3.1118)
 task generate-check # fail if generated views are stale or missing
 task htmx-update-patch # update vendored htmx to latest patch in the current minor
 task htmx-update-minor # update vendored htmx to latest minor in the current major
@@ -57,7 +57,7 @@ task docs-dev      # docs server at :4321/fg-char-extract/
 task docs-build    # docs build + internal-link validation
 task test-scripts  # Node tests for scripts/ (no GitHub access)
 ```
-Use `devbox shell` when Go 1.27.4 or Task is missing. Run `gofmt` before committing. Node ≥22.23.4 for docs. The `templ` pin at v0.3.1020 is deliberate; revisiting it and regenerating the committed views is separate work now that Go 1.26+ is available.
+Use `devbox shell` when Go 1.27.4 or Task is missing. Run `gofmt` before committing. Node ≥22.23.4 for docs. `templ` is pinned at v0.3.1118; after upgrading it, run `task generate` and commit the regenerated views.
 
 ## Testing
 Golden-file pattern: encode a character and compare byte-for-byte with `testdata/expected_<output>.xml`; fixtures are addressed relative to the package directory (for example `../../testdata/db.xml`), and CLI tests run in `t.TempDir()` via `t.Chdir()` so nothing is written into the repository.
