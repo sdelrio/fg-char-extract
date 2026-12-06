@@ -167,6 +167,51 @@ func TestAuthorize(t *testing.T) {
 	}
 }
 
+func TestAuthorizeRedirectStaysSameOrigin(t *testing.T) {
+	const token = "secret-token"
+
+	tests := []struct {
+		name   string
+		target string
+		want   string
+	}{
+		{
+			name:   "plain path and query",
+			target: "/browse?path=%2Ftmp&token=" + token,
+			want:   "/browse?path=%2Ftmp",
+		},
+		{
+			name:   "protocol-relative path",
+			target: "/%2F%2Fevil.example?token=" + token,
+			want:   "/evil.example",
+		},
+		{
+			name:   "absolute-form request",
+			target: "http://evil.example/browse?token=" + token,
+			want:   "/browse",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			req := httptest.NewRequest(http.MethodGet, tt.target, nil)
+			rec := httptest.NewRecorder()
+
+			if auth.Authorize(rec, req, token) {
+				t.Fatal("Authorize() allowed a request with only a query token")
+			}
+			if rec.Code != http.StatusSeeOther {
+				t.Fatalf("status = %d, want %d", rec.Code, http.StatusSeeOther)
+			}
+			if got := rec.Header().Get("Location"); got != tt.want {
+				t.Errorf("Location = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestSameOriginRequest(t *testing.T) {
 	tests := []struct {
 		name    string

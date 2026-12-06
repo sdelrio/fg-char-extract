@@ -242,9 +242,18 @@ func Write(targets []Target) error {
 	}
 
 	for _, output := range encoded {
-		path := filepath.Join(output.dir, output.name)
-		if err := os.WriteFile(path, output.data, 0o666); err != nil {
-			return fmt.Errorf("writing %s: %w", path, err)
+		root, err := os.OpenRoot(output.dir)
+		if err != nil {
+			return fmt.Errorf("opening %s: %w", output.dir, err)
+		}
+		err = root.WriteFile(output.name, output.data, 0o600)
+		closeErr := root.Close()
+		if err != nil {
+			return fmt.Errorf("writing %s: %w",
+				filepath.Join(output.dir, output.name), err)
+		}
+		if closeErr != nil {
+			return fmt.Errorf("closing %s: %w", output.dir, closeErr)
 		}
 	}
 	return nil

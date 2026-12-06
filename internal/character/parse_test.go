@@ -199,6 +199,68 @@ func TestParsePropagatesVisitError(t *testing.T) {
 	}
 }
 
+func TestParseNumericFields(t *testing.T) {
+	tests := []struct {
+		name       string
+		charXML    string
+		wantProf   int
+		wantBonus  int
+		bonusLabel string
+	}{
+		{
+			name: "valid values",
+			charXML: `<id-1><profbonus type="number">2</profbonus><abilities>
+				<charisma><bonus type="number">3</bonus></charisma>
+			</abilities></id-1>`,
+			wantProf:   2,
+			wantBonus:  3,
+			bonusLabel: "charisma",
+		},
+		{
+			name: "whitespace tolerated",
+			charXML: `<id-1><profbonus type="number"> 2 </profbonus><abilities>
+				<charisma><bonus type="number"> 3 </bonus></charisma>
+			</abilities></id-1>`,
+			wantProf:   2,
+			wantBonus:  3,
+			bonusLabel: "charisma",
+		},
+		{
+			name: "malformed values fall back to zero",
+			charXML: `<id-1><profbonus type="number">two</profbonus><abilities>
+				<charisma><bonus type="number">three</bonus></charisma>
+			</abilities></id-1>`,
+			bonusLabel: "charisma",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			path := writeFixture(t, `<?xml version="1.0"?><root><charsheet>`+
+				tt.charXML+`</charsheet></root>`)
+
+			var got *character.Character
+			err := character.Parse(path, func(c *character.Character) error {
+				got = c
+				return nil
+			})
+			if err != nil {
+				t.Fatalf("Parse() failed: %v", err)
+			}
+			if got == nil {
+				t.Fatal("Parse() visited no characters")
+			}
+			if got.ProfBonus != tt.wantProf {
+				t.Errorf("ProfBonus = %d, want %d", got.ProfBonus, tt.wantProf)
+			}
+			if bonus := got.AbilityBonuses[tt.bonusLabel]; bonus != tt.wantBonus {
+				t.Errorf("AbilityBonuses[%q] = %d, want %d", tt.bonusLabel, bonus, tt.wantBonus)
+			}
+		})
+	}
+}
+
 func TestParseMissingFile(t *testing.T) {
 	t.Parallel()
 

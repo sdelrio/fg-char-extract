@@ -9,6 +9,8 @@ import (
 	"io"
 	"os"
 	"regexp"
+	"strconv"
+	"strings"
 )
 
 // Character is one entry of a campaign's <charsheet> or <charsheets> section.
@@ -33,9 +35,17 @@ type CharacterClass struct {
 // Regex for ignored tags.
 var ignoredRegex = regexp.MustCompile(`^(public|holder.*)$`)
 
+// parseInt parses a Fantasy Grounds numeric value, tolerating surrounding
+// whitespace. It reports false instead of returning a partial value.
+func parseInt(raw string) (int, bool) {
+	value, err := strconv.Atoi(strings.TrimSpace(raw))
+	return value, err == nil
+}
+
 // Parse streams characters from filename and calls visit once per character.
 func Parse(filename string, visit func(*Character) error) error {
-	f, err := os.Open(filename)
+	// The campaign path is user input; opening it is the feature.
+	f, err := os.Open(filename) // #nosec G304 -- user-supplied campaign path
 	if err != nil {
 		return fmt.Errorf("opening %s: %w", filename, err)
 	}
@@ -135,16 +145,18 @@ func Parse(filename string, visit func(*Character) error) error {
 					case "level":
 						currentChar.Level = cdStr
 					case "profbonus":
-						fmt.Sscanf(cdStr, "%d", &currentChar.ProfBonus)
+						if value, ok := parseInt(cdStr); ok {
+							currentChar.ProfBonus = value
+						}
 					case "name":
 						// Append every chunk so split character data is not truncated.
 						currentChar.Name += cdStr
 					}
 				} else if xmlDepth == 4 {
 					if p1 == "abilities" && p3 == "bonus" {
-						var bonus int
-						fmt.Sscanf(cdStr, "%d", &bonus)
-						currentChar.AbilityBonuses[p2] = bonus
+						if bonus, ok := parseInt(cdStr); ok {
+							currentChar.AbilityBonuses[p2] = bonus
+						}
 					}
 					if p1 == "classes" && len(currentChar.Classes) > 0 {
 						class := &currentChar.Classes[len(currentChar.Classes)-1]

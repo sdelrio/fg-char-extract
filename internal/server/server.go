@@ -239,7 +239,9 @@ func (s *Server) handleBrowse(w http.ResponseWriter, r *http.Request) {
 	}
 	clean := filepath.Clean(abs)
 
-	info, err := os.Stat(clean)
+	// The browse endpoint intentionally inspects a user-supplied absolute path;
+	// it only checks that the path is a readable directory and never writes.
+	info, err := os.Stat(clean) // #nosec G703 -- server-side file browser
 	if err != nil || !info.IsDir() {
 		s.renderBrowseError(w, r, http.StatusBadRequest, clean,
 			"Could not open that directory. Check that it exists and is readable.")

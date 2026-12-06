@@ -98,6 +98,27 @@ func SameOriginRequest(r *http.Request) bool {
 	return strings.EqualFold(parsed.Scheme, scheme)
 }
 
+// redirectTarget returns a same-origin relative URL that keeps the path and
+// the other query parameters but drops the token. It never copies a scheme or
+// host from u, so absolute-form requests cannot cause an open redirect.
+func redirectTarget(u *url.URL) string {
+	path := strings.ReplaceAll(u.Path, `\`, "/")
+	path = "/" + strings.TrimLeft(path, "/")
+
+	segments := strings.Split(path, "/")
+	for i := range segments {
+		segments[i] = url.PathEscape(segments[i])
+	}
+	target := strings.Join(segments, "/")
+
+	query := u.Query()
+	query.Del("token")
+	if encoded := query.Encode(); encoded != "" {
+		target += "?" + encoded
+	}
+	return target
+}
+
 // Authorize enforces token auth when token is not empty; an empty token
 // disables auth for loopback binds. A valid query token sets the session
 // cookie and redirects to the clean URL; otherwise a valid cookie authorizes
@@ -109,21 +130,19 @@ func Authorize(w http.ResponseWriter, r *http.Request, token string) bool {
 
 	queryToken := r.URL.Query().Get("token")
 	if queryToken != "" && TokensEqual(queryToken, token) {
-		http.SetCookie(w, &http.Cookie{
+		// Secure is omitted because the server is HTTP-only; setting it would
+		// stop browsers from storing the cookie on non-loopback LAN binds.
+		http.SetCookie(w, &http.Cookie{ // #nosec G124 -- HTTP-only server
 			Name:     tokenCookieName,
 			Value:    token,
 			Path:     "/",
 			HttpOnly: true,
 			SameSite: http.SameSiteStrictMode,
 		})
-		target := *r.URL
-		query := target.Query()
-		query.Del("token")
-		target.RawQuery = query.Encode()
-		if target.Path == "" {
-			target.Path = "/"
-		}
-		http.Redirect(w, r, target.String(), http.StatusSeeOther)
+		target := redirectTarget(r.URL)
+		// The target is a relative same-origin path; taint analysis cannot
+		// see through the path-segment escaping helper.
+		http.Redirect(w, r, target, http.StatusSeeOther) // #nosec G710 -- relative target
 		return false
 	}
 
