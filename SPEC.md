@@ -502,7 +502,10 @@ func Zip(targets []Target) ([]byte, error)
   - Print the authenticated URL once: `http://<host>:<port>/?token=<token>`.
   - A valid `token` query parameter sets an `HttpOnly`, `SameSite=Strict`,
     `Path=/` cookie named `fgce_token` and redirects (`303`) to the same path
-    without the query, preserving any other query parameters.
+    without the query, preserving any other query parameters. The redirect
+    target is always a relative same-origin path; scheme and host from the
+    request are never reused. `Secure` is intentionally not set because the
+    server speaks plain HTTP; setting it would break non-loopback token auth.
   - A valid cookie authorizes the request. Compare tokens with
     `crypto/subtle.ConstantTimeCompare`.
   - Missing/invalid credentials return `401` with a minimal, self-contained
@@ -523,6 +526,9 @@ func Zip(targets []Target) ([]byte, error)
 - Output filenames are user-editable and must pass the §4.7 rules: base names
   only, no `/`, `\`, `..`, NUL, hidden names, or reserved device names. ZIP
   entries are final base names only. Character IDs never become path segments.
+  File writes are scoped to the validated destination with `os.Root`, which
+  rejects names and symlinks that escape it. New files are created with `0600`
+  permissions on Unix.
 - HTML is rendered with `templ`; expressions are escaped by default.
   `templ.Raw` is forbidden for character XML or user data.
 - Set `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, and:
@@ -721,7 +727,7 @@ save dialog after an htmx swap.
 | NFR-06 | List rendering shall not re-serialize character XML. | Code review |
 | NFR-07 | The UI shall pass the accessibility checks in §4.9. | Manual checklist |
 | NFR-08 | The UI shall match DESIGN.md at 360, 768, 1024, and 1440px. | Manual checklist |
-| NFR-09 | `task generate-check`, `task test`, `go test -race ./...`, `task test-e2e`, `task build`, `task docs-build`, and `task test-scripts` shall pass. | CI |
+| NFR-09 | `task generate-check`, `task test`, `go test -race ./...`, `task test-e2e`, `task build`, `task docs-build`, `task test-scripts`, and `task gosec` shall pass. | CI |
 | NFR-10 | Committed `*_templ.go` files shall match their sources; CI fails on drift. | `task generate-check` |
 | NFR-11 | The templ generator shall be pinned with a `tool` directive. | `go.mod` review |
 | NFR-12 | View rendering shall rely on templ's escaping; `templ.Raw` is forbidden for character XML and user values. | Code review + test |
@@ -734,6 +740,7 @@ save dialog after an htmx swap.
 | NFR-19 | The entry point shall live in `cmd/fg-char-extract` with no Go files at the module root; domain, extraction, auth, server, views, and CLI code shall live under `internal/` with no import cycles and no `pkg/`; fixtures shall live in `testdata/`. | `TestLayout` (`task test-e2e`), `go build ./...` |
 | NFR-20 | Release builds shall inject and report the build version: `-X main.version=<tag>` shall change both `--version` output and the UI footer. | `TestVersionReportsInjectedVersion`, `TestServeWithCampaign` (e2e), release workflow check |
 | NFR-21 | Diagnostics shall use one injected `zerolog` logger: Debug/Info records go to stdout, Warn/Error records go to stderr, no record is duplicated, level filtering applies, and color is enabled per stream only on interactive terminals unless `NO_COLOR`, `CLICOLOR=0`, or `TERM=dumb` disables it. Usage and `--version` output stays plain. | `TestLevelRouting`, `TestNoDuplicateRecords`, `TestLevelFiltering`, `TestColorIsIndependentPerStream`, `TestNonTerminalOutputIsPlain`, `TestColorAllowed`, `TestRun`, `TestRunExtractFailureExitsOne`, `TestServerDiagnosticsRouteByLevel` |
+| NFR-22 | The security scan shall report zero gosec findings. Intentional user-path reads, the HTTP-only cookie, and same-origin redirects may be suppressed only with the rule ID and an inline justification; output writes and filename parsing shall not need suppressions. | `task gosec` |
 
 ## 6. Acceptance Scenarios
 
@@ -1291,6 +1298,7 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
 | D-43 | Diagnostic logging | `internal/logging` builds one `zerolog` logger around a `splitWriter`: Debug/Info records go to stdout and Warn/Error records to stderr. `MultiLevelWriter` duplicates every record, so it is not used. `ConsoleWriter` keeps the human-readable `time.Kitchen` format and the default level is Info. Color is resolved per stream: an explicit option wins for tests, otherwise color requires a terminal and is disabled by `NO_COLOR` (any value), `CLICOLOR=0`, or `TERM=dumb`; non-TTY output stays plain instead of JSON so piped output remains readable. No new CLI flags are added; the environment variables are the color controls. The logger is injected through `server.Config.Logger` and the CLI `Extract` hook, avoiding process-global state. Usage and `--version` output stay `fmt` lines on their existing streams, and `character.WriteFile` is logging-free so the domain stays independent of the logger (#40) |
 | D-44 | Go toolchain baseline | Go 1.27.4 is the declared and provisioned toolchain (`go.mod` plus `devbox.json`); workflows keep reading `go-version-file: go.mod`. Raising the baseline is toolchain-only by itself: generated views, workflows, and behavior stay unchanged. The dependency refresh enabled by the new baseline is recorded in D-45 (#48) |
 | D-45 | Dependency refresh | `templ` moves to v0.3.1118, `golang.org/x/term` to v0.48.0, and their transitive modules to the versions resolved by `go mod tidy`; `gosec@latest` is added to `devbox.json`. Views are regenerated with the new generator, and the e2e readiness request drains its body before closing so `Shutdown` does not wait on an unread connection. Application behavior and the level-to-stream contract are unchanged (#48, #50) |
+| D-46 | Security scan hardening | gosec v2.30.0 (built with the repo Go toolchain) replaces the stale Go 1.26 devbox binary as the canonical scan. Character writes go through `os.Root` with `0600` files, integer parsing checks its errors, and the token redirect is rebuilt as a relative same-origin path. Intentional user-path reads (campaign, browse), the HTTP-only auth cookie, and the redirect helper carry inline `#nosec` justifications; `task gosec` enforces rule IDs and reasons and gates CI |
 
 No open questions remain. New questions should be added here with a proposed
 default before implementation changes.
