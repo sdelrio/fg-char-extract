@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"io"
+	"reflect"
 	"regexp"
 	"strings"
 	"testing"
@@ -32,10 +33,16 @@ func TestCharacterDetailEscapesXML(t *testing.T) {
 		"Bob &amp; Sue",
 		"&lt;script&gt;alert(1)&lt;/script&gt;",
 		"<dt>PROF</dt>",
+		`<details class="fgce-disclosure">`,
+		"<summary>Filtered XML</summary>",
+		`<code class="language-xml">`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("detail fragment missing %q", want)
 		}
+	}
+	if strings.Contains(body, "<details class=\"fgce-disclosure\" open") {
+		t.Error("filtered XML disclosure should be closed by default")
 	}
 	if strings.Contains(body, "<script>alert(1)</script>") {
 		t.Error("detail fragment renders XML as live markup")
@@ -234,6 +241,109 @@ func TestCharacterDetailFallsBackToLevel(t *testing.T) {
 	want := `<dt>Level</dt>\s*<dd>Level 3</dd>`
 	if !regexp.MustCompile(want).MatchString(body) {
 		t.Errorf("detail missing %q: %s", want, body)
+	}
+}
+
+func TestCharacterAbilitiesOrder(t *testing.T) {
+	got := CharacterAbilities(map[string]int{
+		"charisma":     0,
+		"strength":     3,
+		"dexterity":    2,
+		"constitution": 2,
+		"intelligence": 0,
+		"wisdom":       0,
+	})
+	want := []CharacterAbility{
+		{Label: "STR", Bonus: 3},
+		{Label: "DEX", Bonus: 2},
+		{Label: "CON", Bonus: 2},
+		{Label: "INT", Bonus: 0},
+		{Label: "WIS", Bonus: 0},
+		{Label: "CHA", Bonus: 0},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("CharacterAbilities() = %#v, want %#v", got, want)
+	}
+}
+
+func TestCharacterDetailShowsAbilities(t *testing.T) {
+	body := render(t, CharacterDetail(CharacterDetailData{
+		Character: CharacterItem{ID: "id-1", Name: "Alice", Level: "3"},
+		Abilities: CharacterAbilities(map[string]int{
+			"strength": 3,
+			"charisma": -1,
+		}),
+	}))
+
+	for _, want := range []string{
+		`<h3 class="fgce-subheading">Abilities</h3>`,
+		`<dt>STR</dt>`,
+		`<dd>+3</dd>`,
+		`<dt>CHA</dt>`,
+		`<dd>-1</dd>`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("detail fragment missing %q", want)
+		}
+	}
+}
+
+func TestCharacterDetailOmitsAbilitiesWhenMissing(t *testing.T) {
+	body := render(t, CharacterDetail(CharacterDetailData{
+		Character: CharacterItem{ID: "id-1", Name: "Alice", Level: "3"},
+	}))
+
+	if strings.Contains(body, `class="fgce-abilities"`) {
+		t.Error("detail fragment shows an empty abilities block")
+	}
+}
+
+func TestFormatNumber(t *testing.T) {
+	tests := []struct {
+		in   int
+		want string
+	}{
+		{0, "0"},
+		{999, "999"},
+		{1000, "1,000"},
+		{6500, "6,500"},
+		{355000, "355,000"},
+		{-1000, "-1,000"},
+	}
+	for _, tt := range tests {
+		if got := formatNumber(tt.in); got != tt.want {
+			t.Errorf("formatNumber(%d) = %q, want %q", tt.in, got, tt.want)
+		}
+	}
+}
+
+func TestCharacterDetailShowsExperience(t *testing.T) {
+	current, needed := 0, 6500
+	body := render(t, CharacterDetail(CharacterDetailData{
+		Character:         CharacterItem{ID: "id-1", Name: "Alice", Level: "3"},
+		ExperienceCurrent: &current,
+		ExperienceNeeded:  &needed,
+	}))
+
+	for _, want := range []string{
+		`<dt>XP</dt>`,
+		`<dd class="fgce-xp-value">0</dd>`,
+		`<dt>XP NEEDED</dt>`,
+		`<dd class="fgce-xp-value">6,500</dd>`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("detail fragment missing %q", want)
+		}
+	}
+}
+
+func TestCharacterDetailOmitsExperienceWhenMissing(t *testing.T) {
+	body := render(t, CharacterDetail(CharacterDetailData{
+		Character: CharacterItem{ID: "id-1", Name: "Alice", Level: "3"},
+	}))
+
+	if strings.Contains(body, `<dt>XP</dt>`) || strings.Contains(body, `<dt>XP NEEDED</dt>`) {
+		t.Error("detail fragment shows an empty experience block")
 	}
 }
 

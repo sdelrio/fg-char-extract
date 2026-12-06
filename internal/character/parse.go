@@ -23,6 +23,14 @@ type Character struct {
 	Tokens         []xml.Token
 	ProfBonus      int
 	AbilityBonuses map[string]int
+	Experience     Experience
+}
+
+// Experience is the character's current XP and the XP needed for the next
+// level. A nil field means the element was absent or not numeric.
+type Experience struct {
+	Current *int
+	Needed  *int
 }
 
 // CharacterClass is one entry of a character's <classes> block. Classes keep
@@ -147,6 +155,14 @@ func Parse(filename string, visit func(*Character) error) error {
 					case "profbonus":
 						if value, ok := parseInt(cdStr); ok {
 							currentChar.ProfBonus = value
+						}
+					case "exp":
+						if value, ok := parseInt(cdStr); ok {
+							currentChar.Experience.Current = &value
+						}
+					case "expneeded":
+						if value, ok := parseInt(cdStr); ok {
+							currentChar.Experience.Needed = &value
 						}
 					case "name":
 						// Append every chunk so split character data is not truncated.

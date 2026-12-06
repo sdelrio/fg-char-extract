@@ -404,9 +404,12 @@ func characterDetail(
 			Classes:  characterClasses(c.Classes),
 			Filename: filename,
 		},
-		ProfBonus:    c.ProfBonus,
-		XML:          buf.String(),
-		DownloadHref: characterDownloadHref(c.ID, filename),
+		ProfBonus:         c.ProfBonus,
+		Abilities:         views.CharacterAbilities(c.AbilityBonuses),
+		ExperienceCurrent: c.Experience.Current,
+		ExperienceNeeded:  c.Experience.Needed,
+		XML:               buf.String(),
+		DownloadHref:      characterDownloadHref(c.ID, filename),
 	}, nil
 }
 

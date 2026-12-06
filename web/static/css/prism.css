@@ -1,0 +1,34 @@
+/* Prism theme for the Filtered XML preview.
+   Uses the FG palette from tokens.css; Prism itself is vendored in
+   web/static/js and loaded with data-manual so highlighting is lazy. */
+
+.fgce-xml .token.comment,
+.fgce-xml .token.prolog,
+.fgce-xml .token.doctype,
+.fgce-xml .token.cdata {
+	color: var(--fgce-muted);
+	font-style: italic;
+}
+
+.fgce-xml .token.punctuation {
+	color: var(--fgce-muted);
+}
+
+.fgce-xml .token.tag,
+.fgce-xml .token.tag .token.punctuation {
+	color: var(--fgce-teal-light);
+}
+
+.fgce-xml .token.attr-name {
+	color: var(--fgce-gold);
+}
+
+.fgce-xml .token.attr-value,
+.fgce-xml .token.attr-value .token.punctuation {
+	color: var(--fgce-green-edge);
+}
+
+.fgce-xml .token.entity,
+.fgce-xml .token.namespace {
+	color: var(--fgce-blue);
+}

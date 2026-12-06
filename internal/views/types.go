@@ -3,6 +3,7 @@ package views
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/a-h/templ"
@@ -59,10 +60,46 @@ type CharacterItem struct {
 
 // CharacterDetailData is the input for the preview panel.
 type CharacterDetailData struct {
-	Character    CharacterItem
-	ProfBonus    int
-	XML          string
-	DownloadHref string
+	Character         CharacterItem
+	ProfBonus         int
+	Abilities         []CharacterAbility
+	ExperienceCurrent *int
+	ExperienceNeeded  *int
+	XML               string
+	DownloadHref      string
+}
+
+// CharacterAbility is one ability modifier shown in the preview.
+type CharacterAbility struct {
+	Label string
+	Bonus int
+}
+
+var abilityOrder = []struct {
+	key   string
+	label string
+}{
+	{"strength", "STR"},
+	{"dexterity", "DEX"},
+	{"constitution", "CON"},
+	{"intelligence", "INT"},
+	{"wisdom", "WIS"},
+	{"charisma", "CHA"},
+}
+
+// CharacterAbilities maps parsed ability bonuses into the standard STR–CHA
+// order, skipping abilities the character does not define.
+func CharacterAbilities(bonuses map[string]int) []CharacterAbility {
+	abilities := make([]CharacterAbility, 0, len(abilityOrder))
+	for _, ability := range abilityOrder {
+		if bonus, ok := bonuses[ability.key]; ok {
+			abilities = append(abilities, CharacterAbility{
+				Label: ability.label,
+				Bonus: bonus,
+			})
+		}
+	}
+	return abilities
 }
 
 // ExtractFile is one resolved output file in the extraction result.
@@ -121,6 +158,20 @@ func displayName(c CharacterItem) string {
 // read as +2, +0, and -1.
 func signedBonus(n int) string {
 	return fmt.Sprintf("%+d", n)
+}
+
+// formatNumber renders an integer with thousands separators.
+func formatNumber(n int) string {
+	raw := strconv.Itoa(n)
+	sign := ""
+	if strings.HasPrefix(raw, "-") {
+		sign = "-"
+		raw = raw[1:]
+	}
+	for i := len(raw) - 3; i > 0; i -= 3 {
+		raw = raw[:i] + "," + raw[i:]
+	}
+	return sign + raw
 }
 
 // levelLabel renders the list/detail level badge text.

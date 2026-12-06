@@ -17,7 +17,7 @@ internal/auth/              # GenerateToken, Authorize, SameOriginRequest, SetSe
 internal/logging/           # New/NewWithOptions, level-routing splitWriter, per-stream TTY/NO_COLOR color
 internal/server/            # Config, New, Serve, campaign state, router, handlers (loader, browse, preview, extract, download, save dialog), static handler, port scan, shutdown
 internal/views/             # templ sources + committed *_templ.go (Layout, Loader, Browse, list/detail, save dialog, result, errors)
-web/                        # embed.go (web.Static()) + embedded static tree: tokens.css, app.css, app.js, htmx 4.0.2 + version/license, logo
+web/                        # embed.go (web.Static()) + embedded static tree: tokens.css, app.css, prism.css, app.js, htmx 4.0.2 + version/license, Prism core/markup + version/license, logo
 scripts/                    # finish-issue.mjs post-merge cleanup, update-htmx.mjs, optional ui-smoke/ui-visual browser harnesses
 test/e2e/                   # compiled-binary journeys behind the e2e build tag
 testdata/                   # db.xml input + expected_character_*.xml golden files

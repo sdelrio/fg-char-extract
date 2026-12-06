@@ -154,7 +154,26 @@ templ CharacterDetail(data CharacterDetailData) {
 				<dd><code>{ data.Character.ID }</code></dd>
 				<dt>PROF</dt>
 				<dd>{ signedBonus(data.ProfBonus) }</dd>
+				if data.ExperienceCurrent != nil {
+					<dt>XP</dt>
+					<dd class="fgce-xp-value">{ formatNumber(*data.ExperienceCurrent) }</dd>
+				}
+				if data.ExperienceNeeded != nil {
+					<dt>XP NEEDED</dt>
+					<dd class="fgce-xp-value">{ formatNumber(*data.ExperienceNeeded) }</dd>
+				}
 			</dl>
+			if len(data.Abilities) > 0 {
+				<h3 class="fgce-subheading">Abilities</h3>
+				<dl class="fgce-abilities">
+					for _, ability := range data.Abilities {
+						<div class="fgce-ability">
+							<dt>{ ability.Label }</dt>
+							<dd>{ signedBonus(ability.Bonus) }</dd>
+						</div>
+					}
+				</dl>
+			}
 			<div class="fgce-detail-actions">
 				<button
 					class="fgce-button fgce-button--secondary"
@@ -175,8 +194,10 @@ templ CharacterDetail(data CharacterDetailData) {
 					aria-label={ "Download " + displayName(data.Character) + " XML" }
 				>Download XML</a>
 			</div>
-			<h3 class="fgce-subheading">Filtered XML</h3>
-			<pre class="fgce-xml"><code>{ data.XML }</code></pre>
+			<details class="fgce-disclosure">
+				<summary>Filtered XML</summary>
+				<pre class="fgce-xml"><code class="language-xml">{ data.XML }</code></pre>
+			</details>
 		</article>
 	}
 }

@@ -177,7 +177,7 @@ behavior or XML output.
 | Auth | none on loopback; random bearer token on non-loopback |
 | Navigation | minimal product nav: Library, Documentation, GitHub |
 | Binary artwork | project logo + CSS gradients only; no raster FG art |
-| Preview | metadata (name, class summary or level fallback, ID, proficiency bonus) + raw filtered XML |
+| Preview | metadata (name, class summary or level fallback, ID, proficiency bonus, ability modifiers, current/needed XP) + raw filtered XML |
 | Class display | List badge and preview row join each class as `<name> <level>` with ` / ` in document order; entries missing a name or level are skipped, and a character with no usable classes falls back to `Level <total>` |
 | UI stack | Go `net/http` + `templ` + embedded htmx 4.x |
 | View tooling | `github.com/a-h/templ` pinned with a `tool` directive; generated files committed |
@@ -242,9 +242,11 @@ Rules:
    (`hx-target="#detail"`), preserving checkbox state and any edited filenames.
 5. Preview: name, a `Class` row with the same class summary (or `Level` plus
    `Level <total>` as the fallback), ID, `PROF` with the signed proficiency
-   bonus (`+2`, `+0`, `-1`), raw filtered XML in a scrollable `<pre><code>`,
-   “Extract this character”, and a plain **Download XML** link that saves the
-   same document without writing it to disk.
+   bonus (`+2`, `+0`, `-1`), ability modifiers (`STR` … `CHA`) in standard order,
+   current and next-level XP (`XP`, `XP NEEDED`) when present, raw filtered XML
+   in a closed-by-default `<details>` disclosure with a scrollable
+   `<pre><code>` block, “Extract this character”, and a plain **Download XML**
+   link that saves the same document without writing it to disk.
 6. “Browse…” opens an in-app save dialog for that character: the current output
    directory, parent/directory rows, a filename field prefilled with the current
    value, and “Use this location”. Confirming fills hidden `dir_<ID>` and
@@ -668,12 +670,20 @@ save dialog after an htmx swap.
 - Use `templ.URL` for dynamic `href`/`action` values and let templ escape
   attributes. Never interpolate character fields into raw HTML.
 - Display filtered XML as text inside `<pre><code>{ xml }</code>`; templ escapes
-  it so tags are visible and inert.
+  it so tags are visible and inert. Wrap the block in a native `<details>`
+  disclosure that is closed by default, and style the summary with the shared
+  `.fgce-disclosure` rules in `app.css`.
+- Syntax color uses vendored Prism core + markup (MIT, pinned in
+  `web/static/js/PRISM_VERSION`) served from `/static`. Load it with
+  `data-manual`; `app.js` highlights the XML lazily each time the
+  disclosure opens. The theme lives in `web/static/css/prism.css` and uses the
+  FG tokens. No CDN and no `templ.Raw`.
 - `.templ` files stay presentation-only. Parsing, validation, path resolution,
   filename derivation, and filesystem writes stay in Go.
 - `app.js` is limited to focus/announcement glue, the save-dialog field fill,
-  and forwarding the row's current filename to preview/download requests; no
-  business logic, no framework.
+  forwarding the row's current filename to preview/download requests, and lazy
+  Prism highlighting of an opened XML disclosure; no business logic, no
+  framework.
 
 ## 5. Requirements
 
@@ -1293,7 +1303,7 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
 | D-03 | Live reload | None; one campaign per process, restart to switch |
 | D-04 | Default port | Scan `127.0.0.1:8080–9090`; all busy → exit with `--addr` guidance |
 | D-05 | Explicit `--addr` | Bind exactly; fail if busy; port `0` allowed |
-| D-06 | Preview | Metadata (name, level, ID, prof bonus) + raw filtered XML |
+| D-06 | Preview | Metadata (name, class/level, ID, prof bonus, ability modifiers, current/needed XP) + raw filtered XML in a closed-by-default disclosure |
 | D-07 | Server nav | Minimal: Library, Documentation, GitHub |
 | D-08 | Input selection | CLI path; if omitted, UI path field + in-app server file browser; no upload |
 | D-09 | Output directory | Global field defaults to CWD; optional per-character override via save dialog; must already exist |
