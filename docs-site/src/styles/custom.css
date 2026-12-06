@@ -6,7 +6,7 @@
  *   - body:     Lato
  *   - gold:     #daa520 / #ffc229
  *   - teal:     #006a74 / #7ac5cc
- *   - page:     #171a21 over gradient #101010 -> #171a21 -> #3d4566
+ *   - page:     #171a21 over gradient #5a5954 (0-80%) -> #101010
  *
  * The original site only ships a dark palette, so both Starlight themes
  * resolve to the same values.
@@ -156,7 +156,7 @@ body::before {
   pointer-events: none;
   background-image:
     url('/fg-char-extract/images/fgce-body-bg-moon-book-sheet.webp'),
-    linear-gradient(180deg, #101010, #171a21, #3d4566);
+    linear-gradient(180deg, #5a5954 0%, #5a5954 80%, #101010 100%);
   background-position:
     top 0 center,
     top center;
