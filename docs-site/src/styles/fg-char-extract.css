@@ -208,6 +208,7 @@
   background-image: url('/fg-char-extract/images/green-texture.jpg');
   background-position: 50% 100%;
   background-size: auto;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
 }
 
 .fgce-license-block--blue {

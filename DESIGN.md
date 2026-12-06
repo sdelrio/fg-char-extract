@@ -95,13 +95,22 @@ vertical gradient:
 
 ```css
 background-image:
+  linear-gradient(
+    90deg,
+    rgba(16, 16, 16, 0.7) 0%,
+    rgba(16, 16, 16, 0) 14%,
+    rgba(16, 16, 16, 0) 86%,
+    rgba(16, 16, 16, 0.7) 100%
+  ),
   url('/images/fgce-body-bg-moon-book-sheet.webp'),
   linear-gradient(180deg, #5a5954 0%, #5a5954 80%, #202020 100%);
 ```
 
-`#5a5954` holds flat for the first 80% so it meets the artwork's grey bottom
-edge without a seam, then fades to `#202020` to match the deep surfaces. The
-FAQ section has no background of its own, so this gradient shows through it.
+The top layer is a horizontal vignette that darkens the left and right 14%,
+blending the artwork into the chrome. `#5a5954` holds flat for the first 80% so
+it meets the artwork's grey bottom edge without a seam, then fades to `#202020`
+to match the deep surfaces. The FAQ section has no background of its own, so
+this gradient shows through it.
 Use `body::before { position: fixed; inset: 0; z-index: -1; }` — never
 `background-attachment: fixed`, which re-rasterises the full artwork on scroll.
 On dense/app pages, wash the content pane with `rgba(13, 15, 21, 0.9)`.
@@ -279,6 +288,8 @@ a 0.15s ease transition. Active presses without moving layout; disabled is 45% o
   green/brown); the binary uses gradient equivalents so no raster art ships:
   blue `linear-gradient(180deg, rgba(0,106,116,.35), rgba(0,0,0,.9))`, green
   with `rgba(0,100,27,.35)`, brown with `rgba(129,114,0,.35)`.
+- **Home step cards:** the three `.fgce-license-block` cards carry the same
+  `0 6px 18px rgba(0, 0, 0, 0.35)` drop shadow as the intro/notification plates.
 - **Panel header band:** full-bleed, 8px 20px padding, colored translucent fill
   (`rgba(0,106,116,.75)` blue, `rgba(0,100,27,.6)` green,
   `rgba(129,114,0,.6)` brown), white Poppins uppercase title.
