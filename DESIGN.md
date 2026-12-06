@@ -120,8 +120,9 @@ Section bands keep the home page moving without a flat background: the step band
 is transparent so the fixed artwork gradient shows through behind it, the games
 band runs `#201010 → #282b32`, and the promo band `#282b32 → #3d4566`,
 separated by the softer 3px `--fgce-gold-line` rule for major transitions. The
-games and promo sections center their content; no raster emblem sits behind the
-promo copy.
+step band's intro and notification sit on a rounded, non-interactive dark plate
+so they stay legible over the artwork. The games and promo sections center their
+content; no raster emblem sits behind the promo copy.
 
 ### Contrast guardrails
 

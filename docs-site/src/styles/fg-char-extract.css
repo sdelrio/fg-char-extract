@@ -897,6 +897,22 @@
   color: var(--fgce-gold-bright);
 }
 
+/* The step band is transparent, so the intro and notification sit on a
+   rounded, non-interactive plate that keeps them legible over the artwork. */
+.fgce-licenses .fgce-subtitle,
+.fgce-license-notification {
+  width: fit-content;
+  max-width: min(820px, calc(100% - 48px));
+  margin-inline: auto;
+  padding: 14px 26px;
+  border: 1px solid rgba(131, 131, 131, 0.45);
+  border-radius: 24px;
+  background: rgba(16, 16, 16, 0.8);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+
 .fgce-new-tag {
   color: var(--fgce-gold-bright);
   font-family: var(--fgce-font-heading);
