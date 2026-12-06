@@ -95,6 +95,7 @@ vertical gradient:
 
 ```css
 background-image:
+  url('/images/fgce-body-bg-moon-book-sheet.webp'),
   linear-gradient(
     90deg,
     rgba(16, 16, 16, 0.75) 0%,
@@ -102,15 +103,14 @@ background-image:
     rgba(16, 16, 16, 0) 86%,
     rgba(16, 16, 16, 0.75) 100%
   ),
-  url('/images/fgce-body-bg-moon-book-sheet.webp'),
   linear-gradient(180deg, #5a5954 0%, #5a5954 80%, #202020 100%);
 ```
 
-The top layer is a horizontal vignette that darkens the left and right 14%,
-blending the artwork into the chrome. `#5a5954` holds flat for the first 80% so
-it meets the artwork's grey bottom edge without a seam, then fades to `#202020`
-to match the deep surfaces. The FAQ section has no background of its own, so
-this gradient shows through it.
+The opaque artwork sits above a horizontal vignette that darkens the left and
+right 14% of the base gradient, blending it into the chrome without dimming the
+image. `#5a5954` holds flat for the first 80% so it meets the artwork's grey
+bottom edge without a seam, then fades to `#202020` to match the deep surfaces.
+The FAQ section has no background of its own, so this gradient shows through it.
 Use `body::before { position: fixed; inset: 0; z-index: -1; }` — never
 `background-attachment: fixed`, which re-rasterises the full artwork on scroll.
 On dense/app pages, wash the content pane with `rgba(13, 15, 21, 0.9)`.

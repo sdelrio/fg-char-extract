@@ -155,6 +155,7 @@ body::before {
   z-index: -1;
   pointer-events: none;
   background-image:
+    url('/fg-char-extract/images/fgce-body-bg-moon-book-sheet.webp'),
     linear-gradient(
       90deg,
       rgba(16, 16, 16, 0.75) 0%,
@@ -162,16 +163,15 @@ body::before {
       rgba(16, 16, 16, 0) 86%,
       rgba(16, 16, 16, 0.75) 100%
     ),
-    url('/fg-char-extract/images/fgce-body-bg-moon-book-sheet.webp'),
     linear-gradient(180deg, #5a5954 0%, #5a5954 80%, #202020 100%);
   background-position:
-    center,
     top 0 center,
+    center,
     top center;
   background-repeat: no-repeat;
   background-size:
-    100% 100%,
     1920px,
+    100% 100%,
     contain;
 }
 
