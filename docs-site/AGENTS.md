@@ -116,8 +116,10 @@ npm run preview
 node --test src/lib/version-url.test.ts
 ```
 
-Refresh `package-lock.json` with the npm bundled in CI (Node 24.22 ships npm
-11.19.x): `npx --yes npm@11.19.1 install --ignore-scripts`, then verify with
+Refresh `package-lock.json` with the npm CI uses: the repo's `devbox shell`
+provides Node 24.22.3 with npm 11.19.1 (pinned from `nixpkgs-unstable` in
+`devbox.json` to match the GitHub runners). Without devbox, use
+`npx --yes npm@11.19.1 install --ignore-scripts` and verify with
 `npx --yes npm@11.19.1 ci --ignore-scripts`. Older npm versions (11.6 and
 below) prune optional `@emnapi/*` wasm entries and drop `libc`/`peer` metadata,
 so their lockfile passes a local `npm ci` but fails the docs job.

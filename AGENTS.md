@@ -60,7 +60,7 @@ task docs-build    # docs build + link validation + versioned-output guard
 task test-scripts  # Node tests for scripts/ and the docs-site link helpers
 task gosec         # gosec v2.30.0 via the repo Go toolchain (0 issues required)
 ```
-Use `devbox shell` when Go 1.27.4 or Task is missing. Run `gofmt` before committing. Node ≥22.23.4 for docs. `templ` is pinned at v0.3.1118; after upgrading it, run `task generate` and commit the regenerated views.
+Use `devbox shell` when Go 1.27.4, Node 24, or Task is missing. `devbox.json` pins Node 24 from `nixpkgs-unstable` (24.22.3 / npm 11.19.1) to match the CI runners, because the stable nixpkgs build ships an older npm that can corrupt `docs-site/package-lock.json`. Run `gofmt` before committing. Node ≥22.23.4 for docs. `templ` is pinned at v0.3.1118; after upgrading it, run `task generate` and commit the regenerated views.
 
 ## Testing
 Golden-file pattern: encode a character and compare byte-for-byte with `testdata/expected_<output>.xml`; fixtures are addressed relative to the package directory (for example `../../testdata/db.xml`), and CLI tests run in `t.TempDir()` via `t.Chdir()` so nothing is written into the repository.
