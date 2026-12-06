@@ -6,7 +6,6 @@ package server
 import (
 	"bytes"
 	"fmt"
-	"log/slog"
 	"net/http"
 	"net/url"
 	"os"
@@ -15,6 +14,8 @@ import (
 	"sync"
 
 	"github.com/a-h/templ"
+	"github.com/rs/zerolog"
+
 	"github.com/sdelrio/fg-char-extract/internal/auth"
 	"github.com/sdelrio/fg-char-extract/internal/character"
 	"github.com/sdelrio/fg-char-extract/internal/views"
@@ -22,7 +23,8 @@ import (
 )
 
 // Config configures Serve: listener selection, the optional startup campaign,
-// and build metadata. New reads only Dev and Version.
+// build metadata, and diagnostics. New reads every field except Addr,
+// StartPort, EndPort, and CampaignFile.
 type Config struct {
 	Addr         string
 	StartPort    int
@@ -30,25 +32,29 @@ type Config struct {
 	CampaignFile string
 	Dev          bool
 	Version      string
+	Logger       zerolog.Logger
 }
 
 // Server is the HTTP handler: campaign state, optional auth token, build
-// version, and the static tree.
+// version, diagnostics, and the static tree.
 type Server struct {
 	mu        sync.RWMutex
 	campaign  *character.Campaign
 	authToken string
 	version   string
 	static    http.Handler
+	log       zerolog.Logger
 	mux       *http.ServeMux
 }
 
 // New returns a server with no campaign. cfg.Dev selects the development
-// cache policy for static assets and cfg.Version is rendered in the footer.
+// cache policy for static assets, cfg.Version is rendered in the footer, and
+// cfg.Logger receives diagnostics. A zero logger stays silent.
 func New(cfg Config) *Server {
 	s := &Server{
 		version: cfg.Version,
 		static:  staticHandler(web.Static(), cfg.Dev),
+		log:     cfg.Logger,
 	}
 	mux := http.NewServeMux()
 	mux.Handle("GET /static/", s.static)
@@ -146,7 +152,7 @@ func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {
 
 	campaign := s.Campaign()
 	if campaign == nil {
-		renderHTML(w, r, http.StatusOK, views.Layout(s.pageData(
+		s.renderHTML(w, r, http.StatusOK, views.Layout(s.pageData(
 			"Load a Campaign", "Library", "library",
 			views.Loader(views.LoaderData{}))))
 		return
@@ -180,7 +186,7 @@ func (s *Server) handleCampaign(w http.ResponseWriter, r *http.Request) {
 
 	campaign, err := character.LoadCampaign(raw)
 	if err != nil {
-		slog.Warn("Campaign load failed", "path", raw, "error", err)
+		s.log.Warn().Str("path", raw).Err(err).Msg("Campaign load failed")
 		s.renderLoaderError(w, r, http.StatusBadRequest, raw,
 			"Could not load that campaign. Check that the path points to a readable db.xml file.")
 		return
@@ -193,9 +199,10 @@ func (s *Server) handleCampaign(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	slog.Info("Campaign loaded",
-		"path", campaign.Path,
-		"characters", len(campaign.Characters))
+	s.log.Info().
+		Str("path", campaign.Path).
+		Int("characters", len(campaign.Characters)).
+		Msg("Campaign loaded")
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
@@ -273,7 +280,7 @@ func (s *Server) handleBrowse(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	renderHTML(w, r, http.StatusOK, views.Layout(s.pageData(
+	s.renderHTML(w, r, http.StatusOK, views.Layout(s.pageData(
 		"Browse", "Library", "library", views.Browse(data))))
 }
 
@@ -301,7 +308,7 @@ func (s *Server) handleCharacter(w http.ResponseWriter, r *http.Request) {
 	detail, err := characterDetail(c,
 		character.CampaignStem(campaign.Path), r.URL.Query().Get("name"))
 	if err != nil {
-		slog.Error("Encoding character preview", "id", c.ID, "error", err)
+		s.log.Error().Str("id", c.ID).Err(err).Msg("Encoding character preview")
 		s.renderErrorPage(w, r, http.StatusInternalServerError,
 			"Could not render character",
 			"The character could not be rendered. Check the server log for details.")
@@ -309,7 +316,7 @@ func (s *Server) handleCharacter(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if isHTMXRequest(r) {
-		renderHTML(w, r, http.StatusOK, views.CharacterDetail(detail))
+		s.renderHTML(w, r, http.StatusOK, views.CharacterDetail(detail))
 		return
 	}
 
@@ -341,7 +348,7 @@ func (s *Server) renderLibrary(
 	status int,
 	data views.LibraryData,
 ) {
-	renderHTML(w, r, status, views.Layout(s.pageData(
+	s.renderHTML(w, r, status, views.Layout(s.pageData(
 		"Character Sheets", "Extract", "library", views.Library(data))))
 }
 
@@ -420,7 +427,7 @@ func (s *Server) renderLoaderError(
 	status int,
 	path, message string,
 ) {
-	renderHTML(w, r, status, views.Layout(s.pageData(
+	s.renderHTML(w, r, status, views.Layout(s.pageData(
 		"Load a Campaign", "Library", "library",
 		views.Loader(views.LoaderData{Path: path, Error: message}))))
 }
@@ -431,7 +438,7 @@ func (s *Server) renderBrowseError(
 	status int,
 	path, message string,
 ) {
-	renderHTML(w, r, status, views.Layout(s.pageData(
+	s.renderHTML(w, r, status, views.Layout(s.pageData(
 		"Browse", "Library", "library",
 		views.Browse(views.BrowseData{Path: path, Error: message}))))
 }
@@ -442,17 +449,17 @@ func (s *Server) renderErrorPage(
 	status int,
 	title, message string,
 ) {
-	renderHTML(w, r, status, views.Layout(s.pageData(
+	s.renderHTML(w, r, status, views.Layout(s.pageData(
 		title, "Extract", "", views.ErrorPanel(message))))
 }
 
 // renderHTML writes an HTML response with the dynamic cache policy.
-func renderHTML(w http.ResponseWriter, r *http.Request, status int, c templ.Component) {
+func (s *Server) renderHTML(w http.ResponseWriter, r *http.Request, status int, c templ.Component) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Vary", "HX-Request")
 	w.WriteHeader(status)
 	if err := c.Render(r.Context(), w); err != nil {
-		slog.Error("Rendering view", "error", err)
+		s.log.Error().Err(err).Msg("Rendering view")
 	}
 }

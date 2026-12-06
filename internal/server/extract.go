@@ -2,7 +2,6 @@ package server
 
 import (
 	"bytes"
-	"log/slog"
 	"mime"
 	"net/http"
 	"net/url"
@@ -56,19 +55,20 @@ func (s *Server) handleExtract(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := extract.Write(targets); err != nil {
-		slog.Error("Extracting characters", "error", err)
+		s.log.Error().Err(err).Msg("Extracting characters")
 		s.renderExtractError(w, r, campaign, state, http.StatusInternalServerError,
 			"Could not write the character files. Check the server log for details.")
 		return
 	}
 
 	result := extractResult(targets)
-	slog.Info("Characters extracted",
-		"count", len(targets),
-		"files", extract.Paths(targets))
+	s.log.Info().
+		Int("count", len(targets)).
+		Strs("files", extract.Paths(targets)).
+		Msg("Characters extracted")
 
 	if isHTMXRequest(r) {
-		renderHTML(w, r, http.StatusOK, views.ExtractResult(result))
+		s.renderHTML(w, r, http.StatusOK, views.ExtractResult(result))
 		return
 	}
 
@@ -131,13 +131,13 @@ func (s *Server) handleDownload(w http.ResponseWriter, r *http.Request) {
 	}
 	archive, err := extract.Zip(targets)
 	if err != nil {
-		slog.Error("Building character ZIP", "error", err)
+		s.log.Error().Err(err).Msg("Building character ZIP")
 		s.renderExtractError(w, r, campaign, state, http.StatusInternalServerError,
 			"Could not build the ZIP. Check the server log for details.")
 		return
 	}
 
-	slog.Info("Characters downloaded", "count", len(targets))
+	s.log.Info().Int("count", len(targets)).Msg("Characters downloaded")
 
 	w.Header().Set("Content-Type", "application/zip")
 	w.Header().Set("Content-Disposition", attachmentDisposition(campaignZipFilename(campaign.Path)))
@@ -145,7 +145,7 @@ func (s *Server) handleDownload(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Length", strconv.Itoa(len(archive)))
 	w.WriteHeader(http.StatusOK)
 	if _, err := w.Write(archive); err != nil {
-		slog.Error("Writing character ZIP", "error", err)
+		s.log.Error().Err(err).Msg("Writing character ZIP")
 	}
 }
 
@@ -179,7 +179,7 @@ func (s *Server) handleCharacterDownload(w http.ResponseWriter, r *http.Request)
 
 	var buf bytes.Buffer
 	if err := character.Encode(&buf, c); err != nil {
-		slog.Error("Encoding character download", "id", c.ID, "error", err)
+		s.log.Error().Str("id", c.ID).Err(err).Msg("Encoding character download")
 		s.renderErrorPage(w, r, http.StatusInternalServerError,
 			"Could not download character",
 			"The character could not be rendered. Check the server log for details.")
@@ -187,7 +187,7 @@ func (s *Server) handleCharacterDownload(w http.ResponseWriter, r *http.Request)
 	}
 
 	disposition := attachmentDisposition(name)
-	slog.Info("Character downloaded", "id", c.ID, "filename", name)
+	s.log.Info().Str("id", c.ID).Str("filename", name).Msg("Character downloaded")
 
 	w.Header().Set("Content-Type", "application/xml; charset=utf-8")
 	w.Header().Set("Content-Disposition", disposition)
@@ -195,7 +195,7 @@ func (s *Server) handleCharacterDownload(w http.ResponseWriter, r *http.Request)
 	w.Header().Set("Content-Length", strconv.Itoa(buf.Len()))
 	w.WriteHeader(http.StatusOK)
 	if _, err := w.Write(buf.Bytes()); err != nil {
-		slog.Error("Writing character download", "error", err)
+		s.log.Error().Err(err).Msg("Writing character download")
 	}
 }
 
@@ -213,7 +213,7 @@ func (s *Server) handleSaveDialog(w http.ResponseWriter, r *http.Request) {
 	id := strings.TrimSpace(query.Get("id"))
 	c := campaign.ByID(id)
 	if c == nil {
-		renderHTML(w, r, http.StatusNotFound, views.SaveDialog(views.SaveDialogData{
+		s.renderHTML(w, r, http.StatusNotFound, views.SaveDialog(views.SaveDialogData{
 			ID:            id,
 			CharacterName: "character",
 			Error:         "Character not found.",
@@ -267,7 +267,7 @@ func (s *Server) handleSaveDialog(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 
-	renderHTML(w, r, http.StatusOK, views.SaveDialog(data))
+	s.renderHTML(w, r, http.StatusOK, views.SaveDialog(data))
 }
 
 func readExtractForm(r *http.Request, characters []character.Character) extractFormState {
@@ -339,7 +339,7 @@ func (s *Server) renderExtractError(
 ) {
 	result := views.ExtractResultData{Error: message}
 	if isHTMXRequest(r) {
-		renderHTML(w, r, status, views.ExtractResult(result))
+		s.renderHTML(w, r, status, views.ExtractResult(result))
 		return
 	}
 
@@ -357,7 +357,7 @@ func (s *Server) renderSaveDialogError(
 	character *character.Character,
 	filename, message string,
 ) {
-	renderHTML(w, r, status, views.SaveDialog(views.SaveDialogData{
+	s.renderHTML(w, r, status, views.SaveDialog(views.SaveDialogData{
 		ID:            character.ID,
 		CharacterName: characterDisplayName(character),
 		Filename:      filename,

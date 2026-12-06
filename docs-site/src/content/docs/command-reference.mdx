@@ -161,21 +161,24 @@ fg-char-extract ..\OtherCampaign\db.xml
 The tool provides progress information via structured logging:
 
 ```text title="Example output"
-2026/03/08 14:30:15 INFO Character extracted successfully filename=db_id-00001_5.xml
-2026/03/08 14:30:15 INFO Character extracted successfully filename=db_id-00002_3.xml
-2026/03/08 14:30:15 INFO Character extracted successfully filename=db_id-00003_7.xml
+12:30PM INF Character extracted successfully filename=db_id-00001_5.xml
+12:30PM INF Character extracted successfully filename=db_id-00002_3.xml
+12:30PM INF Character extracted successfully filename=db_id-00003_7.xml
 ```
 
 :::note
-The tool uses Go's `slog` package for structured logging, which outputs in a human-readable format
-by default.
+Diagnostics use [zerolog](https://github.com/rs/zerolog). Informational and debug
+records go to stdout; warnings and errors go to stderr, so redirecting stdout does
+not hide failures. Terminal output is colorized, while redirected, piped, and CI
+output stays plain. `NO_COLOR`, `CLICOLOR=0`, or `TERM=dumb` disables color.
+`--version` and usage text remain plain program output, not diagnostics.
 :::
 
 ## Error Handling
 
 If an error occurs, the tool will:
 
-1. Log the error to stderr using structured logging
+1. Log the error to stderr using structured logging (`zerolog`)
 2. Exit with code `1`
 
 ### Common Errors

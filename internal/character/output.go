@@ -4,7 +4,6 @@ import (
 	"encoding/xml"
 	"fmt"
 	"io"
-	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
@@ -184,7 +183,6 @@ func WriteFile(dir, name string, c *Character) error {
 		return err
 	}
 
-	slog.Info("Character extracted successfully", "filename", path)
 	return nil
 }
 

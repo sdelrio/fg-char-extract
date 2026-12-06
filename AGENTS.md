@@ -14,6 +14,7 @@ internal/cli/               # CLI, Run/parseArgs/usage, exit codes, serve/extrac
 internal/character/         # Character, Parse, skipElement, Campaign/LoadCampaign/ByID, Encode, CampaignStem, Filename, NormalizeFilename, WriteFile, WriteToWorkingDir
 internal/extract/           # Target, Select, ResolveDir, BuildTargets/BuildDownloadTargets, collision suffixes, Write, Zip, Paths
 internal/auth/              # GenerateToken, Authorize, SameOriginRequest, SetSecurityHeaders, RenderUnauthorized
+internal/logging/           # New/NewWithOptions, level-routing splitWriter, per-stream TTY/NO_COLOR color
 internal/server/            # Config, New, Serve, campaign state, router, handlers (loader, browse, preview, extract, download, save dialog), static handler, port scan, shutdown
 internal/views/             # templ sources + committed *_templ.go (Layout, Loader, Browse, list/detail, save dialog, result, errors)
 web/                        # embed.go (web.Static()) + embedded static tree: tokens.css, app.css, app.js, htmx 4.0.2 + version/license, logo
@@ -29,6 +30,7 @@ Tests live next to the code they cover:
 internal/character/*_test.go # parse + name capture, encoder golden, filename rules, file writes, campaign load
 internal/extract/*_test.go   # collision suffixes (white-box), directory resolution
 internal/auth/*_test.go      # token, authorize, same-origin, security headers, 401 page
+internal/logging/*_test.go   # level routing, filtering, duplication, color env and per-stream behavior
 internal/server/*_test.go    # router, loader/browse/detail, extraction, ZIP + single-XML download, save dialog, auth wiring; server_internal_test.go is the white-box suite (listener, timeouts, shutdown, startup auth)
 internal/views/*_test.go     # rendered components
 internal/cli/*_test.go       # parseArgs (white-box), Run exit codes, CLI golden regression
@@ -69,7 +71,9 @@ After a manual review, finish a PR-mode issue with `node scripts/finish-issue.mj
 Optional browser checks: `task ui-smoke` uses Lightpanda (CDP) to verify app.js/htmx boot, accessibility labels, the save dialog, and an extraction write; it skips when `lightpanda` is absent. Lightpanda needs a test-harness `Headers.prototype[Symbol.iterator]` polyfill for htmx 4. When Chrome or Chromium is installed, the same task also drives a real browser through CDP to submit the loader and `Download ZIP` forms natively; that check skips when no Chrome is found. `task ui-visual` uses the Playwright CLI for screenshots at the DESIGN.md widths, writes them to `dist/ui-screenshots/`, and skips when Playwright or its browsers are absent. Curl remains for HTTP/header checks; neither browser task replaces the Go suite.
 
 ## Conventions
-- Idiomatic stdlib Go, tabs, ~80–100 cols. Wrap errors with `%w`; log with `slog`; exit 1 on failure.
+- Idiomatic stdlib Go, tabs, ~80–100 cols. Wrap errors with `%w`; log with an
+  injected `zerolog.Logger` (Info/Debug → stdout, Warn/Error → stderr); exit 1
+  on failure.
 - Use `xml.CopyToken` (decoder buffers are reused); manually escape `&`, `<`, `>` in char data; normalize `\r` → `\n`.
 - Preserve XML structure, whitespace and indentation — golden files depend on it.
 - Keep library code under `internal/`, grouped by domain; there is no `pkg/`. Export only what another package needs, and keep unexported helpers unexported.

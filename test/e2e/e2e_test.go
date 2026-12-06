@@ -167,10 +167,16 @@ func TestCLIExtract(t *testing.T) {
 	t.Run("explicit path", func(t *testing.T) {
 		workDir := t.TempDir()
 
-		_, stderr, code := runBinary(t, workDir, filepath.Join(repoRoot, "testdata", "db.xml"))
+		stdout, stderr, code := runBinary(t, workDir, filepath.Join(repoRoot, "testdata", "db.xml"))
 
 		if code != 0 {
 			t.Fatalf("extraction exited %d, want 0; stderr: %s", code, stderr)
+		}
+		if !strings.Contains(stdout, "Character extracted successfully") {
+			t.Errorf("stdout missing the extraction log: %q", stdout)
+		}
+		if stderr != "" {
+			t.Errorf("stderr = %q, want empty", stderr)
 		}
 		assertGoldenOutput(t, workDir, golden)
 	})
@@ -495,8 +501,8 @@ func (a *app) do(t *testing.T, send func(*http.Request) (*http.Response, error),
 	return string(body), resp.StatusCode
 }
 
-// authenticatedURL returns the one-time URL from the startup log. slog quotes
-// values that contain a colon, so the quotes are stripped.
+// authenticatedURL returns the one-time URL from the startup log; ConsoleWriter
+// may quote values that contain spaces, so any quotes are stripped.
 func (a *app) authenticatedURL(t *testing.T) string {
 	t.Helper()
 

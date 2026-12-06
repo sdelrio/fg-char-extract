@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"net"
 	"net/http"
 	"strconv"
@@ -32,11 +31,12 @@ func Serve(ctx context.Context, cfg Config) error {
 			return err
 		}
 		s.SetCampaign(campaign)
-		slog.Info("Campaign loaded",
-			"path", campaign.Path,
-			"characters", len(campaign.Characters))
+		s.log.Info().
+			Str("path", campaign.Path).
+			Int("characters", len(campaign.Characters)).
+			Msg("Campaign loaded")
 	} else {
-		slog.Info("No campaign loaded; start with a db.xml path or load one in the UI")
+		s.log.Info().Msg("No campaign loaded; start with a db.xml path or load one in the UI")
 	}
 
 	ln, err := cfg.listen()
@@ -49,12 +49,12 @@ func Serve(ctx context.Context, cfg Config) error {
 	if err != nil {
 		return err
 	}
-	slog.Info("Server listening", "url", startupURL)
+	s.log.Info().Str("url", startupURL).Msg("Server listening")
 
 	if err := serveHTTP(ctx, newHTTPServer(s), ln); err != nil {
 		return err
 	}
-	slog.Info("Server stopped")
+	s.log.Info().Msg("Server stopped")
 	return nil
 }
 

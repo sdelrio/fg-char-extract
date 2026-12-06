@@ -1,7 +1,7 @@
 # SPEC.md — FG Character Extractor
 
 **Status:** Living specification (Spec-Driven Development)
-**Baseline:** CLI implemented (v0.2.0) · **Phase 2:** `--serve` skeleton implemented · **Phase 3:** loader, browse, and preview implemented · **Phase 4:** selection, filenames, extraction, and ZIP implemented · **Phase 5:** token auth, hardening, tests, and docs implemented · **Phase 6:** single-character XML download implemented · **Phase 7:** single-selection ZIP clarity implemented · **Phase 8:** `cmd/` + `internal/` project layout implemented
+**Baseline:** CLI implemented (v0.2.0) · **Phase 2:** `--serve` skeleton implemented · **Phase 3:** loader, browse, and preview implemented · **Phase 4:** selection, filenames, extraction, and ZIP implemented · **Phase 5:** token auth, hardening, tests, and docs implemented · **Phase 6:** single-character XML download implemented · **Phase 7:** single-selection ZIP clarity implemented · **Phase 8:** `cmd/` + `internal/` project layout implemented · **Phases 9–13:** preview, class, ZIP, filename, and finish-script work implemented · **Phase 14:** Zerolog diagnostics implemented
 **Last updated:** 2026-12-06
 **Design contract:** [DESIGN.md](DESIGN.md) · **Agent rules:** [AGENTS.md](AGENTS.md) · [docs-site/AGENTS.md](docs-site/AGENTS.md)
 **View engine:** [`templ`](https://templ.guide/) v0.3.1020 (pinned with a `tool` directive)
@@ -59,7 +59,7 @@ fg-char-extract --serve [--addr host:port] [filename]
 | `--version`, `-v` | Prints `fg-char-extract version <version>`; exits 0; takes precedence over input and server flags |
 | `--help`, `-h` | Prints usage; exits 0 |
 | usage error | Prints the error and usage to stderr; exits 2 |
-| any failure | Logs to stderr with `slog`; exits 1 |
+| any failure | Logs to stderr with `zerolog`; exits 1 |
 
 Version defaults to `dev`; release builds inject it with
 `-ldflags="-X main.version=<tag>"`. The `main` package lives in
@@ -538,6 +538,16 @@ func Zip(targets []Target) ([]byte, error)
   runtime network calls.
 - `http.Server` timeouts: `ReadHeaderTimeout 5s`, `ReadTimeout 15s`,
   `WriteTimeout 30s`, `IdleTimeout 60s`.
+- Diagnostics use one `zerolog` logger built at startup by `internal/logging`
+  and injected through `server.Config.Logger` and the CLI extraction hook.
+  Debug/Info records go to stdout; Warn/Error records go to stderr. No record
+  is written to both streams, and the default level is Info.
+- `zerolog.ConsoleWriter` keeps the human-readable format
+  (`12:30PM INF <message> key=value`). Color is decided independently per
+  stream: only interactive terminals get ANSI escapes, and `NO_COLOR` (any
+  value), `CLICOLOR=0`, or `TERM=dumb` disables them. Redirected, piped, and CI
+  output is plain; usage and `--version` output stay `fmt` lines on their
+  current streams.
 - Log startup URL (including the one-time token when required), campaign load
   (path, character count), extraction (count, output directory, filenames), and
   errors. Never log full character XML or the token again after startup.
@@ -703,7 +713,7 @@ save dialog after an htmx swap.
 
 | ID | Requirement | Verification |
 | --- | --- | --- |
-| NFR-01 | The runtime artifact shall remain a single binary with no external runtime services. `templ` and its transitive modules are the only accepted new Go dependencies. | `go list -deps` review |
+| NFR-01 | The runtime artifact shall remain a single binary with no external runtime services. `templ`, `zerolog`, and `golang.org/x/term` plus their transitive modules are the only accepted new Go dependencies. | `go list -deps` review |
 | NFR-02 | htmx, CSS, fonts, and the logo shall be embedded with `go:embed`; no runtime network access. | `TestNoExternalAssets` |
 | NFR-03 | htmx shall be pinned to a specific 4.x version with its license in `web/static/js/`. | `TestNoExternalAssets` + repo review |
 | NFR-04 | Dynamic pages shall set the security headers and CSP in §4.8. | `TestSecurityHeaders` |
@@ -723,6 +733,7 @@ save dialog after an htmx swap.
 | NFR-18 | Without JavaScript, users shall still edit filenames and extract to the global output directory. | `TestExtractFullPagePreservesForm` + manual |
 | NFR-19 | The entry point shall live in `cmd/fg-char-extract` with no Go files at the module root; domain, extraction, auth, server, views, and CLI code shall live under `internal/` with no import cycles and no `pkg/`; fixtures shall live in `testdata/`. | `TestLayout` (`task test-e2e`), `go build ./...` |
 | NFR-20 | Release builds shall inject and report the build version: `-X main.version=<tag>` shall change both `--version` output and the UI footer. | `TestVersionReportsInjectedVersion`, `TestServeWithCampaign` (e2e), release workflow check |
+| NFR-21 | Diagnostics shall use one injected `zerolog` logger: Debug/Info records go to stdout, Warn/Error records go to stderr, no record is duplicated, level filtering applies, and color is enabled per stream only on interactive terminals unless `NO_COLOR`, `CLICOLOR=0`, or `TERM=dumb` disables it. Usage and `--version` output stays plain. | `TestLevelRouting`, `TestNoDuplicateRecords`, `TestLevelFiltering`, `TestColorIsIndependentPerStream`, `TestNonTerminalOutputIsPlain`, `TestColorAllowed`, `TestRun`, `TestRunExtractFailureExitsOne`, `TestServerDiagnosticsRouteByLevel` |
 
 ## 6. Acceptance Scenarios
 
@@ -853,6 +864,14 @@ Given any response,
 then it carries the §4.8 CSP, `X-Content-Type-Options: nosniff`, and
 `Referrer-Policy: same-origin`; HTML has no inline styles and the layout includes
 the htmx config meta with `includeIndicatorCSS: false`.
+
+**A-33 Diagnostics streams and color**
+Given a CLI extraction or a served campaign,
+when diagnostics are emitted,
+then Debug/Info lines appear on stdout and Warn/Error lines on stderr, no line
+is duplicated, redirected output has no ANSI escapes, and `NO_COLOR`,
+`CLICOLOR=0`, or `TERM=dumb` disables color while `--version` and usage output
+stay plain.
 
 **A-15 Port fallback**
 Given 8080 is occupied,
@@ -1148,6 +1167,19 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
       never calls `gh`.
 - [x] Document the workflow in `AGENTS.md` and update `SPEC.md`.
 
+### Phase 14 — Zerolog diagnostics `[x]`
+- [x] Add `github.com/rs/zerolog` and `golang.org/x/term`; build one logger in
+      `internal/logging` around a level-routing writer (NFR-21, issue #40).
+- [x] Route Debug/Info to stdout and Warn/Error to stderr; keep the
+      human-readable `ConsoleWriter` format and filter at Info by default.
+- [x] Detect color per stream, honoring `NO_COLOR`, `CLICOLOR=0`, and
+      `TERM=dumb`; keep redirected, piped, and CI output plain.
+- [x] Inject the logger through `server.Config.Logger` and the CLI `Extract`
+      hook; remove `log/slog` and leave usage/version output unchanged.
+- [x] Add routing, duplication, filtering, color, per-stream, CLI failure, and
+      server warning tests.
+- [x] Update `SPEC.md`, `AGENTS.md`, and the command-reference docs.
+
 ## 10. Definition of Done
 
 - [x] All FR/NFR rows have passing automated verification; the remaining manual
@@ -1156,8 +1188,9 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
 - [x] `task test` passes, including the unchanged golden test and `-race`.
 - [x] `task build` produces a single binary that serves the UI with no external
   files.
-- [x] Only `github.com/a-h/templ` and its transitive modules were added to
-  `go.mod`; the `tool` directive pins the generator.
+- [x] Only `github.com/a-h/templ`, `github.com/rs/zerolog`, and
+  `golang.org/x/term` are direct dependencies; the `tool` directive pins the
+  generator.
 - [x] `go vet ./...` and `gofmt -l .` are clean.
 - [x] `task docs-build` passes with the new command documented.
 - [x] `task test-scripts` passes; `finish-issue.mjs --help` and `--dry-run` were
@@ -1170,6 +1203,9 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
 - [x] The preview downloads one character's filtered XML without writing files.
 - [x] Default output filenames use the campaign file's basename as the prefix in
       CLI and server modes, including ZIP entries and single downloads (FR-33).
+- [x] Diagnostics use zerolog through an injected logger: Info on stdout,
+      Warn/Error on stderr, plain piped output, and terminal-only color
+      (NFR-21).
 - [x] “Download ZIP” always returns an archive named after the loaded campaign
       file, including a one-character selection; the Safari caveat is documented
       and tested.
@@ -1220,12 +1256,13 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
 | D-34 | Project layout | Adopt `cmd/` + `internal/` grouped by domain (`character`, `extract`, `auth`, `server`, `views`, `cli`), fixtures in `testdata/`, tests beside their sources. No `pkg/`: nothing is imported by external modules. The move is behavior-preserving; only identifiers that cross a package boundary are exported, and package-local helpers stay unexported. Tests use `package x_test` at public boundaries and white-box only for genuinely unexported helpers (issue #39) |
 | D-35 | Static asset embedding | Keep `web/static` at the module root and embed it from a `web` package (`web.Static()`): `go:embed` patterns are package-relative and cannot reach a parent directory, so the tree is either co-located with its consumer or kept at the root behind a tiny package. Root placement matches the target layout and keeps the htmx updater and DESIGN/SPEC paths stable |
 | D-36 | End-to-end suite and version check | `test/e2e` builds the binary with `-ldflags "-X main.version=<v>"` and covers CLI extraction, `--version`, `--serve` boot, the loader POST, and the non-loopback token URL, plus a layout guard. It is gated behind `//go:build e2e` so `go test ./...` stays fast, runs as `task test-e2e` in the PR workflow, and the release workflow asserts the built Linux binary reports the release tag |
-| D-37 | CLI and server wiring | `cli.New(version)` returns a `*CLI` whose `Run` reports exit codes and dispatches to injectable `Serve`/`Extract` functions, so orchestration is testable without binding ports or signals; signals are only handled in `--serve` mode. `server.New(Config)` takes the dev flag and build version, `server.Serve(ctx, Config)` owns listener selection and shutdown. The logger and filesystem stay on the `slog`/`os` defaults; #40 owns logging |
+| D-37 | CLI and server wiring | `cli.New(version)` returns a `*CLI` whose `Run` reports exit codes and dispatches to injectable `Serve`/`Extract` functions, so orchestration is testable without binding ports or signals; signals are only handled in `--serve` mode. `server.New(Config)` takes the dev flag, build version, and logger, `server.Serve(ctx, Config)` owns listener selection and shutdown. The logger is injected through `Config.Logger` (D-43); the filesystem stays on the `os` defaults |
 | D-38 | Preview proficiency label | Shorten the metadata label to `PROF` and always show the sign via `signedBonus`/`%+d`, including `+0` for zero, so every value reads consistently. This is presentation-only: parsing and skill totals still use the raw integer, and the extracted XML is unchanged (#36) |
 | D-39 | Class display | Parse every `<classes>` entry into `CharacterClass{Name, Level}` in document order and keep the character-level `<level>` as the total used by filenames. The list badge and preview join usable entries as `<name> <level>` with ` / `; entries missing either value are skipped, and no usable entries fall back to the previous `Level <total>` text to avoid blank badges. Badges stay single-line with ellipsis and expose the full summary through `title`. Parsing and extracted XML are otherwise unchanged (#37) |
 | D-40 | Campaign-named ZIP | Name the selection archive after the loaded campaign file's extension-stripped basename (`db.xml` → `db-characters.zip`, `Curse of Strahd.xml` → `Curse of Strahd-characters.zip`), keeping case and inner dots. A blank stem (`.xml`) falls back to `characters.zip`; names are not truncated, since real campaign paths are short and browsers handle the browser-side length. `character.CampaignStem` owns the rule so #38 can reuse it, and `POST /download` builds the header with `mime.FormatMediaType` (RFC 2231) instead of interpolation, preventing header injection. `LibraryData.ZipFilename` renders the same name in the toolbar note, so the header and note cannot drift (#41) |
 | D-41 | Default filename prefix | Reuse `character.CampaignStem` for the default output filename prefix, keeping case, spaces, and inner dots. `Filename` falls back to `character` when the stem is empty (`.xml`), while the archive falls back to `characters.zip`. The stem is passed explicitly as a string instead of being stored on `Character`, and CLI and server derive it the same way (issue #38) |
 | D-42 | Post-review finish script | `scripts/finish-issue.mjs` performs the §5.2 cleanup outside an agent session, so a long manual review cannot expire the session cache just to merge. It resolves the PR from the issue's closing references (open first, then newest merged) so reruns are idempotent, requires a clean tree, refuses a `main` head or non-`main` base, and only switches branches when the merged head is currently checked out. Squash merging stays a `gh pr merge --squash` call; the script then closes the issue if GitHub did not, removes `in-progress` only when present, deletes the branch unless `--keep-branch`, and removes each `blocked_by` edge with verification. `--dry-run` prints the same plan using read-only calls. Pure helpers are covered by `node --test` (`task test-scripts`); the script never calls `gh` from tests |
+| D-43 | Diagnostic logging | `internal/logging` builds one `zerolog` logger around a `splitWriter`: Debug/Info records go to stdout and Warn/Error records to stderr. `MultiLevelWriter` duplicates every record, so it is not used. `ConsoleWriter` keeps the human-readable `time.Kitchen` format and the default level is Info. Color is resolved per stream: an explicit option wins for tests, otherwise color requires a terminal and is disabled by `NO_COLOR` (any value), `CLICOLOR=0`, or `TERM=dumb`; non-TTY output stays plain instead of JSON so piped output remains readable. No new CLI flags are added; the environment variables are the color controls. The logger is injected through `server.Config.Logger` and the CLI `Extract` hook, avoiding process-global state. Usage and `--version` output stay `fmt` lines on their existing streams, and `character.WriteFile` is logging-free so the domain stays independent of the logger (#40) |
 
 No open questions remain. New questions should be added here with a proposed
 default before implementation changes.

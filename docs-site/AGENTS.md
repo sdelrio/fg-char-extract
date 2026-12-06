@@ -45,10 +45,10 @@ This directory holds the Astro + Starlight site published to
 - Build and run commands come from the module root and target the entry point:
   `go build -o fg-char-extract ./cmd/fg-char-extract` and
   `go run ./cmd/fg-char-extract …`. The library code lives under `internal/`
-  (`internal/character`, `internal/extract`, `internal/auth`, `internal/server`,
-  `internal/views`, `internal/cli`) and test fixtures live in `testdata/`. Never
-  reference a root `main.go` or a `tests/` directory; both were removed when the
-  project adopted `cmd/` + `internal/`.
+  (`internal/character`, `internal/extract`, `internal/auth`, `internal/logging`,
+  `internal/server`, `internal/views`, `internal/cli`) and test fixtures live in
+  `testdata/`. Never reference a root `main.go` or a `tests/` directory; both were
+  removed when the project adopted `cmd/` + `internal/`.
 
 ## Commands
 

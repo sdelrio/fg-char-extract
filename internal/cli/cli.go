@@ -9,12 +9,14 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"log/slog"
 	"os"
 	"os/signal"
 	"syscall"
 
+	"github.com/rs/zerolog"
+
 	"github.com/sdelrio/fg-char-extract/internal/character"
+	"github.com/sdelrio/fg-char-extract/internal/logging"
 	"github.com/sdelrio/fg-char-extract/internal/server"
 )
 
@@ -29,7 +31,7 @@ type CLI struct {
 
 	// Extract writes every character of a campaign file to the working
 	// directory.
-	Extract func(filename string) error
+	Extract func(filename string, log zerolog.Logger) error
 }
 
 // New returns a CLI wired to the real server and extraction.
@@ -43,11 +45,17 @@ func New(version string) *CLI {
 
 // extractToWorkingDir keeps the CLI behavior: parse the file and write each
 // character to the working directory under its default filename. The default
-// prefix is the campaign file's stem, matching server mode.
-func extractToWorkingDir(filename string) error {
+// prefix is the campaign file's stem, matching server mode. Each write emits
+// one Info record on the injected logger.
+func extractToWorkingDir(filename string, log zerolog.Logger) error {
 	base := character.CampaignStem(filename)
 	return character.Parse(filename, func(c *character.Character) error {
-		return character.WriteToWorkingDir(base, c)
+		name := character.Filename(base, c)
+		if err := character.WriteFile(".", name, c); err != nil {
+			return err
+		}
+		log.Info().Str("filename", name).Msg("Character extracted successfully")
+		return nil
 	})
 }
 
@@ -70,25 +78,32 @@ func (c *CLI) Run(args []string, stdout, stderr io.Writer) int {
 		return 0
 	}
 
+	log := logging.New(stdout, stderr)
+
 	if opts.serve {
 		// Signals are only handled in server mode; a CLI extraction keeps
 		// the default interrupt behavior.
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 		defer stop()
 
-		cfg := server.Config{Addr: opts.addr, Dev: c.Version == "dev", Version: c.Version}
+		cfg := server.Config{
+			Addr:    opts.addr,
+			Dev:     c.Version == "dev",
+			Version: c.Version,
+			Logger:  log,
+		}
 		if opts.fileSet {
 			cfg.CampaignFile = opts.filename
 		}
 		if err := c.Serve(ctx, cfg); err != nil {
-			slog.Error("Server failed", "error", err)
+			log.Error().Err(err).Msg("Server failed")
 			return 1
 		}
 		return 0
 	}
 
-	if err := c.Extract(opts.filename); err != nil {
-		slog.Error("Execution failed", "error", err)
+	if err := c.Extract(opts.filename, log); err != nil {
+		log.Error().Err(err).Msg("Execution failed")
 		return 1
 	}
 	return 0

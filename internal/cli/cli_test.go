@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/rs/zerolog"
+
 	"github.com/sdelrio/fg-char-extract/internal/cli"
 	"github.com/sdelrio/fg-char-extract/internal/server"
 )
@@ -36,6 +38,12 @@ func TestRun(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	if code := cli.New("dev").Run([]string{fixture}, &stdout, &stderr); code != 0 {
 		t.Fatalf("Run() = %d, want 0; stderr: %s", code, stderr.String())
+	}
+	if !strings.Contains(stdout.String(), "Character extracted successfully") {
+		t.Errorf("stdout = %q, want the extraction log on stdout", stdout.String())
+	}
+	if stderr.Len() != 0 {
+		t.Errorf("stderr = %q, want empty", stderr.String())
 	}
 
 	got, err := os.ReadFile("db_id-00001_4.xml")
@@ -88,7 +96,7 @@ func TestRunUsesCampaignBasename(t *testing.T) {
 func TestRunExtractUsesDefaultFilename(t *testing.T) {
 	var got string
 	c := cli.New("dev")
-	c.Extract = func(filename string) error {
+	c.Extract = func(filename string, _ zerolog.Logger) error {
 		got = filename
 		return nil
 	}
@@ -104,11 +112,17 @@ func TestRunExtractUsesDefaultFilename(t *testing.T) {
 
 func TestRunExtractFailureExitsOne(t *testing.T) {
 	c := cli.New("dev")
-	c.Extract = func(string) error { return errors.New("boom") }
+	c.Extract = func(string, zerolog.Logger) error { return errors.New("boom") }
 
 	var stdout, stderr bytes.Buffer
 	if code := c.Run([]string{"campaign.xml"}, &stdout, &stderr); code != 1 {
 		t.Fatalf("Run() = %d, want 1", code)
+	}
+	if !strings.Contains(stderr.String(), "Execution failed") {
+		t.Errorf("stderr = %q, want the failure log", stderr.String())
+	}
+	if stdout.Len() != 0 {
+		t.Errorf("stdout = %q, want empty", stdout.String())
 	}
 }
 
@@ -143,7 +157,7 @@ func TestRunVersionWinsOverUsageError(t *testing.T) {
 
 func TestRunVersionSkipsExtraction(t *testing.T) {
 	c := cli.New("v1.2.3")
-	c.Extract = func(string) error {
+	c.Extract = func(string, zerolog.Logger) error {
 		t.Error("--version must not read input")
 		return nil
 	}
@@ -230,7 +244,7 @@ func TestRunServe(t *testing.T) {
 				got = cfg
 				return nil
 			}
-			c.Extract = func(string) error {
+			c.Extract = func(string, zerolog.Logger) error {
 				t.Error("--serve must not run CLI extraction")
 				return nil
 			}
@@ -242,7 +256,10 @@ func TestRunServe(t *testing.T) {
 			if calls != 1 {
 				t.Fatalf("Serve was called %d times, want 1", calls)
 			}
-			if got != tt.want {
+			if got.Addr != tt.want.Addr ||
+				got.CampaignFile != tt.want.CampaignFile ||
+				got.Dev != tt.want.Dev ||
+				got.Version != tt.want.Version {
 				t.Errorf("Serve config = %+v, want %+v", got, tt.want)
 			}
 		})
@@ -256,5 +273,11 @@ func TestRunServeFailureExitsOne(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	if code := c.Run([]string{"--serve"}, &stdout, &stderr); code != 1 {
 		t.Fatalf("Run() = %d, want 1", code)
+	}
+	if !strings.Contains(stderr.String(), "Server failed") {
+		t.Errorf("stderr = %q, want the failure log", stderr.String())
+	}
+	if stdout.Len() != 0 {
+		t.Errorf("stdout = %q, want empty", stdout.String())
 	}
 }

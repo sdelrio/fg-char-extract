@@ -12,6 +12,7 @@ import (
 
 	"github.com/sdelrio/fg-char-extract/internal/auth"
 	"github.com/sdelrio/fg-char-extract/internal/character"
+	"github.com/sdelrio/fg-char-extract/internal/logging"
 	"github.com/sdelrio/fg-char-extract/internal/server"
 )
 
@@ -316,6 +317,34 @@ func TestLoadCampaignRouteInvalidPathKeepsServerAlive(t *testing.T) {
 
 	if rec := get(s, "/"); rec.Code != http.StatusOK {
 		t.Errorf("GET / after bad load = %d, want 200", rec.Code)
+	}
+}
+
+// TestServerDiagnosticsRouteByLevel covers the injected logger: warnings go to
+// stderr while informational campaign loads go to stdout.
+func TestServerDiagnosticsRouteByLevel(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	s := server.New(server.Config{Logger: logging.New(&stdout, &stderr)})
+	missing := filepath.Join(t.TempDir(), "missing.xml")
+
+	postForm(t, s, "/campaign", url.Values{"path": {missing}})
+
+	if !strings.Contains(stderr.String(), "Campaign load failed") {
+		t.Errorf("stderr = %q, want the warning", stderr.String())
+	}
+	if stdout.Len() != 0 {
+		t.Errorf("stdout = %q, want empty", stdout.String())
+	}
+
+	stdout.Reset()
+	stderr.Reset()
+	postForm(t, s, "/campaign", url.Values{"path": {fixturePath}})
+
+	if !strings.Contains(stdout.String(), "Campaign loaded") {
+		t.Errorf("stdout = %q, want the info record", stdout.String())
+	}
+	if stderr.Len() != 0 {
+		t.Errorf("stderr = %q, want empty", stderr.String())
 	}
 }
 
