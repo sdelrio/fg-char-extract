@@ -21,7 +21,7 @@ fg-char-extract --serve [--addr host:port] [filename]
 | Parameter   | Type     | Default                       | Description                                                                                                                |
 | ----------- | -------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `filename`  | `string` | `db.xml`                      | Path to the Fantasy Grounds campaign database file. If not specified, the tool looks for `db.xml` in the current directory. |
-| `-s`, `--serve` | `flag` | –                          | Start the local web UI instead of running CLI extraction. The full loader and library arrive in a later phase.             |
+| `-s`, `--serve` | `flag` | –                          | Start the local web UI instead of running CLI extraction. Load a campaign, preview characters, extract selected sheets, and download a ZIP.                     |
 | `--addr`    | `string` | scan `127.0.0.1:8080–9090`    | With `--serve`, bind exactly this address and fail if it is busy. Using `--addr` without `--serve` is a usage error.        |
 | `-v`, `--version` | `flag` | –                         | Print the tool version and exit. `-v` is a shorthand for this flag, **not** verbose output.                                |
 | `-h`, `--help` | `flag` | –                             | Print usage and exit.                                                                                                      |
@@ -40,11 +40,10 @@ fg-char-extract --version
 # fg-char-extract version 0.2.0
 ```
 
-## Local Web UI (preview)
+## Local Web UI
 
-`--serve` starts the Phase 2 server skeleton: it loads an optional campaign file, picks the first
-free port in `127.0.0.1:8080–9090` when `--addr` is omitted, and renders a status page with the
-absolute campaign path and character count.
+`--serve` starts the local web UI. It loads an optional campaign file, picks the first free port in
+`127.0.0.1:8080–9090` when `--addr` is omitted, and logs the URL.
 
 ```bash
 fg-char-extract --serve tests/db.xml
@@ -52,9 +51,22 @@ fg-char-extract --serve tests/db.xml
 # INFO Server listening url=http://127.0.0.1:8080/
 ```
 
+Open the URL to browse the character library, preview a sheet, choose characters, edit output
+filenames, extract to an existing directory, and optionally download `fg-characters.zip`. Without a
+positional file the server starts empty and shows the loader.
+
 Pass `--addr` to bind a specific address, including `:0` for a temporary port. The server shuts
-down gracefully on `Ctrl+C` (`SIGINT`) or `SIGTERM` within five seconds. The loader, character
-library, extraction form, and ZIP download follow in later phases.
+down gracefully on `Ctrl+C` (`SIGINT`) or `SIGTERM` within five seconds.
+
+:::note
+Loopback addresses need no token. A non-loopback bind such as `--addr 0.0.0.0:8080` generates a
+random token and prints one authenticated URL (`http://<host>:<port>/?token=...`). Opening that URL
+sets an HttpOnly, SameSite=Strict cookie and redirects to the clean address. Every route, including
+static assets, returns `401` without the token.
+:::
+
+The server also rejects cross-origin form posts and applies the CSP and security headers described
+in `SPEC.md` §4.8.
 
 ## Command Behavior
 

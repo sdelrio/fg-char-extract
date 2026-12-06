@@ -58,6 +58,9 @@ jobs:
           version: 3.x
           repo-token: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Check generated views
+        run: task generate-check
+
       - name: Run Tests
         id: run_tests
         run: |
@@ -81,6 +84,9 @@ jobs:
           echo '```text' >> $GITHUB_STEP_SUMMARY
           tail -n 15 test_results.txt >> $GITHUB_STEP_SUMMARY
           echo '```' >> $GITHUB_STEP_SUMMARY
+
+      - name: Run Race Tests
+        run: go test -race ./...
 
   docs:
     runs-on: ubuntu-latest

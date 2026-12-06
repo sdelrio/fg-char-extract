@@ -5,7 +5,7 @@ Go CLI + local web UI (`github.com/sdelrio/fg-char-extract`, Go 1.25.7) that rea
 - Skips tags matching `^(public|holder.*)$`.
 - Injects `skilllist` `<total>` = ability bonus + `prof` × `profbonus`.
 - Wraps output in `<root version="3.1" release="7|CoreRPG:3"><character>…`.
-- `--serve` starts the local UI: `GET /` loader/library, `POST /campaign`, `GET /browse`, `GET /characters/{id}`, `GET /save-dialog`, `POST /extract`, and `POST /download` (Phase 4); token auth is pending.
+- `--serve` starts the local UI: `GET /` loader/library, `POST /campaign`, `GET /browse`, `GET /characters/{id}`, `GET /save-dialog`, `POST /extract`, and `POST /download`. Non-loopback binds require a startup token; loopback stays token-free.
 
 ## Layout
 ```
@@ -13,6 +13,7 @@ main.go              # main/mainRun/run, flag parsing, usage, version
 parse.go             # Character, parse, skipElement, name capture
 output.go            # encodeCharacter, characterFilename, normalizeFilename, writeCharacterFile, writeCharacter
 extract.go           # selection, dir/filename validation, collisions, writes, ZIP, extract/download/save-dialog handlers
+auth.go              # token generation/auth cookie, Origin checks, CSP/security headers, 401 page
 server.go            # Campaign state, loader/browse/preview handlers, router, static tree, port scan, shutdown
 web/views/           # templ sources + committed *_templ.go (Layout, Loader, Browse, list/detail, save dialog, result, errors)
 web/static/          # embedded tokens.css, app.css, app.js, htmx 4.0.2 + version/license, logo
@@ -24,6 +25,7 @@ output_test.go       # encodeCharacter, filename, and file-write tests
 extract_test.go      # filename rules, collisions, extraction, ZIP, save dialog, form markup
 server_test.go       # listeners, campaign loading, router, static cache, shutdown
 server_phase3_test.go # loader, campaign route, browse, list, detail, fragment negotiation
+auth_test.go         # token auth, CSRF/Origin, security headers, path validation
 tests/               # db.xml input + expected_character_*.xml golden files
 docs-site/           # Astro 7 + Starlight docs -> GitHub Pages (see docs-site/AGENTS.md)
 .github/workflows/   # PR lint/test/docs, release-please, pages, action-pin check
@@ -41,6 +43,7 @@ task htmx-update-to HTMX_VERSION=x.y.z # pin an exact htmx version
 task build         # generate + dist/fg-char-extract (version via -X main.version)
 task build-all     # clean + darwin/amd64, darwin/arm64, windows/amd64, linux/amd64
 task test          # generate + go test -v ./...
+go test -race ./... # race detector for server/auth state (also run in CI)
 task ui-smoke      # optional Lightpanda DOM/JS/accessibility smoke (skips if absent)
 task ui-visual     # optional Playwright screenshots at 360/768/1024/1440 (skips if absent)
 task run           # go run . ./tests/db.xml
@@ -66,10 +69,10 @@ Optional browser checks: `task ui-smoke` uses Lightpanda (CDP) to verify app.js/
 - Docs: flat pages in `docs-site/src/content/docs/`, register in `astro.config.mjs` sidebar, prefix internal links with `/fg-char-extract/`.
 
 ## Current focus
-- Phase 4 (selection, filenames, extraction, ZIP, save dialog) is implemented; Phase 5 (token auth, hardening, docs) is next.
+- Phase 5 (token auth, CSRF/origin checks, security headers, CI, docs) is implemented; keep the docs and spec in sync.
 - Recently rebuilt the docs site with Fantasy Grounds-themed home sections, branding and art; keep it building and visually consistent.
 - Goal: polish docs and character-extraction accuracy, then ship through release-please (latest tag `fg-char-extract-v0.2.0`).
-- Before finishing: `task generate-check`, `task test`, and `task docs-build` must pass; keep cross-platform builds green.
+- Before finishing: `task generate-check`, `task test`, `go test -race ./...`, and `task docs-build` must pass; keep cross-platform builds green.
 
 ## License
 MIT

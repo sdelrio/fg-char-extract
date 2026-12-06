@@ -488,6 +488,31 @@ func zipNames(entries map[string][]byte) []string {
 	return names
 }
 
+func TestDownloadZipEntryNamesAreSafe(t *testing.T) {
+	s := loadedServer(t, twoCharacterFixture(t))
+
+	rec := postForm(t, s, "/download", url.Values{
+		"id":        {"id-a", "id-b"},
+		"file_id-a": {"Hero.XML"},
+		"file_id-b": {"hero.xml"},
+	})
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200; body: %s", rec.Code, rec.Body.String())
+	}
+	for name := range readZipEntries(t, rec.Body.Bytes()) {
+		if name == "" || name == "." || name == ".." {
+			t.Errorf("unsafe ZIP entry name %q", name)
+		}
+		if filepath.Base(name) != name || strings.ContainsAny(name, `/\`) {
+			t.Errorf("ZIP entry %q is not a plain base name", name)
+		}
+		if !strings.HasSuffix(strings.ToLower(name), ".xml") {
+			t.Errorf("ZIP entry %q does not end in .xml", name)
+		}
+	}
+}
+
 func TestDownloadInvalidFilename(t *testing.T) {
 	s := loadedServer(t, twoCharacterFixture(t))
 

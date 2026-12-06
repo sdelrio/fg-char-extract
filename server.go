@@ -45,12 +45,14 @@ type serverConfig struct {
 	Dev          bool
 }
 
-// server is the HTTP handler: campaign state plus the static tree.
+// server is the HTTP handler: campaign state, optional auth token, and the
+// static tree.
 type server struct {
-	mu       sync.RWMutex
-	campaign *Campaign
-	static   http.Handler
-	mux      *http.ServeMux
+	mu        sync.RWMutex
+	campaign  *Campaign
+	authToken string
+	static    http.Handler
+	mux       *http.ServeMux
 }
 
 func newServer(dev bool) *server {
@@ -69,11 +71,23 @@ func newServer(dev bool) *server {
 }
 
 func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	setSecurityHeaders(w)
+
+	if !s.authorize(w, r) {
+		return
+	}
+	if !sameOriginRequest(r) {
+		renderErrorPage(w, r, http.StatusForbidden,
+			"Cross-origin request blocked",
+			"This form can only be submitted from the server's own origin.")
+		return
+	}
+
 	s.mux.ServeHTTP(w, r)
 }
 
 // SetCampaign replaces the campaign state. The server never reloads after a
-// successful load; the hook exists for startup and for Phase 3's loader.
+// successful load; the hook exists for startup and for the loader.
 func (s *server) SetCampaign(c *Campaign) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -85,6 +99,21 @@ func (s *server) Campaign() *Campaign {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	return s.campaign
+}
+
+// SetToken enables token auth for non-loopback binds. It is set once before
+// serving; an empty token disables auth.
+func (s *server) SetToken(token string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.authToken = token
+}
+
+// Token returns the configured auth token, or "" when auth is disabled.
+func (s *server) Token() string {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.authToken
 }
 
 func (s *server) handleIndex(w http.ResponseWriter, r *http.Request) {
@@ -498,6 +527,21 @@ func isNonLoopback(ln net.Listener) bool {
 	return !addr.IP.IsLoopback()
 }
 
+// configureAuth enables token auth for a non-loopback listener and returns the
+// startup URL to log. Loopback listeners stay token-free.
+func configureAuth(s *server, ln net.Listener) (string, error) {
+	base := listenURL(ln)
+	if !isNonLoopback(ln) {
+		return base, nil
+	}
+	token, err := generateToken()
+	if err != nil {
+		return "", err
+	}
+	s.SetToken(token)
+	return authenticatedURL(base, token), nil
+}
+
 // serveServer loads optional campaign state, binds, and serves until ctx ends.
 func serveServer(ctx context.Context, cfg serverConfig) error {
 	s := newServer(cfg.Dev)
@@ -521,11 +565,11 @@ func serveServer(ctx context.Context, cfg serverConfig) error {
 	}
 	defer ln.Close()
 
-	if isNonLoopback(ln) {
-		slog.Warn("Binding a non-loopback address; token auth arrives in Phase 5",
-			"addr", ln.Addr().String())
+	startupURL, err := configureAuth(s, ln)
+	if err != nil {
+		return err
 	}
-	slog.Info("Server listening", "url", listenURL(ln))
+	slog.Info("Server listening", "url", startupURL)
 
 	if err := serveHTTP(ctx, newHTTPServer(s), ln); err != nil {
 		return err

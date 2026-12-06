@@ -52,6 +52,31 @@ The examples above use the macOS data directory. On Linux the default is
 `%APPDATA%\SmiteWorks\Fantasy Grounds\campaigns\`.
 :::
 
+## Local Web UI
+
+The same binary can serve a local browser UI for selecting and extracting characters interactively.
+
+```bash
+fg-char-extract --serve ~/SmiteWorks/Fantasy\ Grounds/campaigns/MyCampaign/db.xml
+# INFO Server listening url=http://127.0.0.1:8080/
+```
+
+Open the URL to:
+
+- Preview each character’s metadata and filtered XML.
+- Tick characters and edit their output filenames.
+- Choose an existing output directory and extract only the selection.
+- Download the selection as `fg-characters.zip` without writing files.
+
+Start without a positional file to use the loader and in-app `db.xml` browser. `--addr` binds a
+specific address. Non-loopback binds print one authenticated URL; open it once to set the session
+cookie. Cross-origin form posts are rejected.
+
+```bash
+# Share the UI on your LAN; keep the printed token private
+fg-char-extract --serve --addr 0.0.0.0:8080 ~/SmiteWorks/Fantasy\ Grounds/campaigns/MyCampaign/db.xml
+```
+
 ## Campaign Management
 
 ### Backup All Characters

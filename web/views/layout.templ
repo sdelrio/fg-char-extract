@@ -9,6 +9,7 @@ templ Layout(data PageData) {
 			<title>{ data.Title } · FG Character Extractor</title>
 			<link rel="stylesheet" href="/static/css/tokens.css"/>
 			<link rel="stylesheet" href="/static/css/app.css"/>
+			<meta name="htmx-config" content={ `{"includeIndicatorCSS": false}` }/>
 			<script src="/static/js/htmx.min.js" defer></script>
 			<script src="/static/js/app.js" defer></script>
 		</head>

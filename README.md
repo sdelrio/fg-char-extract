@@ -33,8 +33,9 @@ It filters out sensitive or unnecessary tags like `<public>` and `<holder>` info
 ## Development
 
 - **Language:** Go 1.25.7+
-- **Dependencies:** standard library plus `github.com/a-h/templ` for the local web UI views
-- **Web UI:** `./fg-char-extract --serve tests/db.xml` starts the local UI on the first free port in `127.0.0.1:8080–9090`; Phase 3 loads and browses campaigns and previews characters.
+- **Runtime:** single binary with no external runtime services; `templ` generates the embedded web views at build time
+- **Web UI:** `./fg-char-extract --serve tests/db.xml` starts the local UI on the first free port in `127.0.0.1:8080–9090`. Load or browse a campaign, preview sheets, choose characters, edit filenames, extract to disk, and optionally download a ZIP.
+- **Non-loopback access:** binding an address such as `--addr 0.0.0.0:8080` prints one authenticated URL; open it to set the session cookie. Without the token every route, including static assets, returns `401`.
 
 ## License
 
