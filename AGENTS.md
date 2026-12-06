@@ -21,7 +21,8 @@ web/                        # embed.go (web.Static()) + embedded static tree: to
 scripts/                    # finish-issue.mjs post-merge cleanup, update-htmx.mjs, optional ui-smoke/ui-visual browser harnesses
 test/e2e/                   # compiled-binary journeys behind the e2e build tag
 testdata/                   # db.xml input + expected_character_*.xml golden files
-docs-site/                  # Astro 7 + Starlight docs -> GitHub Pages (see docs-site/AGENTS.md)
+docs-site/                  # Astro 7 + Starlight docs -> GitHub Pages; versioned Canary + archives
+                            # (src/lib/version-url.ts, src/content/versions/) — see docs-site/AGENTS.md
 .github/workflows/          # PR lint/test/docs, release-please, pages, action-pin check
 Taskfile.yml                # canonical task runner
 ```
@@ -55,11 +56,11 @@ task docs-screenshots # regenerate the committed Quickstart UI screenshots (Play
 task run           # go run ./cmd/fg-char-extract ./testdata/db.xml
 task clean         # remove dist/ and generated XML files (db_*.xml, character_*.xml)
 task docs-dev      # docs server at :4321/fg-char-extract/
-task docs-build    # docs build + internal-link validation
-task test-scripts  # Node tests for scripts/ (no GitHub access)
+task docs-build    # docs build + link validation + versioned-output guard
+task test-scripts  # Node tests for scripts/ and the docs-site link helpers
 task gosec         # gosec v2.30.0 via the repo Go toolchain (0 issues required)
 ```
-Use `devbox shell` when Go 1.27.4 or Task is missing. Run `gofmt` before committing. Node ≥22.23.4 for docs. `templ` is pinned at v0.3.1118; after upgrading it, run `task generate` and commit the regenerated views.
+Use `devbox shell` when Go 1.27.4, Node 24, or Task is missing. `devbox.json` pins Node 24 from `nixpkgs-unstable` (24.22.3 / npm 11.19.1) to match the CI runners, because the stable nixpkgs build ships an older npm that can corrupt `docs-site/package-lock.json`. Run `gofmt` before committing. Node ≥22.23.4 for docs. `templ` is pinned at v0.3.1118; after upgrading it, run `task generate` and commit the regenerated views.
 
 ## Testing
 Golden-file pattern: encode a character and compare byte-for-byte with `testdata/expected_<output>.xml`; fixtures are addressed relative to the package directory (for example `../../testdata/db.xml`), and CLI tests run in `t.TempDir()` via `t.Chdir()` so nothing is written into the repository.
@@ -68,7 +69,7 @@ Tests for a package's public surface use `package <name>_test`; white-box tests 
 Server tests use `httptest` plus injected listeners/port ranges; never assume 8080 is free. After editing a `.templ` file, run `task generate` and commit the regenerated `*_templ.go`; `task generate-check` fails on drift.
 Extraction tests use `t.TempDir()`/`t.Chdir()` and check exact bytes, final collision names, ZIP entries, the one-selection ZIP response, single-XML download, and that validation failures write nothing.
 `task test-e2e` builds the binary with `-X main.version` and exercises it end to end; the suite is tag-gated so `task test` stays fast, and CI runs both.
-`task test-scripts` runs `node --test` on the maintenance scripts; those tests cover pure helpers only and never call `gh`.
+`task test-scripts` runs `node --test` on the maintenance scripts and the docs-site link helpers; those tests cover pure helpers only (no `gh`, no browser, no network) and must run under Node 24 so the `.ts` spec is type-stripped natively.
 `task gosec` pins gosec v2.30.0 and builds it with the repo's Go toolchain; it must report 0 issues. Every suppression must name its rule and justify it with a `--` reason.
 After a manual review, finish a PR-mode issue with `node scripts/finish-issue.mjs <issue>` (or `--pr <number>`). It squash-merges the reviewed PR, closes the issue if needed, removes the `in-progress` label, drops the `blocked_by` edges this issue owned, and syncs `main`; `--dry-run` prints the plan. It needs a clean working tree and refuses `main` as the PR head.
 Optional browser checks: `task ui-smoke` uses Lightpanda (CDP) to verify app.js/htmx boot, accessibility labels, the save dialog, and an extraction write; it skips when `lightpanda` is absent. Lightpanda needs a test-harness `Headers.prototype[Symbol.iterator]` polyfill for htmx 4. When Chrome or Chromium is installed, the same task also drives a real browser through CDP to submit the loader and `Download ZIP` forms natively; that check skips when no Chrome is found. `task ui-visual` uses the Playwright CLI for screenshots at the DESIGN.md widths, writes them to `dist/ui-screenshots/`, and skips when Playwright or its browsers are absent. `task docs-screenshots` uses Playwright to regenerate the committed Quickstart images in `docs-site/public/images/screenshots/` from `testdata/db.xml`; it skips the same way and never runs in CI. Curl remains for HTTP/header checks; neither browser task replaces the Go suite.
@@ -83,7 +84,7 @@ Optional browser checks: `task ui-smoke` uses Lightpanda (CDP) to verify app.js/
 - Conventional Commits (`feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert|deps(scope): …`); PR titles are linted too.
 - Merge commits are disabled for this repository. Merge PRs with a squash merge (`gh pr merge --squash`); never use a merge commit.
 - Pin GitHub Actions to a full 40-char SHA with `# vX.Y.Z`; dependency PRs run `.github/scripts/check-action-pins.sh`.
-- Docs: flat pages in `docs-site/src/content/docs/`, register in `astro.config.mjs` sidebar, prefix internal links with `/fg-char-extract/`.
+- Docs: flat pages in `docs-site/src/content/docs/`, register in `astro.config.mjs` sidebar, prefix internal links with `/fg-char-extract/`. Component links resolve through `src/lib/version-url.ts` so archives stay inside their version; archived snapshots live in `src/content/docs/<slug>/` with `src/content/versions/<slug>.json` and are frozen. Use `DocFigure` for screenshots, never a raw `<img>`.
 
 ### Security scanning and file I/O
 - Run `task gosec` before finishing. Do not rely on a bare `gosec` from devbox: it is built with Go 1.26 and cannot read Go 1.27 export data, so it skips taint/SSA checks. Running `gosec ./..` scans the parent directory and proves nothing.
@@ -97,6 +98,7 @@ Optional browser checks: `task ui-smoke` uses Lightpanda (CDP) to verify app.js/
 - Phase 5 (token auth, CSRF/origin checks, security headers, CI, docs) is implemented; keep the docs and spec in sync.
 - Phase 8 (`cmd/` + `internal/` layout, `testdata/` fixtures, `test/e2e`) is implemented; keep SPEC §9, the layout map above, and the docs-site command examples consistent with it.
 - Recently rebuilt the docs site with Fantasy Grounds-themed home sections, branding and art; keep it building and visually consistent.
+- Docs are versioned (SPEC D-48): Canary at `/`, the frozen one-page v0.2 archive at `/0.2/`, a header version selector, and a “Latest release” link. `task docs-build` now fails if a build rewrites the archived sources. Archive v0.3 only at release time.
 - List badges and previews show each class with its level (`Barbarian 4 / Wizard 3`) and fall back to `Level <total>` when a character has no `<classes>` data (SPEC D-39).
 - Goal: polish docs and character-extraction accuracy, then ship through release-please (latest tag `fg-char-extract-v0.2.0`).
 - Before finishing: `task generate-check`, `task test`, `go test -race ./...`, `task test-e2e`, `task test-scripts`, `task gosec`, and `task docs-build` must pass; keep cross-platform builds green.

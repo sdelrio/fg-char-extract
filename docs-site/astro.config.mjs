@@ -1,6 +1,7 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import starlightLinksValidator from 'starlight-links-validator';
+import starlightVersions from 'starlight-versions';
 
 const SITE_URL = 'https://sdelrio.github.io';
 const BASE_PATH = '/fg-char-extract';
@@ -57,9 +58,19 @@ export default defineConfig({
           },
         },
       ],
-      plugins: [starlightLinksValidator()],
+      plugins: [
+        // Canary (current `main`) stays at `/`; released snapshots live under
+        // their slug. Keep this list in sync with src/lib/version-url.ts (#54).
+        starlightVersions({
+          current: { label: 'Canary' },
+          versions: [{ slug: '0.2', label: 'v0.2', redirect: 'root' }],
+          exclude: ['404.mdx'],
+        }),
+        starlightLinksValidator(),
+      ],
       sidebar: [
         { label: 'Home', link: '/' },
+        { label: 'Archive', items: [{ label: 'v0.2 (legacy)', link: '/0.2/' }] },
         {
           label: 'Get Started',
           items: [

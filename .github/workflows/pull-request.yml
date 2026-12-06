@@ -106,7 +106,7 @@ jobs:
           node-version: 24
 
       - name: Run Script Tests
-        run: node --test scripts/finish-issue.test.mjs
+        run: node --test scripts/finish-issue.test.mjs scripts/check-docs-versions.test.mjs docs-site/src/lib/version-url.test.ts
 
   docs:
     runs-on: ubuntu-latest
@@ -128,3 +128,6 @@ jobs:
       - name: Build and validate docs
         run: npm run build
         working-directory: docs-site
+
+      - name: Check versioned docs output
+        run: node scripts/check-docs-versions.mjs

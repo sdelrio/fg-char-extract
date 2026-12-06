@@ -1,7 +1,12 @@
 ---
+import { versionHref } from '../../lib/version-url.ts';
+
 const base = import.meta.env.BASE_URL.endsWith('/')
 	? import.meta.env.BASE_URL
 	: `${import.meta.env.BASE_URL}/`;
+
+// Internal links stay inside the selected docs version (#54); images stay shared.
+const docHref = (path: string) => versionHref(path, Astro.url.pathname, base);
 ---
 
 <section class="fgce-faq-section" id="faq">
@@ -28,7 +33,7 @@ const base = import.meta.env.BASE_URL.endsWith('/')
 						On macOS it usually lives under
 						<code>~/SmiteWorks/Fantasy Grounds/campaigns/&lt;campaign&gt;/db.xml</code>. On Windows
 						look in <code>%APPDATA%\SmiteWorks\Fantasy Grounds\campaigns\</code>. The
-						<a href={`${base}quickstart/`}>quickstart</a> walks through both paths.
+						<a href={docHref('quickstart/')}>quickstart</a> walks through both paths.
 					</p>
 				</details>
 
@@ -71,7 +76,7 @@ const base = import.meta.env.BASE_URL.endsWith('/')
 					<summary>How are the output files named?</summary>
 					<p>
 						Each file is written as <code>character_&lt;ID&gt;_&lt;Level&gt;.xml</code>. The
-						<a href={`${base}output-format/`}>output format</a> page documents the envelope, naming
+						<a href={docHref('output-format/')}>output format</a> page documents the envelope, naming
 						scheme and the calculated skill totals.
 					</p>
 				</details>
@@ -79,7 +84,7 @@ const base = import.meta.env.BASE_URL.endsWith('/')
 				<details open>
 					<summary>Prefer clicking? Use the local web UI</summary>
 					<figure class="fgce-faq-shot">
-						<a href={`${base}quickstart/#optional-local-web-ui`}>
+						<a href={docHref('quickstart/#optional-local-web-ui')}>
 							<img
 								src={`${base}images/screenshots/quickstart-library.png`}
 								width="1440"
@@ -92,7 +97,7 @@ const base = import.meta.env.BASE_URL.endsWith('/')
 						<figcaption>
 							The optional local web UI lists every character, previews sheets and exports
 							without the command line.
-							<a href={`${base}quickstart/#optional-local-web-ui`}>See the Quickstart</a>.
+							<a href={docHref('quickstart/#optional-local-web-ui')}>See the Quickstart</a>.
 						</figcaption>
 					</figure>
 				</details>
@@ -104,12 +109,12 @@ const base = import.meta.env.BASE_URL.endsWith('/')
 					workflow.
 				</p>
 				<p>
-					<a href={`${base}introduction/`} class="fgce-hero-button">Start Reading</a>
-					<a href={`${base}command-reference/`} class="fgce-hero-button fgce-hero-button--black">
+					<a href={docHref('introduction/')} class="fgce-hero-button">Start Reading</a>
+					<a href={docHref('command-reference/')} class="fgce-hero-button fgce-hero-button--black">
 						Command Reference
 					</a>
 					<a
-						href={`${base}usage-examples/#local-web-ui`}
+						href={docHref('usage-examples/#local-web-ui')}
 						class="fgce-hero-button fgce-hero-button--black"
 					>
 						Local Web UI

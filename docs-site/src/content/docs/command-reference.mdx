@@ -6,6 +6,7 @@ description: Complete command-line reference for the FG Character Extractor tool
 import { Steps } from '@astrojs/starlight/components';
 import Card from '../../components/Card.astro';
 import CardGrid from '../../components/CardGrid.astro';
+import DocFigure from '../../components/DocFigure.astro';
 
 The FG Character Extractor is a simple command-line tool with minimal options, designed to be easy
 to use while providing powerful character extraction capabilities.
@@ -51,19 +52,15 @@ fg-char-extract --serve testdata/db.xml
 # INFO Server listening url=http://127.0.0.1:8080/
 ```
 
-<figure class="fgce-doc-shot">
-  <img
-    src="/fg-char-extract/images/screenshots/quickstart-library.png"
-    alt="The local web UI showing the character list with a Barbarian 4 badge, editable filename fields, and a preview of Jugador Uno."
-    width="1440"
-    height="900"
-    loading="lazy"
-  />
-  <figcaption>
-    The local web UI lists every character, previews sheets, and extracts or
-    downloads the selection without the command line.
-  </figcaption>
-</figure>
+<DocFigure
+  src="images/screenshots/quickstart-library.png"
+  alt="The local web UI showing the character list with a Barbarian 4 badge, editable filename fields, and a preview of Jugador Uno."
+  width={1440}
+  height={900}
+>
+  The local web UI lists every character, previews sheets, and extracts or
+  downloads the selection without the command line.
+</DocFigure>
 
 Open the URL to browse the character library, preview a sheet, download one character’s filtered
 XML, choose characters, edit output filenames, extract to an existing directory, and download the

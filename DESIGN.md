@@ -39,6 +39,7 @@ _Last updated: 2026-12-06_
 | Docs cards | `docs-site/src/components/{Card,CardGrid}.astro` |
 | Fonts + site config | `docs-site/astro.config.mjs` |
 | Imagery | `docs-site/public/images/` |
+| Docs screenshots | `docs-site/src/components/DocFigure.astro` (shared across versions) |
 | Font licensing | `docs-site/FONT-LICENSES.md` |
 | Binary views | `internal/views/*.templ` (composition) + `web/static/css/` (tokens/styles) + vendored Prism for XML highlighting |
 
@@ -188,7 +189,7 @@ Containers: page `1400px` (24px gutters), section copy `1180–1240px`, docs pro
 `50rem`, sidebar/TOC chrome outside that. Section padding is typically `40–80px`
 vertical; hero/feature bands may reach `120px`.
 
-Breakpoints: `479px`, `767–800px`, `900px`, `1024px`, `1200px`, `72rem`.
+Breakpoints: `479px`, `767–800px`, `900px`, `1024px`, `1200px`, `1440px`, `72rem`.
 Mobile-first is preferred; the existing CSS uses max-width queries, so match the
 same widths rather than inventing a second grid.
 
@@ -206,6 +207,18 @@ same widths rather than inventing a second grid.
   white text on the docs site only; hover turns orange and adds the home glow.
 - Search sits at the far right; at ≤900px collapse nav into the existing
   `<details>` menu pattern. Do not add a second menu button.
+- Docs-site nav appears only where it fits the header (≥1201px). Below that the
+  `<details>` menu carries the navigation, and Starlight's own sidebar toggle
+  serves inner pages. The product header in the binary keeps its minimal nav at
+  all widths.
+- Docs version controls (docs site only): a bordered version selector
+  (`starlight-versions` `VersionSelect`, ~117px at desktop, 90px below 768px
+  with the clock icon hidden) and, on Canary pages, a gold “Latest release:
+  v0.2” pill that links to `/0.2/`. The pill collapses to `v0.2` between 768
+  and 1439px and is hidden below 768px, where the selector already exposes the
+  archive. The selector always stays visible, including at 360px.
+- Below 479px the header drops the modal-search trigger so the logo, selector,
+  and menu fit a 320px viewport.
 - Dropdowns: `#151515`, gold border, 235px min width, uppercase Lato 13px
   links, `#252525` hover, gold active.
 

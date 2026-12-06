@@ -2,6 +2,9 @@
 .task/
 devbox.lock
 /node_modules/
+# Stray root-level npm files (the docs site keeps its own tracked package.json).
+/package.json
+/package-lock.json
 *.xml
 !testdata/*.xml
 dist/**

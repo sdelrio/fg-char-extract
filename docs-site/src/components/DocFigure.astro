@@ -1,0 +1,29 @@
+---
+/**
+ * Documentation screenshot that stays shared between docs versions (#54).
+ *
+ * Raw `<img>` elements in MDX are treated as versioned media by
+ * `starlight-versions`, which copies them into every archived version. Rendering
+ * the image from an Astro component keeps one copy under `public/` and points at
+ * the unversioned base path, so archives only contain their HTML.
+ *
+ * `src` is relative to the public directory (`images/screenshots/foo.png`).
+ */
+interface Props {
+	src: string;
+	alt: string;
+	width: number;
+	height?: number;
+}
+
+const { src, alt, width, height } = Astro.props;
+
+const rawBase = import.meta.env.BASE_URL;
+const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
+const imageSrc = /^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(src) ? src : `${base}${src.replace(/^\/+/, '')}`;
+---
+
+<figure class="fgce-doc-shot">
+	<img src={imageSrc} alt={alt} width={width} height={height} loading="lazy" />
+	<figcaption><slot /></figcaption>
+</figure>

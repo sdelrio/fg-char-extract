@@ -1,7 +1,12 @@
 ---
+import { versionHref } from '../../lib/version-url.ts';
+
 const base = import.meta.env.BASE_URL.endsWith('/')
 	? import.meta.env.BASE_URL
 	: `${import.meta.env.BASE_URL}/`;
+
+// Internal links stay inside the selected docs version (#54); images stay shared.
+const docHref = (path: string) => versionHref(path, Astro.url.pathname, base);
 ---
 
 <section class="fgce-licenses">
@@ -24,8 +29,8 @@ const base = import.meta.env.BASE_URL.endsWith('/')
 						Locate the <code>db.xml</code> file inside your Fantasy Grounds campaign folder.
 					</p>
 					<div class="fgce-license-buttons">
-						<a class="fgce-button fgce-button--purple" href={`${base}quickstart/`}>Quickstart</a>
-						<a class="fgce-button fgce-button--blue" href={`${base}installation/`}>Install</a>
+						<a class="fgce-button fgce-button--purple" href={docHref('quickstart/')}>Quickstart</a>
+						<a class="fgce-button fgce-button--blue" href={docHref('installation/')}>Install</a>
 					</div>
 				</div>
 			</div>
@@ -51,8 +56,8 @@ const base = import.meta.env.BASE_URL.endsWith('/')
 						<span class="fgce-free-flag">FREE</span> and ships as a single binary.
 					</p>
 					<div class="fgce-license-buttons">
-						<a class="fgce-button fgce-button--green" href={`${base}usage-examples/`}>Examples</a>
-						<a class="fgce-button fgce-button--blue" href={`${base}usage-examples/#local-web-ui`}>
+						<a class="fgce-button fgce-button--green" href={docHref('usage-examples/')}>Examples</a>
+						<a class="fgce-button fgce-button--blue" href={docHref('usage-examples/#local-web-ui')}>
 							Local Web UI
 						</a>
 					</div>
@@ -79,7 +84,7 @@ const base = import.meta.env.BASE_URL.endsWith('/')
 						Inspect the clean XML, back it up, share it with your table, or hand the sheet to another tool.
 					</p>
 					<div class="fgce-license-buttons">
-						<a class="fgce-button" href={`${base}output-format/`}>Output Format</a>
+						<a class="fgce-button" href={docHref('output-format/')}>Output Format</a>
 						<a class="fgce-button fgce-button--blue" href="#faq">FAQ</a>
 					</div>
 				</div>
@@ -99,7 +104,7 @@ const base = import.meta.env.BASE_URL.endsWith('/')
 		<p>
 			<span class="fgce-new-tag">ALREADY HAVE A DB.XML?</span> &ndash; Point the extractor at any
 			campaign folder and every character is written out in seconds.{' '}
-			<a href={`${base}quickstart/`}>See the quickstart</a>
+			<a href={docHref('quickstart/')}>See the quickstart</a>
 		</p>
 	</div>
 </section>

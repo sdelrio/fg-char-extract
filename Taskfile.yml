@@ -68,9 +68,9 @@ tasks:
       - go test -tags e2e ./test/e2e/...
 
   test-scripts:
-    desc: Run the Node tests for scripts/ (no GitHub access)
+    desc: Run the Node tests for scripts/ and the docs-site link helpers
     cmds:
-      - node --test scripts/finish-issue.test.mjs scripts/docs-screenshots.test.mjs
+      - node --test scripts/finish-issue.test.mjs scripts/docs-screenshots.test.mjs scripts/check-docs-versions.test.mjs docs-site/src/lib/version-url.test.ts
 
   gosec:
     desc: Run gosec with the repository Go toolchain
@@ -150,11 +150,11 @@ tasks:
       - npm run dev
 
   docs-build:
-    desc: Build the documentation site and validate internal links
+    desc: Build the docs site, validate links, and guard versioned output
     dir: docs-site
     deps: [docs-install]
     cmds:
-      - npm run build
+      - node ../scripts/check-docs-versions.mjs --build
 
   clean:
     desc: Remove binary and generated XML files

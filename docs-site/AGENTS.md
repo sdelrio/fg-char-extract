@@ -5,11 +5,14 @@ This directory holds the Astro + Starlight site published to
 
 ## Layout
 
-- `src/content/docs/` — all documentation pages (MDX, flat URLs)
+- `src/content/docs/` — current (Canary) documentation pages (MDX, flat URLs)
+- `src/content/docs/<slug>/` — frozen archived documentation (`0.2/` today)
+- `src/content/versions/<slug>.json` — archived version config (`{"excluded": []}`)
 - `src/components/` — Starlight component overrides (`Header`, `Footer`) plus the shared
-  `Card` / `CardGrid` pair and the inline SVG `Logo`
+  `Card` / `CardGrid` pair, `DocFigure`, and the inline SVG `Logo`
 - `src/components/home/` — the Fantasy Grounds-style home page sections (`StartSteps`,
   `GamesGrid`, `PromoSection`, `BlurbSections`, `FeatureList`, `FaqSection`)
+- `src/lib/version-url.ts` — version-aware URL helpers (+ colocated `node --test` specs)
 - `src/styles/custom.css` — Starlight token overrides (FG palette, type, docs chrome)
 - `src/styles/fg-char-extract.css` — layout primitives cloned from fantasygrounds.com
 - `public/images/` — Fantasy Grounds artwork used by the home page and footer
@@ -23,7 +26,12 @@ This directory holds the Astro + Starlight site published to
 - Starlight renders the frontmatter `title` as `<h1>`; never start a page with its own `#`
   heading.
 - Internal links in Markdown content must include the `/fg-char-extract/` base path. In Astro
-  components prefer `import.meta.env.BASE_URL`; the Starlight links validator is the safety net.
+  components and `.astro` chrome, resolve internal links through `versionHref` /
+  `versionPrefix` / `archivedHref` from `src/lib/version-url.ts`; only explicit “latest/current”
+  links point at Canary. Images always use `import.meta.env.BASE_URL` and stay unversioned.
+  The Starlight links validator is the safety net.
+- Never render a raw `<img>` in MDX: use `DocFigure` so `starlight-versions` does not copy the
+  image into an archived version.
 - Prefer Starlight primitives over custom markup: `:::note` / `:::tip` / `:::caution` /
   `:::danger`, `<Tabs>`, `<TabItem>`, `<Steps>` (wrapping an ordered list).
 - Use `<details><summary>` for collapsible sections (Starlight has no accordion component).
@@ -32,7 +40,9 @@ This directory holds the Astro + Starlight site published to
 - Component overrides: never render extra siblings inside the `<slot name="header" />` of
   `PageFrame.astro` — it is a fixed-position element.
 - Keep component styles inside `@layer starlight.core`. Theme token overrides in `:root` stay
-  unlayered on purpose so they win over Starlight defaults.
+  unlayered on purpose so they win over Starlight defaults. The one exception is the
+  `starlight-versions` `<select>` chrome in `Header.astro`: the plugin ships unlayered styles,
+  so those few overrides live in a narrow `is:global` block scoped to `.fgce-header`.
 - Global CSS background images must include the `/fg-char-extract/` base path (they are emitted
   from a bundled stylesheet, so `import.meta.env.BASE_URL` is not available): e.g.
   `url('/fg-char-extract/images/...')`.
@@ -54,6 +64,48 @@ This directory holds the Astro + Starlight site published to
   `testdata/`. Never reference a root `main.go` or a `tests/` directory; both were
   removed when the project adopted `cmd/` + `internal/`.
 
+## Versioning
+
+`starlight-versions` is pinned to `0.10.2`. The docs built from `main` are **Canary** and stay
+at `/`; released snapshots live under their slug (`/0.2/`). The version selector is rendered in
+the custom header (the plugin normally injects it through `ThemeSelect`, which this site does not
+use), and Canary pages also show a small “Latest release: v0.2” link.
+
+- Archived pages and their sidebar config are committed: `src/content/docs/<slug>/` and
+  `src/content/versions/<slug>.json`. A build must never create or rewrite them; a stale
+  archive is a review diff, not a build artifact.
+- `src/content/docs/<slug>/index.mdx` for a pre-existing version carries an explicit
+  `slug: <slug>` frontmatter value. Without it Astro slugifies the dotted directory (`0.2` →
+  `02`) and the page lands on the wrong route.
+- Archived content is frozen: only link fixes and security fixes are allowed. New features and
+  behaviour changes go to the current docs.
+- Archived pages get the plugin's “This content is for vX” notice with a link back to Canary.
+  Header, footer, card, and home-component links stay inside the selected version; the header
+  nav only lists pages the selected version actually ships (the one-page v0.2 archive keeps
+  Home and hides the page dropdowns).
+- Images stay shared: use the `DocFigure` component (or the `home/*.astro` components), never a
+  raw Markdown/HTML `<img>`. The plugin treats raw images as versioned media and copies them.
+- Search is scoped per version by the plugin's `VersionSearch` override; the header renders
+  `virtual:starlight/components/Search`, so it picks that up automatically.
+- `task docs-build` runs `node scripts/check-docs-versions.mjs --build`, which snapshots the
+  version dirs, builds, fails on any new uncommitted generated file, and then verifies
+  `dist/index.html` and `dist/<slug>/index.html` (selector, release link, notice link, per-version
+  search metadata, and no versioned image copies).
+
+### Adding a release snapshot
+
+Only at release time, and only for the version being archived:
+
+1. Add the slug to the `versions` array in `astro.config.mjs` with its `label` and
+   `redirect: 'root'`, and mirror it in `DOCS_VERSIONS` in `src/lib/version-url.ts`.
+2. Run `npm run build` so `starlight-versions` copies the current docs into
+   `src/content/docs/<slug>/`, writes `src/content/versions/<slug>.json`, and rewrites links.
+3. Review the copied pages, run the links validator, and commit the new archive together with
+   the config change.
+
+Do not archive Canary (the current docs) ahead of a release; the next expected snapshot is
+`0.3`.
+
 ## Commands
 
 ```bash
@@ -61,4 +113,13 @@ npm install
 npm run dev
 npm run build
 npm run preview
+node --test src/lib/version-url.test.ts
 ```
+
+Refresh `package-lock.json` with the npm CI uses: the repo's `devbox shell`
+provides Node 24.22.3 with npm 11.19.1 (pinned from `nixpkgs-unstable` in
+`devbox.json` to match the GitHub runners). Without devbox, use
+`npx --yes npm@11.19.1 install --ignore-scripts` and verify with
+`npx --yes npm@11.19.1 ci --ignore-scripts`. Older npm versions (11.6 and
+below) prune optional `@emnapi/*` wasm entries and drop `libc`/`peer` metadata,
+so their lockfile passes a local `npm ci` but fails the docs job.
