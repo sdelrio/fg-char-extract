@@ -17,9 +17,17 @@ type Character struct {
 	ID             string
 	Name           string
 	Level          string
+	Classes        []CharacterClass
 	Tokens         []xml.Token
 	ProfBonus      int
 	AbilityBonuses map[string]int
+}
+
+// CharacterClass is one entry of a character's <classes> block. Classes keep
+// document order; Level is the level in that class, not the total level.
+type CharacterClass struct {
+	Name  string
+	Level string
 }
 
 // Regex for ignored tags.
@@ -90,6 +98,9 @@ func Parse(filename string, visit func(*Character) error) error {
 						p1 = token.Name.Local
 					case 3:
 						p2 = token.Name.Local
+						if p1 == "classes" {
+							currentChar.Classes = append(currentChar.Classes, CharacterClass{})
+						}
 					case 4:
 						p3 = token.Name.Local
 					}
@@ -134,6 +145,16 @@ func Parse(filename string, visit func(*Character) error) error {
 						var bonus int
 						fmt.Sscanf(cdStr, "%d", &bonus)
 						currentChar.AbilityBonuses[p2] = bonus
+					}
+					if p1 == "classes" && len(currentChar.Classes) > 0 {
+						class := &currentChar.Classes[len(currentChar.Classes)-1]
+						switch p3 {
+						case "name":
+							// Append every chunk so split values are not truncated.
+							class.Name += cdStr
+						case "level":
+							class.Level += cdStr
+						}
 					}
 				}
 			}

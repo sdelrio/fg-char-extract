@@ -419,6 +419,33 @@ func TestIndexListsCharacters(t *testing.T) {
 	}
 }
 
+func TestIndexListsClassSummaries(t *testing.T) {
+	fixture := writeFixture(t, `<?xml version="1.0"?><root><charsheet>
+		<id-multi><name>Mira</name><level>7</level><classes>
+			<id-00001><level>4</level><name>Barbarian</name></id-00001>
+			<id-00002><level>3</level><name>Wizard</name></id-00002>
+		</classes></id-multi>
+		<id-plain><name>Pip</name><level>2</level></id-plain>
+	</charsheet></root>`)
+	s := loadedServer(t, fixture)
+
+	body := get(s, "/").Body.String()
+
+	for _, want := range []string{
+		"Mira",
+		"Barbarian 4 / Wizard 3",
+		"Pip",
+		"Level 2",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("index body missing %q", want)
+		}
+	}
+	if strings.Contains(body, "Level 7") {
+		t.Error("multiclass row still shows the total level instead of classes")
+	}
+}
+
 func TestCharacterDetail(t *testing.T) {
 	s := loadedServer(t, fixturePath)
 
@@ -433,7 +460,8 @@ func TestCharacterDetail(t *testing.T) {
 		"fgce-topbar",
 		"Jugador Uno",
 		"id-00001",
-		"Level 4",
+		"<dt>Class</dt>",
+		"Barbarian 4",
 		"<dt>PROF</dt>",
 		"<dd>+2</dd>",
 		"Filtered XML",

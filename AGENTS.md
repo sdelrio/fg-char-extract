@@ -79,6 +79,7 @@ Optional browser checks: `task ui-smoke` uses Lightpanda (CDP) to verify app.js/
 - Phase 5 (token auth, CSRF/origin checks, security headers, CI, docs) is implemented; keep the docs and spec in sync.
 - Phase 8 (`cmd/` + `internal/` layout, `testdata/` fixtures, `test/e2e`) is implemented; keep SPEC §9, the layout map above, and the docs-site command examples consistent with it.
 - Recently rebuilt the docs site with Fantasy Grounds-themed home sections, branding and art; keep it building and visually consistent.
+- List badges and previews show each class with its level (`Barbarian 4 / Wizard 3`) and fall back to `Level <total>` when a character has no `<classes>` data (SPEC D-39).
 - Goal: polish docs and character-extraction accuracy, then ship through release-please (latest tag `fg-char-extract-v0.2.0`).
 - Before finishing: `task generate-check`, `task test`, `go test -race ./...`, `task test-e2e`, and `task docs-build` must pass; keep cross-platform builds green.
 

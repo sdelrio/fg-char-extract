@@ -464,6 +464,8 @@ code {
 
 .fgce-level-badge {
 	align-self: center;
+	max-width: min(16rem, 55vw);
+	overflow: hidden;
 	padding: 3px 8px;
 	background: rgba(218, 165, 32, 0.14);
 	border: 1px solid rgba(218, 165, 32, 0.55);
@@ -473,7 +475,9 @@ code {
 	font-size: 11px;
 	font-weight: 700;
 	letter-spacing: 0.04em;
+	text-overflow: ellipsis;
 	text-transform: uppercase;
+	white-space: nowrap;
 }
 
 .fgce-character-id {

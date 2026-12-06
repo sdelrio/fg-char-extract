@@ -114,6 +114,117 @@ func TestCharacterListMarksActiveRow(t *testing.T) {
 	}
 }
 
+func TestClassSummary(t *testing.T) {
+	tests := []struct {
+		name    string
+		classes []CharacterClass
+		want    string
+	}{
+		{
+			name:    "single",
+			classes: []CharacterClass{{Name: "Barbarian", Level: "4"}},
+			want:    "Barbarian 4",
+		},
+		{
+			name: "multiclass preserves order",
+			classes: []CharacterClass{
+				{Name: "Barbarian", Level: "4"},
+				{Name: "Wizard", Level: "3"},
+			},
+			want: "Barbarian 4 / Wizard 3",
+		},
+		{
+			name:    "trims values",
+			classes: []CharacterClass{{Name: "  Wizard ", Level: " 3\n"}},
+			want:    "Wizard 3",
+		},
+		{
+			name: "skips incomplete entries",
+			classes: []CharacterClass{
+				{Name: "Barbarian", Level: ""},
+				{Name: "", Level: "2"},
+				{Name: "Wizard", Level: "3"},
+			},
+			want: "Wizard 3",
+		},
+		{
+			name:    "empty",
+			classes: nil,
+			want:    "",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := classSummary(tt.classes); got != tt.want {
+				t.Errorf("classSummary() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestCharacterListShowsClassSummary(t *testing.T) {
+	body := render(t, CharacterList([]CharacterItem{{
+		ID:    "id-1",
+		Name:  "Alice",
+		Level: "7",
+		Classes: []CharacterClass{
+			{Name: "Barbarian", Level: "4"},
+			{Name: "Wizard", Level: "3"},
+		},
+	}}, ""))
+
+	link := linkContaining(t, body, "Alice")
+	if !strings.Contains(link, "Barbarian 4 / Wizard 3") {
+		t.Errorf("class badge missing multiclass summary: %s", link)
+	}
+	if strings.Contains(link, "Level 7") {
+		t.Errorf("class badge still shows the level fallback: %s", link)
+	}
+}
+
+func TestCharacterListFallsBackToLevel(t *testing.T) {
+	body := render(t, CharacterList([]CharacterItem{{
+		ID:    "id-1",
+		Name:  "Alice",
+		Level: "3",
+	}}, ""))
+
+	if !strings.Contains(linkContaining(t, body, "Alice"), "Level 3") {
+		t.Errorf("classless badge missing level fallback: %s", body)
+	}
+}
+
+func TestCharacterDetailShowsClassSummary(t *testing.T) {
+	body := render(t, CharacterDetail(CharacterDetailData{
+		Character: CharacterItem{
+			ID:    "id-1",
+			Name:  "Alice",
+			Level: "7",
+			Classes: []CharacterClass{
+				{Name: "Barbarian", Level: "4"},
+				{Name: "Wizard", Level: "3"},
+			},
+		},
+	}))
+
+	want := `<dt>Class</dt>\s*<dd>Barbarian 4 / Wizard 3</dd>`
+	if !regexp.MustCompile(want).MatchString(body) {
+		t.Errorf("detail missing %q: %s", want, body)
+	}
+}
+
+func TestCharacterDetailFallsBackToLevel(t *testing.T) {
+	body := render(t, CharacterDetail(CharacterDetailData{
+		Character: CharacterItem{ID: "id-1", Name: "Alice", Level: "3"},
+	}))
+
+	want := `<dt>Level</dt>\s*<dd>Level 3</dd>`
+	if !regexp.MustCompile(want).MatchString(body) {
+		t.Errorf("detail missing %q: %s", want, body)
+	}
+}
+
 // linkContaining returns the anchor element around the visible character name
 // so tests can assert that the whole card is inside the link, not just the
 // name. The row also carries a screen-reader label that mentions the name.
