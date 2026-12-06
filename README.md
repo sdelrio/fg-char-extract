@@ -14,8 +14,10 @@ It filters out sensitive or unnecessary tags like `<public>` and `<holder>` info
 
 1.  **Build the tool:**
     ```bash
-    go build -o fg-char-extract main.go
+    go build -o fg-char-extract .
     ```
+    Go 1.25.7+ is required. Generated `templ` views are committed, so a fresh
+    checkout builds without extra tooling.
 
 2.  **Run extraction:**
     Place your `db.xml` file in the same directory as the executable (or run from the directory containing `db.xml`).
@@ -31,7 +33,8 @@ It filters out sensitive or unnecessary tags like `<public>` and `<holder>` info
 ## Development
 
 - **Language:** Go 1.25.7+
-- **Dependencies:** Standard library only (`encoding/xml`)
+- **Dependencies:** standard library plus `github.com/a-h/templ` for the local web UI views
+- **Web UI:** `./fg-char-extract --serve tests/db.xml` starts the Phase 2 server skeleton on the first free port in `127.0.0.1:8080–9090`
 
 ## License
 

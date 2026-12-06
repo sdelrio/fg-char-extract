@@ -1,0 +1,46 @@
+package views
+
+templ Layout(data PageData) {
+	<!DOCTYPE html>
+	<html lang="en">
+		<head>
+			<meta charset="utf-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<title>{ data.Title } · FG Character Extractor</title>
+			<link rel="stylesheet" href="/static/css/app.css"/>
+		</head>
+		<body class="fgce-app">
+			<div class="fgce-bg" aria-hidden="true"></div>
+			<header class="fgce-topbar">
+				<a class="fgce-brand" href="/">FG Character Extractor</a>
+				<nav class="fgce-nav" aria-label="Main">
+					<a href="/">Library</a>
+					<a href="https://sdelrio.github.io/fg-char-extract/">Documentation</a>
+					<a href="https://github.com/sdelrio/fg-char-extract">GitHub</a>
+				</nav>
+			</header>
+			<main id="main" class="fgce-container">
+				<p class="fgce-eyebrow">Extract</p>
+				<h1 class="fgce-page-title">{ data.Title }</h1>
+				<section class="fgce-panel" aria-labelledby="status-title">
+					<h2 id="status-title" class="fgce-panel-title">Campaign</h2>
+					if data.Message != "" {
+						<p class="fgce-helper" role="alert">{ data.Message }</p>
+					} else if data.CampaignPath == "" {
+						<p class="fgce-helper">No campaign loaded. Start the server with a db.xml path to load one.</p>
+					} else {
+						<dl class="fgce-status">
+							<dt>Path</dt>
+							<dd><code>{ data.CampaignPath }</code></dd>
+							<dt>Characters</dt>
+							<dd>{ characterSummary(data.CharacterCount) }</dd>
+						</dl>
+					}
+				</section>
+			</main>
+			<footer class="fgce-footer">
+				<p>FG Character Extractor is an unofficial community tool and is not affiliated with SmiteWorks.</p>
+			</footer>
+		</body>
+	</html>
+}
