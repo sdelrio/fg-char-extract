@@ -1,10 +1,16 @@
 import { defineConfig } from 'astro/config';
+import { readFileSync } from 'node:fs';
 import starlight from '@astrojs/starlight';
 import starlightLinksValidator from 'starlight-links-validator';
 import starlightVersions from 'starlight-versions';
 
 const SITE_URL = 'https://sdelrio.github.io';
 const BASE_PATH = '/fg-char-extract';
+
+/** Archived docs, newest first. The release automation updates this JSON file. */
+const docsVersions = JSON.parse(
+  readFileSync(new URL('./src/lib/docs-versions.json', import.meta.url), 'utf8'),
+);
 
 export default defineConfig({
   site: SITE_URL,
@@ -60,17 +66,24 @@ export default defineConfig({
       ],
       plugins: [
         // Canary (current `main`) stays at `/`; released snapshots live under
-        // their slug. Keep this list in sync with src/lib/version-url.ts (#54).
+        // their slug. This list and version-url.ts both read docs-versions.json
+        // so the release automation updates one file (#54, D-50).
         starlightVersions({
           current: { label: 'Canary' },
-          versions: [{ slug: '0.2', label: 'v0.2', redirect: 'root' }],
+          versions: docsVersions.map((version) => ({ ...version, redirect: 'root' })),
           exclude: ['404.mdx'],
         }),
         starlightLinksValidator(),
       ],
       sidebar: [
         { label: 'Home', link: '/' },
-        { label: 'Archive', items: [{ label: 'v0.2 (legacy)', link: '/0.2/' }] },
+        {
+          label: 'Archive',
+          items: docsVersions.map((version) => ({
+            label: version.label,
+            link: `/${version.slug}/`,
+          })),
+        },
         {
           label: 'Get Started',
           items: [

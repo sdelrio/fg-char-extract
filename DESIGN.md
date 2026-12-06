@@ -219,7 +219,8 @@ same widths rather than inventing a second grid.
   archive. The selector always stays visible, including at 360px. Spike #55
   recommends the latest release at `/` and Canary at `/canary/` via a single
   staged build (SPEC D-49); the shipped UI stays as described here until that
-  follow-up lands.
+  follow-up lands. The release workflow now opens a docs archive PR from the
+  release tag; merging it updates the pill and selector (SPEC D-50).
 - Below 479px the header drops the modal-search trigger so the logo, selector,
   and menu fit a 320px viewport.
 - Dropdowns: `#151515`, gold border, 235px min width, uppercase Lato 13px

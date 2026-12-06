@@ -8,16 +8,19 @@
  * Canary (#54).
  */
 
+import docsVersions from './docs-versions.json' with { type: 'json' };
+
 export interface DocsVersion {
 	readonly slug: string;
 	readonly label: string;
 }
 
 /**
- * Archived documentation versions, newest first.
- * Must match the `versions` list in `astro.config.mjs`.
+ * Archived documentation versions, newest first. This JSON file is the single
+ * source of truth for both the version selector and the custom chrome links;
+ * `scripts/archive-release-docs.mjs` inserts a new entry after each release.
  */
-export const DOCS_VERSIONS: readonly DocsVersion[] = [{ slug: '0.2', label: 'v0.2' }];
+export const DOCS_VERSIONS: readonly DocsVersion[] = docsVersions;
 
 /** Label for the unreleased docs built from `main`. */
 export const CURRENT_VERSION_LABEL = 'Canary';
