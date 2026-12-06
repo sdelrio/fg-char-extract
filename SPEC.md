@@ -109,7 +109,8 @@ feature targets the following layout:
 | `web/static/` | embedded `tokens.css`, `app.css`, `app.js`, vendored htmx 4.0.2, fonts, logo |
 | `main_test.go`, `main_flags_test.go`, `server_test.go`, `server_phase3_test.go`, `extract_test.go` | golden CLI test, flag/exit-code tests, handler/server tests, extraction/ZIP tests |
 | `tests/` | `db.xml` fixture and expected output |
-| `Taskfile.yml` | build, generate, generate-check, cross-build, test, docs, clean |
+| `scripts/` | `update-htmx.mjs`; optional `ui-smoke.mjs` (Lightpanda) and `ui-visual.mjs` (Playwright) harnesses |
+| `Taskfile.yml` | build, generate, generate-check, cross-build, test, UI smoke/visual, docs, clean |
 | `docs-site/` | Astro/Starlight documentation (own rules) |
 | `.github/workflows/` | PR checks, Pages, release-please |
 
@@ -767,11 +768,20 @@ with the character count, and SIGINT shuts down within 5 seconds.
 | Security | Origin/`Sec-Fetch-Site` rejection, CSP/headers, cache headers |
 | Generated | `task generate-check` fails on stale/missing `*_templ.go` |
 | Server | `TestHTTPServerTimeouts`, `TestLoadCampaign`, `TestServeBadFileBeforeListen`, `TestServeGracefulShutdown`, `-race` |
+| Browser (optional) | `task ui-smoke` (Lightpanda: app.js/htmx boot, accessibility labels, save dialog, extraction) and `task ui-visual` (Playwright screenshots at 360/768/1024/1440); both skip cleanly when the tool is absent |
 | Manual | Keyboard-only pass, screen-reader spot check, save dialog, four viewport widths, no external requests |
 
 Tests shall not depend on port 8080 being free. Tests that change directory must
 not run in parallel. Port-scan tests should inject a small range or use
 `net.Listen` fixtures rather than occupying 111 real ports.
+
+Optional browser checks are local-only and never required by CI. `task ui-smoke`
+uses Lightpanda's CDP endpoint and patches `Headers.prototype[Symbol.iterator]`
+in the test page because htmx 4 iterates response headers; the patch is test
+harness code, not production code. `task ui-visual` uses the Playwright CLI and
+writes review screenshots under `dist/ui-screenshots/`. Both tasks skip with an
+instruction when their tool or browser binaries are unavailable. Curl remains
+useful for HTTP status/header checks but cannot verify the rendered DOM.
 
 ## 8. Out of Scope
 

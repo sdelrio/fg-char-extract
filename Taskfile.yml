@@ -54,6 +54,18 @@ tasks:
     cmds:
       - go test -v ./...
 
+  ui-smoke:
+    desc: Optional Lightpanda DOM/JS/accessibility smoke test (skips without lightpanda)
+    deps: [build]
+    cmds:
+      - node scripts/ui-smoke.mjs
+
+  ui-visual:
+    desc: Optional Playwright screenshots at 360/768/1024/1440 (skips without Playwright)
+    deps: [build]
+    cmds:
+      - node scripts/ui-visual.mjs
+
   generate:
     desc: Generate templ views
     cmds:

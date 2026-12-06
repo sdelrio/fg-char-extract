@@ -505,6 +505,9 @@ only explicitly, and swaps error responses by default.
 - [ ] Reduced-motion behavior verified.
 - [ ] Footer disclaimer present; asset/font licenses respected.
 - [ ] Checked at 360, 768, 1024, and 1440px with no horizontal scroll.
+- [ ] Optional: `task ui-smoke` (Lightpanda) for DOM/JS/accessibility and
+  `task ui-visual` (Playwright) for review screenshots; both skip when the tool
+  is unavailable.
 
 ## 13. Resolved Design Decisions
 

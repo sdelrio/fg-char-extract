@@ -16,7 +16,7 @@ extract.go           # selection, dir/filename validation, collisions, writes, Z
 server.go            # Campaign state, loader/browse/preview handlers, router, static tree, port scan, shutdown
 web/views/           # templ sources + committed *_templ.go (Layout, Loader, Browse, list/detail, save dialog, result, errors)
 web/static/          # embedded tokens.css, app.css, app.js, htmx 4.0.2 + version/license, logo
-scripts/             # update-htmx.mjs refreshes the vendored htmx bundle and docs pins
+scripts/             # update-htmx.mjs plus optional ui-smoke/ui-visual browser harnesses
 main_test.go         # TestRun, golden-file comparison
 main_flags_test.go   # parseArgs, exit codes, version/help/usage
 parse_test.go        # parse, name-capture, and visit-error tests
@@ -41,6 +41,8 @@ task htmx-update-to HTMX_VERSION=x.y.z # pin an exact htmx version
 task build         # generate + dist/fg-char-extract (version via -X main.version)
 task build-all     # clean + darwin/amd64, darwin/arm64, windows/amd64, linux/amd64
 task test          # generate + go test -v ./...
+task ui-smoke      # optional Lightpanda DOM/JS/accessibility smoke (skips if absent)
+task ui-visual     # optional Playwright screenshots at 360/768/1024/1440 (skips if absent)
 task run           # go run . ./tests/db.xml
 task clean         # remove dist/ and character_*.xml
 task docs-dev      # docs server at :4321/fg-char-extract/
@@ -53,6 +55,7 @@ Golden-file pattern: run extraction, then compare byte-for-byte with `tests/expe
 After an intentional output change: regenerate, inspect, copy to `tests/expected_...`, rerun `task test`. Add a test for every behavior change.
 Server tests use `httptest` plus injected listeners/port ranges; never assume 8080 is free. After editing a `.templ` file, run `task generate` and commit the regenerated `*_templ.go`; `task generate-check` fails on drift.
 Extraction tests use `t.TempDir()`/`t.Chdir()` and check exact bytes, final collision names, ZIP entries, and that validation failures write nothing.
+Optional browser checks: `task ui-smoke` uses Lightpanda (CDP) to verify app.js/htmx boot, accessibility labels, the save dialog, and an extraction write; it skips when `lightpanda` is absent. Lightpanda needs a test-harness `Headers.prototype[Symbol.iterator]` polyfill for htmx 4. `task ui-visual` uses the Playwright CLI for screenshots at the DESIGN.md widths, writes them to `dist/ui-screenshots/`, and skips when Playwright or its browsers are absent. Curl remains for HTTP/header checks; neither browser task replaces the Go suite.
 
 ## Conventions
 - Idiomatic stdlib Go, tabs, ~80–100 cols. Wrap errors with `%w`; log with `slog`; exit 1 on failure.
