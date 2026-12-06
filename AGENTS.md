@@ -65,6 +65,7 @@ Optional browser checks: `task ui-smoke` uses Lightpanda (CDP) to verify app.js/
 - Use `xml.CopyToken` (decoder buffers are reused); manually escape `&`, `<`, `>` in char data; normalize `\r` → `\n`.
 - Preserve XML structure, whitespace and indentation — golden files depend on it.
 - Conventional Commits (`feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert|deps(scope): …`); PR titles are linted too.
+- Merge commits are disabled for this repository. Merge PRs with a squash merge (`gh pr merge --squash`); never use a merge commit.
 - Pin GitHub Actions to a full 40-char SHA with `# vX.Y.Z`; dependency PRs run `.github/scripts/check-action-pins.sh`.
 - Docs: flat pages in `docs-site/src/content/docs/`, register in `astro.config.mjs` sidebar, prefix internal links with `/fg-char-extract/`.
 
