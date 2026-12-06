@@ -1,7 +1,7 @@
 # SPEC.md — FG Character Extractor
 
 **Status:** Living specification (Spec-Driven Development)
-**Baseline:** CLI implemented (v0.2.0) · **Phase 2:** `--serve` skeleton implemented · **Phase 3:** loader, browse, and preview implemented · **Pending:** extraction/ZIP (Phase 4) and auth/hardening (Phase 5)
+**Baseline:** CLI implemented (v0.2.0) · **Phase 2:** `--serve` skeleton implemented · **Phase 3:** loader, browse, and preview implemented · **Phase 4:** selection, filenames, extraction, and ZIP implemented · **Pending:** auth/hardening (Phase 5)
 **Last updated:** 2026-12-06
 **Design contract:** [DESIGN.md](DESIGN.md) · **Agent rules:** [AGENTS.md](AGENTS.md) · [docs-site/AGENTS.md](docs-site/AGENTS.md)
 **View engine:** [`templ`](https://templ.guide/) v0.3.1020 (pinned with a `tool` directive)
@@ -101,12 +101,13 @@ feature targets the following layout:
 | --- | --- |
 | `main.go` | entry point, flag parsing, exit codes, CLI/server dispatch |
 | `parse.go` | `Character`, `parse`, `skipElement` |
-| `output.go` | `encodeCharacter`, `writeCharacter`, ZIP writing (Phase 4) |
+| `output.go` | `encodeCharacter`, `characterFilename`, `normalizeFilename`, `writeCharacter` |
+| `extract.go` | selection, destination validation, collision suffixes, extraction writes, ZIP assembly, extract/download/save-dialog handlers |
 | `server.go` | router, campaign state, loader/browse/preview handlers, listener/port selection, shutdown |
-| `web/views/*.templ` | typed components (`Layout`, `Loader`, `Browse`, `CharacterList`, `CharacterDetail`, `ErrorPanel`; save dialog/result in Phase 4) |
+| `web/views/*.templ` | typed components (`Layout`, `Loader`, `Browse`, `CharacterList`, `CharacterDetail`, `SaveDialog`, `ExtractResult`, `ErrorPanel`) |
 | `web/views/*_templ.go` | generated Go views (committed) |
 | `web/static/` | embedded `tokens.css`, `app.css`, `app.js`, vendored htmx 4.0.2, fonts, logo |
-| `main_test.go`, `main_flags_test.go`, `server_test.go`, `server_phase3_test.go` | golden CLI test, flag/exit-code tests, handler/server tests |
+| `main_test.go`, `main_flags_test.go`, `server_test.go`, `server_phase3_test.go`, `extract_test.go` | golden CLI test, flag/exit-code tests, handler/server tests, extraction/ZIP tests |
 | `tests/` | `db.xml` fixture and expected output |
 | `Taskfile.yml` | build, generate, generate-check, cross-build, test, docs, clean |
 | `docs-site/` | Astro/Starlight documentation (own rules) |
@@ -235,11 +236,13 @@ Rules:
 10. Empty preview: “Select a character to preview the sheet.”
 
 Phase 3 implements the loader, the server-side browser, the character list, and
-the read-only preview. List rows currently show the name (falling back to the
-ID), level badge, and ID; checkbox selection, filename fields, save dialog, and
-the extraction toolbar remain Phase 4 work. Detail links swap only `#detail`
-with `hx-target`/`innerMorph`, so any future selection state outside that target
-is preserved.
+the read-only preview. Phase 4 adds the extraction form: checkboxes, per-row
+filename fields, hidden `dir_<ID>` inputs, the global output directory, the
+save-dialog fragment, extraction results, and the ZIP action. Detail links still
+swap only `#detail`; extraction swaps only `#extract-result`, so checkbox and
+filename state outside those targets survive. Browse controls are rendered for
+JavaScript users only (`html.fgce-js`), while the inline filename fields and the
+global output directory keep the no-JavaScript path working.
 
 ### 4.6 HTTP Contract
 
@@ -253,9 +256,9 @@ cacheable responses: `/static/*` uses `Cache-Control: public, max-age=86400`;
 Phase 2 implements `GET /` (server skeleton showing campaign status) and
 `GET /static/*`; unknown paths render an HTML 404, and wrong methods return 405.
 Phase 3 adds `GET /` loader/library states, `POST /campaign`, `GET /browse`, and
-`GET /characters/{id}` with `HX-Request` negotiation. Extract, download, and
-save-dialog routes land in Phase 4. `dev` mode is selected when the binary
-version is `dev`.
+`GET /characters/{id}` with `HX-Request` negotiation. Phase 4 adds
+`GET /save-dialog`, `POST /extract`, and `POST /download`. `dev` mode is selected
+when the binary version is `dev`.
 
 | ID | Method / Path | HX-Request | Response |
 | --- | --- | --- | --- |
@@ -282,25 +285,32 @@ Request/response details:
   It lists the parent directory, child directories, and `*.xml` files. A file
   row is a `POST /campaign` form with the file path. Invalid or unreadable
   directories return `400` with an error.
-- `POST /extract` accepts repeated `id` fields (selected characters) or
-  `all=1`, plus `out` (existing output directory; empty/omitted means the
-  working directory), optional `file_<ID>` overrides, and optional `dir_<ID>`
-  overrides.
-- `POST /download` accepts the same `id`/`all` and `file_<ID>` fields but no
-  `out` or `dir_<ID>`; it never writes files.
+- `POST /extract` accepts repeated `id` fields (selected characters), `all=1`
+  (every character), or `only=<ID>` (the preview's “Extract this character”
+  action; it wins over `id` and `all`), plus `out` (existing output directory;
+  empty/omitted means the working directory), optional `file_<ID>` overrides,
+  and optional `dir_<ID>` overrides.
+- `POST /download` accepts the same `id`/`all`/`only` and `file_<ID>` fields but
+  no `out` or `dir_<ID>`; it never writes files.
 - Filename resolution: empty `file_<ID>` → `character_<ID>_<Level>.xml`;
   otherwise normalize as described in §4.7. Directory resolution: empty
   `dir_<ID>` → `out`; empty `out` → the working directory.
 - Validation order for extraction: resolve every destination directory, require
   existing writable directories, resolve every filename, apply auto-suffix,
-  then write. A failure in any step writes nothing.
-- `POST /download` validates IDs and filenames before assembling the archive and
-  streams (or buffers) `fg-characters.zip` containing the final
-  `character_<ID>_<Level>.xml`-style entries, including any auto-suffix.
-- `GET /save-dialog` accepts `dir` (starting directory; defaults to the global
-  output directory), `name` (current filename), and `id`. It returns a fragment
-  with directory navigation and a filename field. It does not read or write the
-  selected file; it only helps the client fill the form.
+  encode every character, then write. A failure in any validation step writes
+  nothing. Encoding all documents before the first write also prevents a
+  half-written batch on an encoder error.
+- `POST /download` validates IDs and filenames before assembling the archive,
+  buffers the archive so validation errors can still return HTML, then sends
+  `fg-characters.zip` containing the final `character_<ID>_<Level>.xml`-style
+  entries, including any auto-suffix.
+- `GET /save-dialog` accepts `dir` (starting directory; defaults to the working
+  directory), `name` (current filename), and `id`. It returns a fragment with
+  directory navigation and a filename field. It lists directories only, does not
+  read or write the selected file, and only helps the client fill the form.
+- A successful no-JavaScript `POST /extract` renders the full library again with
+  the submitted selection, output directory, per-character filenames, and
+  directories preserved, plus the result panel.
 - Status codes:
   - `200` success; `303` after a successful campaign load.
   - `400` missing/invalid path, missing output directory, invalid filename,
@@ -340,6 +350,10 @@ func writeCharacter(c *Character) error
 ```
 
 - CLI `run` becomes `parse(filename, writeCharacter)`.
+- Extraction orchestration lives in `extract.go`: `selectedCharacters` resolves
+  `id`/`all`/`only`, `buildExtractTargets` validates directories and filenames,
+  `assignUniqueNames` applies deterministic suffixes, `writeExtractTargets`
+  encodes then writes, and `buildZip` assembles the download in memory.
 - The server holds one optional `Campaign`:
 
   ```go
@@ -486,6 +500,17 @@ badge, and ID, and carries `hx-get`, `hx-target="#detail"`, and
 no-JavaScript navigation. There is no `hx-push-url`; the active list row uses
 `aria-current="true"`.
 
+Phase 4 puts the extraction form around the list and toolbar.
+“Extract selected” and “Extract all” carry `hx-post="/extract"`,
+`hx-target="#extract-result"`, `hx-swap="innerMorph"`, `hx-disable="this"`, and
+`hx-indicator="#extract-progress"`. “Extract this character” lives in the detail
+panel, uses `form="extract-form"` with `name="only"`, and relies on htmx's
+associated-form submission (and the native `form` attribute without JavaScript). The ZIP button is a normal submit with
+`formaction="/download"` so htmx never hijacks the attachment. The result panel
+is `aria-live="polite"`. `app.js` adds `fgce-js` to the document root so
+JavaScript-only Browse controls are hidden without scripting, and it opens the
+save dialog after an htmx swap.
+
 ### 4.10 View Layer (`templ`)
 
 - Add `github.com/a-h/templ` and pin the generator with a Go 1.24+ tool
@@ -507,9 +532,10 @@ no-JavaScript navigation. There is no `hx-push-url`; the active list row uses
 - Phase 2 ships `Layout(PageData)`, a server skeleton with the FG header, panel,
   and footer. Phase 3 extends the same package with `Loader(LoaderData)`,
   `Browse(BrowseData)`, `CharacterList([]CharacterItem, selectedID string)`,
-  `CharacterDetail(CharacterDetailData)`, and `ErrorPanel(string)`.
-  `SaveDialog` and `ExtractResult` land in Phase 4. List rows use a small view
-  model (`CharacterItem`) so `web/views` never imports parser types.
+  `CharacterDetail(CharacterDetailData)`, and `ErrorPanel(string)`. Phase 4 adds
+  `SaveDialog(SaveDialogData)` and `ExtractResult(ExtractResultData)`. List rows
+  use a small view model (`CharacterItem`) so `web/views` never imports parser
+  types; it carries selection, filename, directory, and save-dialog fields.
 - Fragment handlers render components directly
   (`templ.Handler(views.CharacterDetail(...))`); error fragments use
   `templ.WithStatus(http.StatusBadRequest)`. Full pages render `Layout` around
@@ -543,22 +569,22 @@ no-JavaScript navigation. There is no `hx-push-url`; the active list row uses
 | FR-07 | `GET /` with a loaded campaign shall list characters in document order with name, level, and ID. | `TestIndexListsCharacters` |
 | FR-08 | `GET /characters/{id}` shall return the filtered standalone XML or 404. | `TestCharacterDetail` |
 | FR-09 | With `HX-Request: true`, routes shall return fragments; otherwise full pages. | `TestFragmentNegotiation` |
-| FR-10 | `POST /extract` shall write only the selected IDs (or all) to the resolved directories using the resolved filenames. | `TestExtractSelected` |
-| FR-11 | `POST /extract` shall reject missing/unwritable `out` or `dir_<ID>` directories before writing. | `TestExtractBadOutDir` |
+| FR-10 | `POST /extract` shall write only the selected IDs (or all) to the resolved directories using the resolved filenames. | `TestExtractSelected`, `TestExtractAll`, `TestExtractOnly` |
+| FR-11 | `POST /extract` shall reject missing/unwritable `out` or `dir_<ID>` directories before writing. | `TestExtractBadOutDir`, `TestExtractInvalidFilenameWritesNothing` |
 | FR-12 | Empty selection shall return 400 and write nothing. | `TestExtractNoSelection` |
 | FR-13 | Unknown IDs shall fail the request before any file is written. | `TestExtractUnknownID` |
-| FR-14 | The result fragment shall show each resolved directory and final filename. | `TestExtractResult` |
+| FR-14 | The result fragment shall show each resolved directory and final filename. | `TestExtractSelected`, `TestExtractCollisions` |
 | FR-15 | `POST /download` shall return a ZIP of the selected characters without writing files. | `TestDownloadZip` |
 | FR-16 | Default port selection shall scan 8080–9090 and exit 1 when all are busy. | `TestListenScansRange`, `TestListenAllBusy`, `TestListenExplicitBusy` |
 | FR-17 | Non-loopback binds shall require a token; valid `?token=` sets a cookie and redirects. | `TestTokenAuth` |
 | FR-18 | Loopback binds shall not require a token. | `TestLoopbackNoToken` |
 | FR-19 | SIGINT/SIGTERM shall stop the server within 5 seconds. | `TestServeGracefulShutdown` |
 | FR-20 | `GET` requests shall never create or modify files. | `TestGetIsReadOnly` |
-| FR-21 | Empty filename overrides shall fall back to `character_<ID>_<Level>.xml`. | `TestDefaultFilename` |
-| FR-22 | Filename overrides shall be validated per §4.7 and rejected with 400 before writing. | `TestFilenameValidation` |
-| FR-23 | Duplicate final names in the same directory shall get `_1`, `_2`, … suffixes. | `TestFilenameCollisions` |
+| FR-21 | Empty filename overrides shall fall back to `character_<ID>_<Level>.xml`. | `TestExtractDefaultFilename`, `TestNormalizeFilename` |
+| FR-22 | Filename overrides shall be validated per §4.7 and rejected with 400 before writing. | `TestNormalizeFilename`, `TestExtractInvalidFilenameWritesNothing` |
+| FR-23 | Duplicate final names in the same directory shall get `_1`, `_2`, … suffixes. | `TestAssignUniqueNames`, `TestExtractCollisions` |
 | FR-24 | `GET /save-dialog` shall return a directory/filename picker fragment for one character. | `TestSaveDialog` |
-| FR-25 | ZIP entries shall use the edited filenames and the same auto-suffix results. | `TestZipFilenames` |
+| FR-25 | ZIP entries shall use the edited filenames and the same auto-suffix results. | `TestDownloadZip`, `TestDownloadZipCollisions` |
 | FR-26 | `--addr` without `--serve`, unknown flags, and extra filenames shall be usage errors (exit 2); `--help` shall print usage and exit 0. | `TestParseArgs`, `TestMainRunUsageError`, `TestMainRunHelp` |
 | FR-27 | `GET /` shall render the FG shell with the absolute campaign path and character count when a campaign is loaded. | `TestRouterIndexEmpty`, `TestRouterIndexLoaded`, `TestLoadCampaign` |
 
@@ -582,8 +608,8 @@ no-JavaScript navigation. There is no `hx-push-url`; the active list row uses
 | NFR-14 | Tokens shall be generated with `crypto/rand` and compared in constant time. | Code review + test |
 | NFR-15 | Server file access shall resolve absolute paths, reject NUL bytes, and require regular files/directories. | `TestPathValidation` |
 | NFR-16 | Campaign state reads shall be safe under concurrent requests. | `go test -race` |
-| NFR-17 | Filename resolution and auto-suffixing shall be deterministic in document order and case-insensitive per directory. | `TestFilenameCollisions` |
-| NFR-18 | Without JavaScript, users shall still edit filenames and extract to the global output directory. | `TestNoJSExtract` + manual |
+| NFR-17 | Filename resolution and auto-suffixing shall be deterministic in document order and case-insensitive per directory. | `TestAssignUniqueNames`, `TestExtractCollisions` |
+| NFR-18 | Without JavaScript, users shall still edit filenames and extract to the global output directory. | `TestExtractFullPagePreservesForm` + manual |
 
 ## 6. Acceptance Scenarios
 
@@ -728,11 +754,13 @@ with the character count, and SIGINT shuts down within 5 seconds.
 | CLI | `TestParseArgs` table (defaults, `-s`/`--serve`, `--addr`, version precedence, help, usage errors); `TestMainRunVersion`; `TestMainRunUsageError`; `TestMainRunHelp` |
 | Parser | Name capture (plain and entity-split), missing name fallback, existing golden fixture |
 | Encoder | `encodeCharacter` bytes equal `tests/expected_character_id-00001_4.xml`; ZIP entry bytes match |
-| Filenames | Defaults, extension normalization, invalid names, reserved names, case-insensitive collisions, `_1` suffixes, ZIP names |
-| Views | Render `CharacterDetail` and `CharacterList` to a buffer; assert escaped XML, active row, and htmx detail target |
+| Filenames | `TestNormalizeFilename` (defaults, extension normalization, invalid names, reserved names, 255-byte limit); `TestAssignUniqueNames` (case-insensitive collisions, `_1` suffixes, per-directory namespaces) |
+| Views | Render `CharacterDetail`, `CharacterList`, `ExtractResult`, and `SaveDialog` to a buffer; assert escaped XML/user data, active row, extraction fields, and htmx targets |
 | Loader | `TestServeEmptyLoader`, `TestLoadCampaignRoute`, `TestLoadCampaignRouteInvalidPathKeepsServerAlive`, `TestBrowse`, `TestBrowseInvalidPath`, `TestBrowseRedirectsWhenLoaded` |
-| Handlers | `TestRouterIndexEmpty`, `TestRouterIndexLoaded`, `TestIndexListsCharacters`, `TestCharacterDetail`, `TestFragmentNegotiation`, static cache/missing, 404, 405; extraction/download routes in Phase 4 |
-| Extraction | `t.TempDir()` + `t.Chdir()`; chosen output dir, per-character dirs, filenames, bytes, no partial writes (Phase 4) |
+| Handlers | `TestRouterIndexEmpty`, `TestRouterIndexLoaded`, `TestIndexListsCharacters`, `TestCharacterDetail`, `TestFragmentNegotiation`, static cache/missing, 404, 405 |
+| Extraction | `TestExtractSelected`, `TestExtractDefaultFilename`, `TestExtractPerCharacterDirs`, `TestExtractAll`, `TestExtractOnly`, `TestExtractNoSelection`, `TestExtractUnknownID`, `TestExtractBadOutDir`, `TestExtractInvalidFilenameWritesNothing`, `TestExtractCollisions`, `TestExtractFullPagePreservesForm`, `TestExtractWithoutCampaign` (`t.TempDir()` + `t.Chdir()`) |
+| Download | `TestDownloadZip`, `TestDownloadZipCollisions`, `TestDownloadInvalidFilename` (ZIP bytes, edited names, suffixes, no disk writes) |
+| Save dialog | `TestSaveDialog`, `TestSaveDialogInvalidDir`, `TestSaveDialogUnknownID`, plus `TestLibraryExtractionForm` and `TestDetailExtractButton` for markup |
 | Paths | Campaign path resolved to absolute; duplicate IDs rejected; NUL/ID separator checks in Phase 5 |
 | Auth | Non-loopback token URL, cookie round-trip, 401, constant-time helper, loopback bypass (Phase 5) |
 | Ports | `TestListenExplicit`, `TestListenScansRange` (injected range), `TestListenAllBusy`, `TestListenExplicitBusy` |
@@ -795,17 +823,17 @@ not run in parallel. Port-scan tests should inject a small range or use
 - [x] Minimal nav: Library, Documentation, GitHub; responsive `<details>` menu below 900px.
 - [x] List rows, metadata, `<pre>` XML, empty states, active row.
 
-### Phase 4 — Selection, filenames, extraction, ZIP `[ ]`
-- [ ] Add checkbox form, per-character filename fields, hidden `dir_<ID>` fields.
-- [ ] Add “Browse…” save dialog backed by `GET /save-dialog` and app.js field fill.
-- [ ] Add “Extract selected”, “Extract all”, “Download ZIP”.
-- [ ] Add global output-directory field defaulting to the working directory.
-- [ ] Implement filename normalization, validation, and `_1`/`_2` auto-suffix.
-- [ ] Implement `POST /extract` with per-character directories and same-bytes semantics.
-- [ ] Implement `POST /download` with `archive/zip` and final names; no disk writes.
-- [ ] Render result fragment with count, resolved directories, and final filenames.
-- [ ] Add `hx-disable`, `hx-indicator`, `innerMorph`, `aria-live`.
-- [ ] Add “Extract this character” on the detail panel.
+### Phase 4 — Selection, filenames, extraction, ZIP `[x]`
+- [x] Add checkbox form, per-character filename fields, hidden `dir_<ID>` fields.
+- [x] Add “Browse…” save dialog backed by `GET /save-dialog` and app.js field fill.
+- [x] Add “Extract selected”, “Extract all”, “Download ZIP”.
+- [x] Add global output-directory field defaulting to the working directory.
+- [x] Implement filename normalization, validation, and `_1`/`_2` auto-suffix.
+- [x] Implement `POST /extract` with per-character directories and same-bytes semantics.
+- [x] Implement `POST /download` with `archive/zip` and final names; no disk writes.
+- [x] Render result fragment with count, resolved directories, and final filenames.
+- [x] Add `hx-disable`, `hx-indicator`, `innerMorph`, `aria-live`.
+- [x] Add “Extract this character” on the detail panel.
 
 ### Phase 5 — Auth, hardening, tests, docs `[ ]`
 - [ ] Implement non-loopback token generation, URL, cookie, and middleware.
@@ -861,6 +889,10 @@ not run in parallel. Port-scan tests should inject a small range or use
 | D-20 | Phase 2 non-loopback binds | Allowed with a startup warning until Phase 5 token auth lands; the default scan remains loopback-only |
 | D-21 | htmx pin | Vendored htmx 4.0.2 as `web/static/js/htmx.min.js` with the 0BSD license; `web/static/js/HTMX_VERSION` is canonical and Task targets update patch/minor/major versions |
 | D-22 | Phase 3 route scope | Loader/browse forms use native full-page navigation; character links use htmx `#detail`/`innerMorph` only, leaving checkbox state outside the swap target |
+| D-23 | Detail extraction | “Extract this character” submits the main form with `only=<ID>`; `only` wins over checked IDs and `all`, so the detail panel can reuse the row’s edited filename and directory without duplicating inputs |
+| D-24 | Save dialog transport | Browse uses `hx-get` into `<dialog id="save-dialog">`; `app.js` adds the current filename/directory to the request and opens the dialog after the swap. Confirming only copies values into `file_<ID>`/`dir_<ID>` and never submits or writes |
+| D-25 | No-JavaScript gate | Browse controls use `fgce-js-only`; `app.js` adds `fgce-js` to `<html>`, so they are hidden without scripting while inline filename fields and “Extract selected/all” use normal form navigation |
+| D-26 | Extraction write order | Validate every directory, filename, and collision, then encode every document, then write. Validation failures create no files, and encoder failures cannot leave a half-written batch |
 
 No open questions remain. New questions should be added here with a proposed
 default before implementation changes.

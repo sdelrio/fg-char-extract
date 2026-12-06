@@ -104,6 +104,64 @@ func characterFilename(c *Character) string {
 	return fmt.Sprintf("character_%s_%s.xml", c.ID, level)
 }
 
+const maxFilenameBytes = 255
+
+// Windows reserves these device names regardless of extension.
+var reservedFilenames = map[string]struct{}{
+	"CON":  {},
+	"PRN":  {},
+	"AUX":  {},
+	"NUL":  {},
+	"COM1": {}, "COM2": {}, "COM3": {}, "COM4": {}, "COM5": {},
+	"COM6": {}, "COM7": {}, "COM8": {}, "COM9": {},
+	"LPT1": {}, "LPT2": {}, "LPT3": {}, "LPT4": {}, "LPT5": {},
+	"LPT6": {}, "LPT7": {}, "LPT8": {}, "LPT9": {},
+}
+
+// normalizeFilename validates an override, defaults empty input, and appends
+// .xml when no extension was supplied.
+func normalizeFilename(raw string, c *Character) (string, error) {
+	name := strings.TrimSpace(raw)
+	if name == "" {
+		return characterFilename(c), nil
+	}
+
+	if strings.ContainsRune(name, 0) {
+		return "", fmt.Errorf("the file name contains a NUL byte")
+	}
+	if strings.ContainsAny(name, `/\`) {
+		return "", fmt.Errorf("use a plain file name without path separators")
+	}
+	if name == "." || name == ".." || filepath.Base(name) != name {
+		return "", fmt.Errorf("use a plain file name without folders")
+	}
+	if strings.HasPrefix(name, ".") {
+		return "", fmt.Errorf("do not start a file name with a dot")
+	}
+	if strings.HasSuffix(name, ".") || strings.HasSuffix(name, " ") {
+		return "", fmt.Errorf("do not end a file name with a dot or space")
+	}
+
+	ext := filepath.Ext(name)
+	if ext == "" {
+		name += ".xml"
+	} else if !strings.EqualFold(ext, ".xml") {
+		return "", fmt.Errorf("file names must end in .xml")
+	}
+
+	stem := strings.TrimSuffix(name, filepath.Ext(name))
+	device := strings.SplitN(stem, ".", 2)[0]
+	device = strings.TrimRight(strings.ToUpper(device), " .")
+	if _, reserved := reservedFilenames[device]; reserved {
+		return "", fmt.Errorf("%q is a reserved device name", device)
+	}
+	if len(name) > maxFilenameBytes {
+		return "", fmt.Errorf("file names must be %d bytes or fewer", maxFilenameBytes)
+	}
+
+	return name, nil
+}
+
 // writeCharacterFile writes one character into dir under name.
 func writeCharacterFile(dir, name string, c *Character) error {
 	path := filepath.Join(dir, name)

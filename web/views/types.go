@@ -40,9 +40,13 @@ type BrowseData struct {
 
 // CharacterItem is the list representation of a character.
 type CharacterItem struct {
-	ID    string
-	Name  string
-	Level string
+	ID             string
+	Name           string
+	Level          string
+	Selected       bool
+	Filename       string
+	Dir            string
+	SaveDialogHref string
 }
 
 // CharacterDetailData is the input for the preview panel.
@@ -52,12 +56,39 @@ type CharacterDetailData struct {
 	XML       string
 }
 
+// ExtractFile is one resolved output file in the extraction result.
+type ExtractFile struct {
+	Dir  string
+	Name string
+}
+
+// ExtractResultData is the input for the extraction result fragment.
+type ExtractResultData struct {
+	Error string
+	Count int
+	Files []ExtractFile
+}
+
+// SaveDialogData is the input for the per-character save dialog fragment.
+type SaveDialogData struct {
+	ID            string
+	CharacterName string
+	Filename      string
+	Dir           string
+	ParentHref    string
+	Dirs          []BrowseEntry
+	Error         string
+}
+
 // LibraryData is the loaded-campaign page: list plus selected preview.
 type LibraryData struct {
 	CampaignPath string
 	Characters   []CharacterItem
 	SelectedID   string
 	Detail       CharacterDetailData
+	OutputDir    string
+	HasResult    bool
+	Result       ExtractResultData
 }
 
 // characterSummary renders a short, plural-aware count.

@@ -5,21 +5,23 @@ Go CLI + local web UI (`github.com/sdelrio/fg-char-extract`, Go 1.25.7) that rea
 - Skips tags matching `^(public|holder.*)$`.
 - Injects `skilllist` `<total>` = ability bonus + `prof` × `profbonus`.
 - Wraps output in `<root version="3.1" release="7|CoreRPG:3"><character>…`.
-- `--serve` starts the local UI: `GET /` loader/library, `POST /campaign`, `GET /browse`, and `GET /characters/{id}` (Phase 3); extraction/ZIP and auth are pending.
+- `--serve` starts the local UI: `GET /` loader/library, `POST /campaign`, `GET /browse`, `GET /characters/{id}`, `GET /save-dialog`, `POST /extract`, and `POST /download` (Phase 4); token auth is pending.
 
 ## Layout
 ```
 main.go              # main/mainRun/run, flag parsing, usage, version
 parse.go             # Character, parse, skipElement, name capture
-output.go            # encodeCharacter, characterFilename, writeCharacterFile, writeCharacter
+output.go            # encodeCharacter, characterFilename, normalizeFilename, writeCharacterFile, writeCharacter
+extract.go           # selection, dir/filename validation, collisions, writes, ZIP, extract/download/save-dialog handlers
 server.go            # Campaign state, loader/browse/preview handlers, router, static tree, port scan, shutdown
-web/views/           # templ sources + committed *_templ.go (Layout, Loader, Browse, list/detail, errors)
+web/views/           # templ sources + committed *_templ.go (Layout, Loader, Browse, list/detail, save dialog, result, errors)
 web/static/          # embedded tokens.css, app.css, app.js, htmx 4.0.2 + version/license, logo
 scripts/             # update-htmx.mjs refreshes the vendored htmx bundle and docs pins
 main_test.go         # TestRun, golden-file comparison
 main_flags_test.go   # parseArgs, exit codes, version/help/usage
 parse_test.go        # parse, name-capture, and visit-error tests
 output_test.go       # encodeCharacter, filename, and file-write tests
+extract_test.go      # filename rules, collisions, extraction, ZIP, save dialog, form markup
 server_test.go       # listeners, campaign loading, router, static cache, shutdown
 server_phase3_test.go # loader, campaign route, browse, list, detail, fragment negotiation
 tests/               # db.xml input + expected_character_*.xml golden files
@@ -50,6 +52,7 @@ Use `devbox shell` when Go 1.25.7 or Task is missing. Run `gofmt` before committ
 Golden-file pattern: run extraction, then compare byte-for-byte with `tests/expected_<output>.xml`; clean up with `defer os.Remove`.
 After an intentional output change: regenerate, inspect, copy to `tests/expected_...`, rerun `task test`. Add a test for every behavior change.
 Server tests use `httptest` plus injected listeners/port ranges; never assume 8080 is free. After editing a `.templ` file, run `task generate` and commit the regenerated `*_templ.go`; `task generate-check` fails on drift.
+Extraction tests use `t.TempDir()`/`t.Chdir()` and check exact bytes, final collision names, ZIP entries, and that validation failures write nothing.
 
 ## Conventions
 - Idiomatic stdlib Go, tabs, ~80–100 cols. Wrap errors with `%w`; log with `slog`; exit 1 on failure.
@@ -60,7 +63,7 @@ Server tests use `httptest` plus injected listeners/port ranges; never assume 80
 - Docs: flat pages in `docs-site/src/content/docs/`, register in `astro.config.mjs` sidebar, prefix internal links with `/fg-char-extract/`.
 
 ## Current focus
-- Phase 3 (loader, browse, preview, vendored htmx) is implemented; Phase 4 (selection, filenames, extraction, ZIP) is next.
+- Phase 4 (selection, filenames, extraction, ZIP, save dialog) is implemented; Phase 5 (token auth, hardening, docs) is next.
 - Recently rebuilt the docs site with Fantasy Grounds-themed home sections, branding and art; keep it building and visually consistent.
 - Goal: polish docs and character-extraction accuracy, then ship through release-please (latest tag `fg-char-extract-v0.2.0`).
 - Before finishing: `task generate-check`, `task test`, and `task docs-build` must pass; keep cross-platform builds green.
