@@ -34,7 +34,7 @@ It filters out sensitive or unnecessary tags like `<public>` and `<holder>` info
 
 - **Language:** Go 1.25.7+
 - **Dependencies:** standard library plus `github.com/a-h/templ` for the local web UI views
-- **Web UI:** `./fg-char-extract --serve tests/db.xml` starts the Phase 2 server skeleton on the first free port in `127.0.0.1:8080–9090`
+- **Web UI:** `./fg-char-extract --serve tests/db.xml` starts the local UI on the first free port in `127.0.0.1:8080–9090`; Phase 3 loads and browses campaigns and previews characters.
 
 ## License
 

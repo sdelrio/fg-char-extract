@@ -1,7 +1,7 @@
 # SPEC.md — FG Character Extractor
 
 **Status:** Living specification (Spec-Driven Development)
-**Baseline:** CLI implemented (v0.2.0) · **Phase 2:** `--serve` skeleton implemented · **Pending:** loader/library UI (Phases 3–5)
+**Baseline:** CLI implemented (v0.2.0) · **Phase 2:** `--serve` skeleton implemented · **Phase 3:** loader, browse, and preview implemented · **Pending:** extraction/ZIP (Phase 4) and auth/hardening (Phase 5)
 **Last updated:** 2026-12-06
 **Design contract:** [DESIGN.md](DESIGN.md) · **Agent rules:** [AGENTS.md](AGENTS.md) · [docs-site/AGENTS.md](docs-site/AGENTS.md)
 **View engine:** [`templ`](https://templ.guide/) v0.3.1020 (pinned with a `tool` directive)
@@ -17,9 +17,9 @@ views ahead of time with `templ`.
 This spec covers:
 
 1. The **implemented CLI baseline**, which must not regress.
-2. The **pending `--serve` feature**: the binary serves a loopback web UI to
-   load a campaign, browse characters, preview a sheet, choose which characters
-   to write, and optionally download the selection as a ZIP.
+2. The **`--serve` feature** (Phases 2–5): the binary serves a loopback web UI
+   to load a campaign, browse characters, preview a sheet, choose which
+   characters to write, and optionally download the selection as a ZIP.
 3. The **SDD contract** for implementing and verifying that feature.
 
 ## 2. How to Use This Spec (SDD)
@@ -102,11 +102,11 @@ feature targets the following layout:
 | `main.go` | entry point, flag parsing, exit codes, CLI/server dispatch |
 | `parse.go` | `Character`, `parse`, `skipElement` |
 | `output.go` | `encodeCharacter`, `writeCharacter`, ZIP writing (Phase 4) |
-| `server.go` | router, skeleton handler, campaign state, listener/port selection, shutdown |
-| `web/views/*.templ` | typed components (currently `Layout`; loader, list, detail, result, browser in Phase 3) |
+| `server.go` | router, campaign state, loader/browse/preview handlers, listener/port selection, shutdown |
+| `web/views/*.templ` | typed components (`Layout`, `Loader`, `Browse`, `CharacterList`, `CharacterDetail`, `ErrorPanel`; save dialog/result in Phase 4) |
 | `web/views/*_templ.go` | generated Go views (committed) |
-| `web/static/` | embedded CSS, JS, fonts, logo (`css/app.css` now; the rest in Phase 3) |
-| `main_test.go`, `main_flags_test.go`, `server_test.go` | golden CLI test, flag/exit-code tests, handler/server tests |
+| `web/static/` | embedded `tokens.css`, `app.css`, `app.js`, vendored htmx 4.0.2, fonts, logo |
+| `main_test.go`, `main_flags_test.go`, `server_test.go`, `server_phase3_test.go` | golden CLI test, flag/exit-code tests, handler/server tests |
 | `tests/` | `db.xml` fixture and expected output |
 | `Taskfile.yml` | build, generate, generate-check, cross-build, test, docs, clean |
 | `docs-site/` | Astro/Starlight documentation (own rules) |
@@ -234,6 +234,13 @@ Rules:
    each written character (after auto-suffixing). No navigation away.
 10. Empty preview: “Select a character to preview the sheet.”
 
+Phase 3 implements the loader, the server-side browser, the character list, and
+the read-only preview. List rows currently show the name (falling back to the
+ID), level badge, and ID; checkbox selection, filename fields, save dialog, and
+the extraction toolbar remain Phase 4 work. Detail links swap only `#detail`
+with `hx-target`/`innerMorph`, so any future selection state outside that target
+is preserved.
+
 ### 4.6 HTTP Contract
 
 All dynamic responses are `text/html; charset=utf-8` with
@@ -245,8 +252,10 @@ cacheable responses: `/static/*` uses `Cache-Control: public, max-age=86400`;
 
 Phase 2 implements `GET /` (server skeleton showing campaign status) and
 `GET /static/*`; unknown paths render an HTML 404, and wrong methods return 405.
-The loader, library, browse, extract, and download routes land in Phases 3–4.
-`dev` mode is selected when the binary version is `dev`.
+Phase 3 adds `GET /` loader/library states, `POST /campaign`, `GET /browse`, and
+`GET /characters/{id}` with `HX-Request` negotiation. Extract, download, and
+save-dialog routes land in Phase 4. `dev` mode is selected when the binary
+version is `dev`.
 
 | ID | Method / Path | HX-Request | Response |
 | --- | --- | --- | --- |
@@ -470,6 +479,12 @@ chrome, §7 components, §8 motion, and §9 htmx 4 rules.
   `prefers-reduced-motion`.
 - Do not encode status by color alone; combine text, icon, and border.
 
+Phase 3 uses normal full-page navigation for the loader and browser forms and
+only enhances character links: each name link carries `hx-get`, `hx-target="#detail"`,
+and `hx-swap="innerMorph"`, while its real `href` still supports deep links and
+no-JavaScript navigation. There is no `hx-push-url`; the active list row uses
+`aria-current="true"`.
+
 ### 4.10 View Layer (`templ`)
 
 - Add `github.com/a-h/templ` and pin the generator with a Go 1.24+ tool
@@ -489,15 +504,18 @@ chrome, §7 components, §8 motion, and §9 htmx 4 rules.
   is modified or untracked. `task build` and `task test` depend on `generate`.
   The PR workflow will call `generate-check` in Phase 5.
 - Phase 2 ships `Layout(PageData)`, a server skeleton with the FG header, panel,
-  and footer. Phase 3 extends the same package with the remaining typed
-  components: `Loader(LoaderData)`, `Browse(BrowseData)`,
-  `SaveDialog(SaveDialogData)`, `CharacterList([]Character, selectedID string)`,
-  `CharacterDetail(Character, xml string)`, `ExtractResult(ExtractResult)`,
-  `ErrorPanel(string)`.
+  and footer. Phase 3 extends the same package with `Loader(LoaderData)`,
+  `Browse(BrowseData)`, `CharacterList([]CharacterItem, selectedID string)`,
+  `CharacterDetail(CharacterDetailData)`, and `ErrorPanel(string)`.
+  `SaveDialog` and `ExtractResult` land in Phase 4. List rows use a small view
+  model (`CharacterItem`) so `web/views` never imports parser types.
 - Fragment handlers render components directly
   (`templ.Handler(views.CharacterDetail(...))`); error fragments use
   `templ.WithStatus(http.StatusBadRequest)`. Full pages render `Layout` around
   the active component.
+- Phase 3 vendors htmx 4.0.2 (`web/static/js/htmx.min.js`) with its 0BSD license
+  (`HTMX-LICENSE.txt`) and serves it from `/static/`; there is no CDN or runtime
+  network dependency. The two view scripts load with `defer`.
 - Use `templ.URL` for dynamic `href`/`action` values and let templ escape
   attributes. Never interpolate character fields into raw HTML.
 - Display filtered XML as text inside `<pre><code>{ xml }</code>`; templ escapes
@@ -517,7 +535,7 @@ chrome, §7 components, §8 motion, and §9 htmx 4 rules.
 | FR-02 | `--version`/`-v` shall print the version and exit 0 before reading input. | `TestMainRunVersion`, `TestMainRunVersionWinsOverUsageError` |
 | FR-03 | `--serve` with a filename shall load and parse it before listening; read/parse/duplicate-ID failures exit 1. | `TestServeBadFileBeforeListen`, `TestLoadCampaignDuplicateID` |
 | FR-04 | `--serve` without a filename shall start empty and render the loader. | `TestServeEmptyLoader` |
-| FR-05 | `POST /campaign` shall load a server-side path, reject a second load with 409, and keep the server alive on parse errors. | `TestLoadCampaign` |
+| FR-05 | `POST /campaign` shall load a server-side path, reject a second load with 409, and keep the server alive on parse errors. | `TestLoadCampaign`, `TestLoadCampaignRoute`, `TestLoadCampaignRouteInvalidPathKeepsServerAlive` |
 | FR-06 | `GET /browse` shall list parent, directories, and `*.xml` files and allow selecting one. | `TestBrowse` |
 | FR-07 | `GET /` with a loaded campaign shall list characters in document order with name, level, and ID. | `TestIndexListsCharacters` |
 | FR-08 | `GET /characters/{id}` shall return the filtered standalone XML or 404. | `TestCharacterDetail` |
@@ -547,7 +565,7 @@ chrome, §7 components, §8 motion, and §9 htmx 4 rules.
 | --- | --- | --- |
 | NFR-01 | The runtime artifact shall remain a single binary with no external runtime services. `templ` and its transitive modules are the only accepted new Go dependencies. | `go list -deps` review |
 | NFR-02 | htmx, CSS, fonts, and the logo shall be embedded with `go:embed`; no runtime network access. | `TestNoExternalAssets` |
-| NFR-03 | htmx shall be pinned to a specific 4.x version with its license in `web/static/js/`. | Repo review |
+| NFR-03 | htmx shall be pinned to a specific 4.x version with its license in `web/static/js/`. | `TestNoExternalAssets` + repo review |
 | NFR-04 | Dynamic pages shall set the security headers and CSP in §4.8. | `TestSecurityHeaders` |
 | NFR-05 | Cross-origin `POST` requests shall be rejected. | `TestCSRFOrigin` |
 | NFR-06 | List rendering shall not re-serialize character XML. | Code review |
@@ -708,9 +726,9 @@ with the character count, and SIGINT shuts down within 5 seconds.
 | Parser | Name capture (plain and entity-split), missing name fallback, existing golden fixture |
 | Encoder | `encodeCharacter` bytes equal `tests/expected_character_id-00001_4.xml`; ZIP entry bytes match |
 | Filenames | Defaults, extension normalization, invalid names, reserved names, case-insensitive collisions, `_1` suffixes, ZIP names |
-| Views | Render `Layout` with empty and loaded campaign state; assert shell markup, absolute path, count, FG classes |
-| Loader | Empty state, path load, browse listing, invalid path, second load returns 409 (Phase 3) |
-| Handlers | `TestRouterIndexEmpty`, `TestRouterIndexLoaded`, static cache/missing, 404, 405; remaining routes in Phases 3–4 |
+| Views | Render `CharacterDetail` and `CharacterList` to a buffer; assert escaped XML, active row, and htmx detail target |
+| Loader | `TestServeEmptyLoader`, `TestLoadCampaignRoute`, `TestLoadCampaignRouteInvalidPathKeepsServerAlive`, `TestBrowse`, `TestBrowseInvalidPath`, `TestBrowseRedirectsWhenLoaded` |
+| Handlers | `TestRouterIndexEmpty`, `TestRouterIndexLoaded`, `TestIndexListsCharacters`, `TestCharacterDetail`, `TestFragmentNegotiation`, static cache/missing, 404, 405; extraction/download routes in Phase 4 |
 | Extraction | `t.TempDir()` + `t.Chdir()`; chosen output dir, per-character dirs, filenames, bytes, no partial writes (Phase 4) |
 | Paths | Campaign path resolved to absolute; duplicate IDs rejected; NUL/ID separator checks in Phase 5 |
 | Auth | Non-loopback token URL, cookie round-trip, 401, constant-time helper, loopback bypass (Phase 5) |
@@ -764,15 +782,15 @@ not run in parallel. Port-scan tests should inject a small range or use
 - [x] Log startup URL and absolute input path.
 - [x] Add CLI, listener, campaign, router, static-cache, and shutdown tests.
 
-### Phase 3 — Loader, browse, and preview `[ ]`
-- [ ] Implement `GET /`, `POST /campaign`, `GET /browse` with empty/loaded states.
-- [ ] Implement `GET /characters/{id}` with fragment negotiation.
-- [ ] Add `web/views/*.templ`: `Layout`, `Loader`, `Browse`, `CharacterList`, `CharacterDetail`, `ErrorPanel`; commit generated code.
-- [ ] Render fragments with `templ.Handler`, full pages with `Layout`.
-- [ ] Add `tokens.css` + `app.css` from DESIGN.md; `app.js` focus helper.
-- [ ] Vendor pinned htmx 4.x + license; load with `defer`.
-- [ ] Minimal nav: Library, Documentation, GitHub; responsive menu below 900px.
-- [ ] List rows, metadata, `<pre>` XML, empty states, active row.
+### Phase 3 — Loader, browse, and preview `[x]`
+- [x] Implement `GET /`, `POST /campaign`, `GET /browse` with empty/loaded states.
+- [x] Implement `GET /characters/{id}` with fragment negotiation.
+- [x] Add `web/views/*.templ`: `Layout`, `Loader`, `Browse`, `CharacterList`, `CharacterDetail`, `ErrorPanel`; commit generated code.
+- [x] Render fragments directly, full pages with `Layout`.
+- [x] Add `tokens.css` + `app.css` from DESIGN.md; `app.js` focus helper.
+- [x] Vendor pinned htmx 4.0.2 + 0BSD license; load with `defer`.
+- [x] Minimal nav: Library, Documentation, GitHub; responsive `<details>` menu below 900px.
+- [x] List rows, metadata, `<pre>` XML, empty states, active row.
 
 ### Phase 4 — Selection, filenames, extraction, ZIP `[ ]`
 - [ ] Add checkbox form, per-character filename fields, hidden `dir_<ID>` fields.
@@ -838,6 +856,8 @@ not run in parallel. Port-scan tests should inject a small range or use
 | D-18 | templ pin | v0.3.1020, the newest release compatible with Go 1.25.7; pinned with a `tool` directive and committed generated views |
 | D-19 | Dev cache mode | `version == "dev"` selects `Cache-Control: no-cache` for `/static/*`; release builds use `public, max-age=86400` |
 | D-20 | Phase 2 non-loopback binds | Allowed with a startup warning until Phase 5 token auth lands; the default scan remains loopback-only |
+| D-21 | htmx pin | Vendored htmx 4.0.2 (npm `next` dist-tag) as `web/static/js/htmx.min.js` with the 0BSD license; no CDN |
+| D-22 | Phase 3 route scope | Loader/browse forms use native full-page navigation; character links use htmx `#detail`/`innerMorph` only, leaving checkbox state outside the swap target |
 
 No open questions remain. New questions should be added here with a proposed
 default before implementation changes.

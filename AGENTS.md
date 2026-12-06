@@ -5,21 +5,22 @@ Go CLI + local web UI (`github.com/sdelrio/fg-char-extract`, Go 1.25.7) that rea
 - Skips tags matching `^(public|holder.*)$`.
 - Injects `skilllist` `<total>` = ability bonus + `prof` × `profbonus`.
 - Wraps output in `<root version="3.1" release="7|CoreRPG:3"><character>…`.
-- `--serve` currently starts the Phase 2 HTTP skeleton; loader/library UI is pending.
+- `--serve` starts the local UI: `GET /` loader/library, `POST /campaign`, `GET /browse`, and `GET /characters/{id}` (Phase 3); extraction/ZIP and auth are pending.
 
 ## Layout
 ```
 main.go              # main/mainRun/run, flag parsing, usage, version
 parse.go             # Character, parse, skipElement, name capture
 output.go            # encodeCharacter, characterFilename, writeCharacterFile, writeCharacter
-server.go            # Campaign state, router, embedded static tree, port scan, shutdown
-web/views/           # templ sources + committed *_templ.go (Layout)
-web/static/          # embedded CSS/JS/fonts/logo (app.css now)
+server.go            # Campaign state, loader/browse/preview handlers, router, static tree, port scan, shutdown
+web/views/           # templ sources + committed *_templ.go (Layout, Loader, Browse, list/detail, errors)
+web/static/          # embedded tokens.css, app.css, app.js, htmx 4.0.2 + license, logo
 main_test.go         # TestRun, golden-file comparison
 main_flags_test.go   # parseArgs, exit codes, version/help/usage
 parse_test.go        # parse, name-capture, and visit-error tests
 output_test.go       # encodeCharacter, filename, and file-write tests
 server_test.go       # listeners, campaign loading, router, static cache, shutdown
+server_phase3_test.go # loader, campaign route, browse, list, detail, fragment negotiation
 tests/               # db.xml input + expected_character_*.xml golden files
 docs-site/           # Astro 7 + Starlight docs -> GitHub Pages (see docs-site/AGENTS.md)
 .github/workflows/   # PR lint/test/docs, release-please, pages, action-pin check
@@ -54,7 +55,7 @@ Server tests use `httptest` plus injected listeners/port ranges; never assume 80
 - Docs: flat pages in `docs-site/src/content/docs/`, register in `astro.config.mjs` sidebar, prefix internal links with `/fg-char-extract/`.
 
 ## Current focus
-- Phase 2 (server skeleton, templ tooling, port fallback) is implemented; Phase 3 (loader, browse, preview) is next.
+- Phase 3 (loader, browse, preview, vendored htmx) is implemented; Phase 4 (selection, filenames, extraction, ZIP) is next.
 - Recently rebuilt the docs site with Fantasy Grounds-themed home sections, branding and art; keep it building and visually consistent.
 - Goal: polish docs and character-extraction accuracy, then ship through release-please (latest tag `fg-char-extract-v0.2.0`).
 - Before finishing: `task generate-check`, `task test`, and `task docs-build` must pass; keep cross-platform builds green.

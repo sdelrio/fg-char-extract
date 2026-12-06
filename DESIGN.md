@@ -42,7 +42,7 @@ _Last updated: 2026-12-06_
 | Font licensing | `docs-site/FONT-LICENSES.md` |
 | Binary views | `web/views/*.templ` (composition) + `web/static/css/` (tokens/styles) |
 
-The binary should carry an extracted `tokens.css` plus an `app.css` that ports
+The binary carries an extracted `tokens.css` plus an `app.css` that ports
 the shared components, rendered through `templ` components in `web/views/`. Do
 not import Astro-scoped styles; Astro compiles and scopes them. If values change
 in `custom.css`, update the binary copy in the same PR (or add a diff check).
@@ -368,9 +368,9 @@ safe default.
 
 ## 9. htmx 4 Integration Contract
 
-The binary embeds htmx 4.x (pin an exact version) and serves it locally. No CDN,
-no inline scripts. htmx 4 is fetch-based, inherits attributes only explicitly,
-and swaps error responses by default.
+The binary embeds htmx 4.0.2 (vendored with its 0BSD license) and serves it
+locally. No CDN, no inline scripts. htmx 4 is fetch-based, inherits attributes
+only explicitly, and swaps error responses by default.
 
 ### Markup rules
 

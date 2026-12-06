@@ -1,0 +1,67 @@
+package views
+
+templ Library(data LibraryData) {
+	<div class="fgce-library">
+		<section class="fgce-panel fgce-library-list" aria-labelledby="characters-title">
+			<div class="fgce-list-heading">
+				<h2 id="characters-title" class="fgce-panel-title">Characters</h2>
+				<p class="fgce-helper">
+					<code>{ data.CampaignPath }</code>
+					· { characterSummary(len(data.Characters)) }
+				</p>
+			</div>
+			@CharacterList(data.Characters, data.SelectedID)
+		</section>
+		<section id="detail" class="fgce-detail" aria-live="polite" aria-busy="false">
+			@CharacterDetail(data.Detail)
+		</section>
+	</div>
+}
+
+templ CharacterList(characters []CharacterItem, selectedID string) {
+	<ul class="fgce-character-list">
+		for _, character := range characters {
+			<li
+				class="fgce-character-row"
+				if character.ID == selectedID {
+					aria-current="true"
+				}
+			>
+				<a
+					class="fgce-character-link"
+					href={ templ.URL("/characters/" + character.ID) }
+					hx-get={ templ.URL("/characters/" + character.ID) }
+					hx-target="#detail"
+					hx-swap="innerMorph"
+				>
+					<span class="fgce-character-name">{ displayName(character) }</span>
+				</a>
+				<span class="fgce-level-badge">{ levelLabel(character.Level) }</span>
+				<span class="fgce-character-id">{ character.ID }</span>
+			</li>
+		}
+	</ul>
+}
+
+templ CharacterDetail(data CharacterDetailData) {
+	if data.Character.ID == "" {
+		<section class="fgce-panel fgce-detail-panel fgce-empty" aria-labelledby="detail-empty-title">
+			<h2 id="detail-empty-title" class="fgce-panel-title">Preview</h2>
+			<p class="fgce-helper">Select a character to preview the sheet.</p>
+		</section>
+	} else {
+		<article class="fgce-panel fgce-detail-panel" aria-labelledby="detail-title">
+			<h2 id="detail-title" class="fgce-panel-title">{ displayName(data.Character) }</h2>
+			<dl class="fgce-status">
+				<dt>Level</dt>
+				<dd>{ levelLabel(data.Character.Level) }</dd>
+				<dt>ID</dt>
+				<dd><code>{ data.Character.ID }</code></dd>
+				<dt>Proficiency bonus</dt>
+				<dd>{ data.ProfBonus }</dd>
+			</dl>
+			<h3 class="fgce-subheading">Filtered XML</h3>
+			<pre class="fgce-xml"><code>{ data.XML }</code></pre>
+		</article>
+	}
+}

@@ -1,0 +1,48 @@
+package views
+
+templ Browse(data BrowseData) {
+	<section class="fgce-panel fgce-browser" aria-labelledby="browse-title">
+		<h2 id="browse-title" class="fgce-panel-title">Browse for db.xml</h2>
+		<p class="fgce-helper">Current directory: <code>{ data.Path }</code></p>
+		if data.Error != "" {
+			@ErrorPanel(data.Error)
+		}
+		<nav class="fgce-browser-nav" aria-label="Directories and campaign files">
+			if data.ParentHref != "" {
+				<ul class="fgce-browser-list">
+					<li>
+						<a class="fgce-browse-row" href={ templ.URL(data.ParentHref) }>↑ Parent directory</a>
+					</li>
+				</ul>
+			}
+			if len(data.Dirs) > 0 {
+				<ul class="fgce-browser-list">
+					for _, dir := range data.Dirs {
+						<li>
+							<a class="fgce-browse-row" href={ templ.URL(dir.Href) }>{ dir.Name }/</a>
+						</li>
+					}
+				</ul>
+			}
+			if len(data.Files) > 0 {
+				<ul class="fgce-browser-list fgce-file-list">
+					for _, file := range data.Files {
+						<li class="fgce-file-row">
+							<span class="fgce-file-name">{ file.Name }</span>
+							<form method="post" action="/campaign">
+								<input type="hidden" name="path" value={ file.Path }/>
+								<button class="fgce-button fgce-button--primary" type="submit">Use this file</button>
+							</form>
+						</li>
+					}
+				</ul>
+			}
+			if len(data.Dirs) == 0 && len(data.Files) == 0 {
+				<p class="fgce-helper">No subdirectories or XML files here.</p>
+			}
+		</nav>
+		<div class="fgce-form-actions">
+			<a class="fgce-button fgce-button--secondary" href="/">Back to loader</a>
+		</div>
+	</section>
+}
