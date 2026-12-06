@@ -16,8 +16,8 @@ _Last updated: 2026-12-06_
 ## 1. Principles
 
 1. **Fantasy Grounds tabletop, not generic SaaS.** Black chrome, gold rules,
-   teal actions, painterly depth, condensed uppercase display type. The docs
-   site uses raster texture; the binary reproduces the feel with CSS gradients.
+   teal actions, painterly depth, condensed display type. The docs site uses
+   raster texture; the binary reproduces the feel with CSS gradients.
 2. **Dark only.** There is no light theme. Both Starlight themes already resolve
    to the dark palette; the binary UI sets `color-scheme: dark`.
 3. **Content first.** Dense, readable text; decoration stays in bands, card
@@ -58,13 +58,15 @@ Editing the docs site itself also requires `docs-site/AGENTS.md`.
   --fgce-black: #101010;        /* nav, footer, deep bands */
   --fgce-body: #171a21;         /* page base */
   --fgce-slate: #3d4566;        /* gradient end, feature band */
-  --fgce-gold: #daa520;         /* rules, active nav, h2 */
+  --fgce-gold: #daa520;         /* headings, active nav, accents */
   --fgce-gold-bright: #ffc229;  /* section headings, hovers */
+  --fgce-gold-line: #c49a2a;    /* softer rules, section dividers */
   --fgce-teal: #006a74;         /* primary action */
   --fgce-teal-light: #7ac5cc;   /* links, accent text */
   --fgce-blue: #00bfff;         /* info edges, focus accents */
   --fgce-card: #282d43;         /* card base */
   --fgce-border: rgba(131, 131, 131, 0.7);
+  --fgce-glow: 0 0 18px rgba(122, 197, 204, 0.6);
   --fgce-font-heading: 'Poppins', sans-serif;
   --fgce-font-body: 'Lato', sans-serif;
 }
@@ -109,28 +111,30 @@ The docs site also paints `fgce-body-bg-moon-book-sheet.webp`; the binary does
 **not** bundle that raster art. It uses the same gradient plus a subtle vignette
 so downloaded builds stay logo-and-gradient only (SPEC D-11).
 
-Section bands alternate: `#101010` → `#171a21` → `#3d4566`, separated by a 3px
-gold rule for major transitions.
+Section bands keep the home page moving without a flat background: the step band
+runs `#202020 → #4a516b`, the games band `#201010 → #282b32`, and the promo
+band `#282b32 → #3d4566`, separated by the softer 3px `--fgce-gold-line` rule
+for major transitions. The games and promo sections center their content; no
+raster emblem sits behind the promo copy.
 
 ### Contrast guardrails
 
 - Body text `#e9e9e9` on `#171a21`, gold headings, and teal-light links pass
   WCAG AA.
-- White text on the mac/linux button fills (`#9f9f9f`, `#b48c00`) and the
-  `#d17600` hover orange is borderline for small text — darken those fills or
-  use a dark label in new UI.
+- White text on the `#d17600` hover orange is borderline for small text —
+  darken the fill or use a dark label in new UI.
 - Never signal status with color alone; pair it with text or an icon.
 
 ## 4. Typography
 
 | Role | Font | Size / line | Treatment |
 | --- | --- | --- | --- |
-| Display / section heading | Poppins 700 | 32px / 1.2 | Uppercase, gold or gold-bright, centered |
+| Display / section heading | Poppins 700 | 32px / 1.2 | Uppercase in docs prose; home section headings keep their authored case, gold or gold-bright, centered |
 | Page H1 | Poppins 700 | 32–40px / 1.2 | Uppercase, white |
 | H2 (docs) | Poppins 700 | 1.75rem | Uppercase, gold, 1px gold underline |
 | H3 | Poppins 700 | 1.3rem | Gold-bright |
 | H4 / eyebrow | Poppins 700 | 1.1rem / 12px | Uppercase, teal-light or gold, +0.06em tracking |
-| Card / panel title | Poppins 700 | 23–28px | Uppercase, white |
+| Card / panel title | Poppins 700 | 23–28px | White; home cards keep their authored case, binary panels uppercase |
 | Body (docs) | Lato 400 | 17px / 1.7 | `#e9e9e9` |
 | Lead / subtitle | Lato 400 | 18px / 24px | White, centered |
 | UI body | Lato 400 | 16px / 24px | `#e9e9e9` |
@@ -141,8 +145,9 @@ gold rule for major transitions.
 
 - Headings use Poppins with `letter-spacing: 0.01em`; labels and nav use wider
   tracking (`0.04–0.06em`).
-- Body copy is sentence case. Uppercase is reserved for headings, labels,
-  buttons, and nav.
+- Body copy is sentence case. Uppercase is reserved for labels, buttons, nav,
+  and docs prose headings; the home page keeps authored title case for section
+  headings and card titles.
 - Links are `--fgce-teal-light` with a 45%-opacity underline; hover turns
   `--fgce-gold-bright` and solid.
 - Fonts are OFL-1.1. For the binary, self-host WOFF2 files (Poppins 400/700/900,
@@ -154,13 +159,13 @@ gold rule for major transitions.
 | Token | Value |
 | --- | --- |
 | FG card radius | `24px 24px 6px 6px` |
-| Button radius | `8px` (hero), `24px 24px 6px 6px` (small) |
+| Button radius | `24px` (docs home); `24px 24px 6px 6px` (binary buttons) |
 | Input radius | `6–8px` |
 | Panel radius | `10–16px` (docs), `24px 24px 6px 6px` (FG panels) |
 | Hairline | `1px solid rgba(131, 131, 131, 0.35–0.7)` |
-| Nav rule | `1.5px solid #daa520` |
+| Nav rule | `1.5px solid var(--fgce-gold-line)` |
 | Menu shadow | `0 4px 8px 16px rgba(0, 0, 0, 0.3)` |
-| Hover lift | `filter: brightness(1.08–1.1)` or `translateY(-1px)` |
+| Hover lift | `filter: brightness(1.08–1.1)`, `translateY(-1px)`, or `box-shadow: var(--fgce-glow)` |
 
 Spacing scale: `4, 8, 12, 16, 24, 32, 40, 48, 64, 80, 120` px.
 Containers: page `1400px` (24px gutters), section copy `1180–1240px`, docs prose
@@ -180,8 +185,8 @@ same widths rather than inventing a second grid.
 - Nav: Poppins 15px uppercase white; hover/active gold; 13px below 1200px.
 - The binary uses the minimal product nav: **Library**, **Documentation**
   (published docs site), **GitHub**. No dropdowns and no Download button.
-- Download is a teal filled pill (`8px` radius) with white text on the docs
-  site only.
+- Download is a teal filled pill (`24px` radius, matching the home buttons) with
+  white text on the docs site only; hover turns orange and adds the home glow.
 - Search sits at the far right; at ≤900px collapse nav into the existing
   `<details>` menu pattern. Do not add a second menu button.
 - Dropdowns: `#151515`, gold border, 235px min width, uppercase Lato 13px
@@ -233,11 +238,11 @@ error states keep the panel visible; never render a blank page.
 
 | Class | Spec |
 | --- | --- |
-| `.fgce-hero-button` | 170×48px, teal `#006a74`, 1px blue edge, 8px radius, 14px Poppins uppercase |
+| `.fgce-hero-button` | 170×48px, teal `#006a74`, 1px blue edge, 24px radius, 14px Poppins uppercase |
 | `.fgce-hero-button--black` | `#010101` fill; hover teal |
 | `.fgce-hero-button--purple` | `#490074` fill, `#aa00ff` edge |
 | `.fgce-hero-button--wide` | 250px wide |
-| `.fgce-button` | min 40px high, 8×14px padding, FG card radius, 12px uppercase |
+| `.fgce-button` | docs home: min 40px high, 8×14px padding, `24px` radius, 12px uppercase; the binary keeps the FG card radius |
 | `.fgce-button--green` | `#4c6b22` fill, `#beee11` edge |
 | `.fgce-button--blue` | `#16286f` fill, `#617ce8` edge |
 | `.fgce-button--purple` | `#490074` fill, `#aa00ff` edge |
@@ -249,13 +254,16 @@ actions, “Download XML” and “Download ZIP”. “Download ZIP” always sa
 one-character selection, with an explanatory helper line about macOS Safari
 (D-33, D-40).
 
-`--win` is referenced in `StartSteps.astro` but has no rule yet; it currently
-inherits the default teal. Add a real value or remove the modifier.
+The docs home uses the small button for its step-card links (Quickstart,
+Install, Examples, Local Web UI, Output Format, FAQ). Platform modifiers
+(`--win`, `--mac`, `--linux`) are retired, and the game badge has no inner
+action — the whole circular card is the link.
 
-States: hover brightens or turns orange `#d17600` (hero); active presses
-without moving layout; disabled is 45% opacity, `cursor: not-allowed`, no hover;
-focus-visible is a 2px gold-bright outline with 2px offset. Every icon-only
-button needs an `aria-label`.
+States: hover brightens or turns orange `#d17600` (hero), and every home button
+adds the outer glow (`box-shadow: var(--fgce-glow)`) with a 0.15s ease
+transition. Active presses without moving layout; disabled is 45% opacity,
+`cursor: not-allowed`, no hover; focus-visible is a 2px gold-bright outline with
+2px offset. Every icon-only button needs an `aria-label`.
 
 ### Panels and cards
 
@@ -272,6 +280,11 @@ button needs an `aria-label`.
 - **Docs card:** 1px gray border, 10–16px radius, `#282d43` base, title white,
   description `#e9e9e9`, hover border `#67c1f5` + brightness. Grid: 1 / 2 / 3
   columns at 50rem / 72rem.
+- **Home game badge:** 320px circle (`border-radius: 50%`), 1px gray border,
+  game art cover, centered logo, and a pill `5E` tag. The whole card is the
+  link; there is no inner “Browse Docs” button.
+- **Home promo:** centered heading, copy, and action with no background emblem.
+  The Go emblem appears only inside the “Do I need Go installed?” FAQ answer.
 - Cards are links only when the whole card navigates; otherwise use a normal
   `div` and put actions in the footer.
 
@@ -355,7 +368,10 @@ Poppins uppercase. Keep body text at AA contrast.
 
 `<details>` with 1px teal border, `rgba(0,0,0,.45)` surface, 8px radius,
 16px/20px summary padding, Poppins 1.35rem white summary, green `+` / `–`
-marker (`#beee11`). Use native disclosure for FAQ and advanced options.
+marker (`#beee11`). Use native disclosure for FAQ and advanced options. The home
+“Do I need Go installed?” answer shows the Go emblem only while the item is open:
+a bounded image (max 220px) with an 18px bottom margin so it clears the section
+border.
 
 ### Feedback states
 
@@ -392,7 +408,7 @@ safe default.
 
 ## 8. Motion
 
-- Color/border/background: `0.15s ease`. Shadow/gap: `0.2s ease`.
+- Color/border/background/glow: `0.15s ease`. Shadow/gap: `0.2s ease`.
 - Hover lift: `translateY(-1px)` maximum; no bouncing or scale above 1.02.
 - No parallax, autoplay, or scroll-jacking.
 - Respect `prefers-reduced-motion: reduce`: disable transforms, view
@@ -503,7 +519,7 @@ only explicitly, and swaps error responses by default.
 | Reuse `--fgce-*` tokens and `fgce-` classes | Introduce Tailwind/Material/Bootstrap |
 | Dark surfaces with gold rules | Light backgrounds or pure white panels |
 | FG card radius `24/24/6/6` | Generic 32px rounded rectangles |
-| Poppins uppercase headings + Lato body | New display/body typefaces |
+| Poppins headings + Lato body | New display/body typefaces |
 | Gold focus outlines | Browser-default blue focus rings |
 | Inline SVG icons from the existing set | Emoji as icons or an icon font |
 | Server-rendered fragments | Client-side JSON rendering |

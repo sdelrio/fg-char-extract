@@ -13,7 +13,7 @@ interface Game {
 }
 
 const games: Game[] = [
-	{ name: 'Dungeons & Dragons 5th Edition', logo: 'WOTC.webp', background: 'dnd-5e-bg.jpg', width: 240, label: '5e / 5th Edition' },
+	{ name: 'Dungeons & Dragons 5th Edition', logo: 'WOTC.webp', background: 'dnd-5e-bg.jpg', width: 240, label: '5E' },
 ];
 ---
 
@@ -43,7 +43,6 @@ const games: Game[] = [
 						style={`width:${game.width}px;padding-top:${game.paddingTop ?? 14}px;`}
 					/>
 					{game.label && <span class="fgce-additional-info-label">{game.label}</span>}
-					<span class="fgce-hero-button">Browse Docs</span>
 				</a>
 			))
 		}

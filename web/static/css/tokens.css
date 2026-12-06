@@ -8,11 +8,13 @@
 	--fgce-slate: #3d4566;
 	--fgce-gold: #daa520;
 	--fgce-gold-bright: #ffc229;
+	--fgce-gold-line: #c49a2a;
 	--fgce-teal: #006a74;
 	--fgce-teal-light: #7ac5cc;
 	--fgce-blue: #00bfff;
 	--fgce-card: #282d43;
 	--fgce-border: rgba(131, 131, 131, 0.7);
+	--fgce-glow: 0 0 18px rgba(122, 197, 204, 0.6);
 	--fgce-text: #e9e9e9;
 	--fgce-heading: #ffffff;
 	--fgce-muted: #b9b9b9;

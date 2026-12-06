@@ -198,7 +198,7 @@ function isGroupActive(group: NavGroup): boolean {
 			text-decoration: none;
 			text-transform: uppercase;
 			cursor: pointer;
-			transition: color 0.15s ease, background-color 0.15s ease;
+			transition: color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 		}
 
 		.fgce-nav-link:hover,
@@ -254,7 +254,7 @@ function isGroupActive(group: NavGroup): boolean {
 		.fgce-nav-download {
 			margin-left: 0.35rem;
 			border: 1px solid rgba(0, 191, 255, 0.6);
-			border-radius: 8px;
+			border-radius: 24px;
 			background-color: var(--fgce-teal);
 			padding-inline: 1rem;
 		}
@@ -262,6 +262,7 @@ function isGroupActive(group: NavGroup): boolean {
 		.fgce-nav-download:hover {
 			background-color: #d17600;
 			color: #fff;
+			box-shadow: var(--fgce-glow);
 		}
 
 		.fgce-header-end {
