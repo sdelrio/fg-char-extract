@@ -652,6 +652,7 @@ func TestDetailDownloadLink(t *testing.T) {
 	body := rec.Body.String()
 	for _, want := range []string{
 		"Download XML",
+		`<a class="fgce-button fgce-button--green" href="/characters/id-a/download?name=character_id-a_3.xml"`,
 		`href="/characters/id-a/download?name=character_id-a_3.xml"`,
 		`download="character_id-a_3.xml"`,
 		`aria-label="Download Alice XML"`,
@@ -825,6 +826,7 @@ func TestDetailExtractButton(t *testing.T) {
 	body := rec.Body.String()
 	for _, want := range []string{
 		"Extract this character",
+		`<button class="fgce-button fgce-button--secondary" type="submit" form="extract-form"`,
 		`form="extract-form"`,
 		`name="only"`,
 		`value="id-a"`,

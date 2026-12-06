@@ -486,7 +486,7 @@ func CharacterDetail(data CharacterDetailData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 39, "</dd></dl><div class=\"fgce-detail-actions\"><button class=\"fgce-button fgce-button--green\" type=\"submit\" form=\"extract-form\" name=\"only\" value=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 39, "</dd></dl><div class=\"fgce-detail-actions\"><button class=\"fgce-button fgce-button--secondary\" type=\"submit\" form=\"extract-form\" name=\"only\" value=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -499,7 +499,7 @@ func CharacterDetail(data CharacterDetailData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 40, "\" hx-post=\"/extract\" hx-target=\"#extract-result\" hx-swap=\"innerMorph\" hx-disable=\"this\" hx-indicator=\"#extract-progress\">Extract this character</button> <a class=\"fgce-button fgce-button--secondary\" href=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 40, "\" hx-post=\"/extract\" hx-target=\"#extract-result\" hx-swap=\"innerMorph\" hx-disable=\"this\" hx-indicator=\"#extract-progress\">Extract this character</button> <a class=\"fgce-button fgce-button--green\" href=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
