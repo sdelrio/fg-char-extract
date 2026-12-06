@@ -6,6 +6,7 @@ description: Extract your first Fantasy Grounds character in minutes
 import { Steps } from '@astrojs/starlight/components';
 import Card from '../../components/Card.astro';
 import CardGrid from '../../components/CardGrid.astro';
+import DocFigure from '../../components/DocFigure.astro';
 
 Get up and running with FG Character Extractor in just a few steps. This guide will walk you
 through extracting your first character sheet.
@@ -220,19 +221,15 @@ Prefer clicking to command-line runs? Start the built-in UI instead:
 fg-char-extract --serve "$HOME/SmiteWorks/Fantasy Grounds/campaigns/MyAwesomeCampaign/db.xml"
 ```
 
-<figure class="fgce-doc-shot">
-  <img
-    src="/fg-char-extract/images/screenshots/quickstart-library.png"
-    alt="The local web UI showing a character list with a Barbarian 4 badge, editable filename fields, the Jugador Uno preview, and the Extract and Download actions."
-    width="1440"
-    height="900"
-    loading="lazy"
-  />
-  <figcaption>
-    After loading a campaign: tick characters, edit filenames, preview a sheet,
-    then extract or download.
-  </figcaption>
-</figure>
+<DocFigure
+  src="images/screenshots/quickstart-library.png"
+  alt="The local web UI showing a character list with a Barbarian 4 badge, editable filename fields, the Jugador Uno preview, and the Extract and Download actions."
+  width={1440}
+  height={900}
+>
+  After loading a campaign: tick characters, edit filenames, preview a sheet,
+  then extract or download.
+</DocFigure>
 
 Open the logged `http://127.0.0.1:8080/` URL, tick the characters you want, edit each output
 filename if needed, choose an existing output directory, and press **Extract selected**. Each list
@@ -245,37 +242,29 @@ it names the archive after the loaded campaign file (`.../MyAwesomeCampaign/db.x
 disable **Open “safe” files after downloading** to keep the archive instead of letting Safari
 auto-extract it.
 
-<figure class="fgce-doc-shot">
-  <img
-    src="/fg-char-extract/images/screenshots/quickstart-save-dialog.png"
-    alt="The save dialog centered over the dimmed character library, with a directory list, an editable filename, and Cancel and Use this location actions."
-    width="1440"
-    height="900"
-    loading="lazy"
-  />
-  <figcaption>
-    The save dialog picks an existing output directory and filename for one
-    character; confirming only fills that row’s fields.
-  </figcaption>
-</figure>
+<DocFigure
+  src="images/screenshots/quickstart-save-dialog.png"
+  alt="The save dialog centered over the dimmed character library, with a directory list, an editable filename, and Cancel and Use this location actions."
+  width={1440}
+  height={900}
+>
+  The save dialog picks an existing output directory and filename for one
+  character; confirming only fills that row’s fields.
+</DocFigure>
 
 If you start without a file, the loader lets you type a server-side path or browse for `db.xml`.
 Binding a non-loopback address requires the one-time token printed at startup; open the
 authenticated URL once to set the cookie.
 
-<figure class="fgce-doc-shot">
-  <img
-    src="/fg-char-extract/images/screenshots/quickstart-loader.png"
-    alt="The empty campaign loader with a campaign path field with a placeholder, a Load button, and a Browse button."
-    width="1440"
-    height="900"
-    loading="lazy"
-  />
-  <figcaption>
-    Starting without a file shows the loader, where you can type a server-side
-    path or browse for <code>db.xml</code>.
-  </figcaption>
-</figure>
+<DocFigure
+  src="images/screenshots/quickstart-loader.png"
+  alt="The empty campaign loader with a campaign path field with a placeholder, a Load button, and a Browse button."
+  width={1440}
+  height={900}
+>
+  Starting without a file shows the loader, where you can type a server-side
+  path or browse for <code>db.xml</code>.
+</DocFigure>
 
 ## Troubleshooting
 

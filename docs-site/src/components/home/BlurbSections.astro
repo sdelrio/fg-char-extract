@@ -1,7 +1,12 @@
 ---
+import { versionHref } from '../../lib/version-url.ts';
+
 const base = import.meta.env.BASE_URL.endsWith('/')
 	? import.meta.env.BASE_URL
 	: `${import.meta.env.BASE_URL}/`;
+
+// Internal links stay inside the selected docs version (#54); images stay shared.
+const docHref = (path: string) => versionHref(path, Astro.url.pathname, base);
 ---
 
 <section class="fgce-features-section">
@@ -14,7 +19,7 @@ const base = import.meta.env.BASE_URL.endsWith('/')
 					every flag, exit code and output field. Start with the introduction or jump straight to
 					the command reference.
 				</p>
-				<a href={`${base}introduction/`} class="fgce-hero-button fgce-hero-button--wide">Read the Docs</a>
+				<a href={docHref('introduction/')} class="fgce-hero-button fgce-hero-button--wide">Read the Docs</a>
 			</div>
 			<div class="fgce-blurb-image">
 				<img

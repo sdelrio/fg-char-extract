@@ -3,18 +3,21 @@ import { Icon } from '@astrojs/starlight/components';
 import EditLink from 'virtual:starlight/components/EditLink';
 import LastUpdated from 'virtual:starlight/components/LastUpdated';
 import Logo from './Logo.astro';
+import { versionPrefix } from '../lib/version-url.ts';
 
 const rawBase = import.meta.env.BASE_URL;
 const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
 const pathname = Astro.url.pathname;
-const isHome = pathname === base || pathname === `${base}index.html`;
+// Stay inside the selected docs version, like the header (#54).
+const homeHref = versionPrefix(pathname, base);
+const isHome = pathname === homeHref || pathname === `${homeHref}index.html`;
 
 const project = 'https://github.com/sdelrio/fg-char-extract';
 ---
 
 <footer class="fgce-footer">
 	<div class="fgce-footer-content">
-		<a href={base} class="fgce-footer-logo" aria-label="FG Character Extractor home">
+		<a href={homeHref} class="fgce-footer-logo" aria-label="FG Character Extractor home">
 			<Logo height={52} class="fgce-footer-logo-svg" />
 		</a>
 

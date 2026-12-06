@@ -1,7 +1,15 @@
 ---
 import config from 'virtual:starlight/user-config';
 import Search from 'virtual:starlight/components/Search';
+import VersionSelect from 'starlight-versions/components/VersionSelect.astro';
 import Logo from './Logo.astro';
+import {
+	activeVersion,
+	archivedHref,
+	LATEST_RELEASE_VERSION,
+	versionHref,
+	versionPrefix,
+} from '../lib/version-url.ts';
 
 const rawBase = import.meta.env.BASE_URL;
 const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
@@ -13,9 +21,15 @@ const shouldRenderSearch =
 const pathname = Astro.url.pathname;
 const hasSidebar = Astro.locals.starlightRoute.hasSidebar;
 
+// Every internal link resolves against the selected docs version so an
+// archived page never jumps back to Canary (#54).
+const homeHref = versionPrefix(pathname, base);
+const isArchived = activeVersion(pathname, base) !== undefined;
+const docHref = (path: string) => versionHref(path, pathname, base);
+
 interface NavItem {
 	label: string;
-	href: string;
+	path: string;
 }
 
 interface NavGroup {
@@ -27,50 +41,77 @@ const navGroups: NavGroup[] = [
 	{
 		label: 'Get Started',
 		items: [
-			{ label: 'Introduction', href: `${base}introduction/` },
-			{ label: 'Installation', href: `${base}installation/` },
-			{ label: 'Quickstart', href: `${base}quickstart/` },
+			{ label: 'Introduction', path: 'introduction/' },
+			{ label: 'Installation', path: 'installation/' },
+			{ label: 'Quickstart', path: 'quickstart/' },
 		],
 	},
 	{
 		label: 'Usage',
 		items: [
-			{ label: 'Command Reference', href: `${base}command-reference/` },
-			{ label: 'Output Format', href: `${base}output-format/` },
-			{ label: 'Usage Examples', href: `${base}usage-examples/` },
+			{ label: 'Command Reference', path: 'command-reference/' },
+			{ label: 'Output Format', path: 'output-format/' },
+			{ label: 'Usage Examples', path: 'usage-examples/' },
 		],
 	},
 	{
 		label: 'Development',
 		items: [
-			{ label: 'Building the Project', href: `${base}building-the-project/` },
-			{ label: 'Testing Guide', href: `${base}testing-guide/` },
-			{ label: 'Contributing Guide', href: `${base}contributing-guide/` },
+			{ label: 'Building the Project', path: 'building-the-project/' },
+			{ label: 'Testing Guide', path: 'testing-guide/' },
+			{ label: 'Contributing Guide', path: 'contributing-guide/' },
 		],
 	},
 ];
 
 function isGroupActive(group: NavGroup): boolean {
-	return group.items.some((item) => pathname.startsWith(item.href));
+	return group.items.some((item) => pathname === docHref(item.path));
 }
+
+// The active version exposes only the pages it ships: the v0.2 archive is a
+// single page, so its header keeps Home but drops the page dropdowns. A future
+// full snapshot automatically restores them (#54).
+interface SidebarNode {
+	type: 'link' | 'group';
+	href?: string;
+	entries?: SidebarNode[];
+}
+
+function collectSidebarHrefs(entries: readonly SidebarNode[]): string[] {
+	return entries.flatMap((entry) => {
+		if (entry.type === 'group') return collectSidebarHrefs(entry.entries ?? []);
+		return entry.type === 'link' && entry.href !== undefined ? [entry.href] : [];
+	});
+}
+
+const normalizeHref = (href: string) => href.replace(/\/+$/, '');
+const sidebarHrefs = new Set(
+	collectSidebarHrefs(Astro.locals.starlightRoute.sidebar as SidebarNode[]).map(normalizeHref),
+);
+const visibleNavGroups = navGroups
+	.map((group) => ({
+		...group,
+		items: group.items.filter((item) => sidebarHrefs.has(normalizeHref(docHref(item.path)))),
+	}))
+	.filter((group) => group.items.length > 0);
 ---
 
 <div class="fgce-header">
-	<a href={base} class="fgce-brand" aria-label="FG Character Extractor home">
+	<a href={homeHref} class="fgce-brand" aria-label="FG Character Extractor home">
 		<Logo height={46} class="fgce-brand-logo" />
 	</a>
 
 	<nav class="fgce-nav" aria-label="Main">
 		<a
-			href={base}
-			class:list={['fgce-nav-link', { 'is-active': pathname === base }]}
-			aria-current={pathname === base ? 'page' : undefined}
+			href={homeHref}
+			class:list={['fgce-nav-link', { 'is-active': pathname === homeHref }]}
+			aria-current={pathname === homeHref ? 'page' : undefined}
 		>
 			Home
 		</a>
 
 		{
-			navGroups.map((group) => (
+			visibleNavGroups.map((group) => (
 				<div class:list={['fgce-dropdown', { 'is-active': isGroupActive(group) }]}>
 					<button class="fgce-nav-link fgce-nav-toggle" type="button" aria-haspopup="true">
 						{group.label}
@@ -81,9 +122,12 @@ function isGroupActive(group: NavGroup): boolean {
 					<div class="fgce-dropdown-menu">
 						{group.items.map((item) => (
 							<a
-								href={item.href}
-								class:list={['fgce-dropdown-link', { 'is-active': pathname === item.href }]}
-								aria-current={pathname === item.href ? 'page' : undefined}
+								href={docHref(item.path)}
+								class:list={[
+									'fgce-dropdown-link',
+									{ 'is-active': pathname === docHref(item.path) },
+								]}
+								aria-current={pathname === docHref(item.path) ? 'page' : undefined}
 							>
 								{item.label}
 							</a>
@@ -113,6 +157,21 @@ function isGroupActive(group: NavGroup): boolean {
 	</nav>
 
 	<div class="fgce-header-end">
+		{
+			!isArchived && (
+				<a
+					class="fgce-release"
+					href={archivedHref(LATEST_RELEASE_VERSION, base)}
+					title={`Browse the ${LATEST_RELEASE_VERSION.label} documentation`}
+				>
+					<span class="fgce-release-full">Latest release: {LATEST_RELEASE_VERSION.label}</span>
+					<span class="fgce-release-short">{LATEST_RELEASE_VERSION.label}</span>
+				</a>
+			)
+		}
+
+		<div class="fgce-version"><VersionSelect /></div>
+
 		{shouldRenderSearch && <div class="fgce-search"><Search /></div>}
 
 		{
@@ -124,16 +183,21 @@ function isGroupActive(group: NavGroup): boolean {
 						</svg>
 					</summary>
 					<nav class="fgce-mobile-panel" aria-label="Mobile">
-						<a href={base}>Home</a>
-						{navGroups.map((group) => (
+						<a href={homeHref}>Home</a>
+						{visibleNavGroups.map((group) => (
 							<>
 								<div class="fgce-mobile-group">{group.label}</div>
 								{group.items.map((item) => (
-									<a href={item.href}>{item.label}</a>
+									<a href={docHref(item.path)}>{item.label}</a>
 								))}
 							</>
 						))}
 						<div class="fgce-mobile-group">Project</div>
+						{!isArchived && (
+							<a href={archivedHref(LATEST_RELEASE_VERSION, base)}>
+								Latest release: {LATEST_RELEASE_VERSION.label}
+							</a>
+						)}
 						<a href="https://github.com/sdelrio/fg-char-extract" target="_blank" rel="noreferrer">
 							GitHub
 						</a>
@@ -155,7 +219,7 @@ function isGroupActive(group: NavGroup): boolean {
 	@layer starlight.core {
 		.fgce-header {
 			display: flex;
-			gap: 2rem;
+			gap: 1.5rem;
 			align-items: center;
 			justify-content: space-between;
 			height: 100%;
@@ -171,6 +235,12 @@ function isGroupActive(group: NavGroup): boolean {
 		}
 
 		.fgce-brand-logo {
+			width: auto;
+			height: 46px;
+		}
+
+		/* The logo is a child component, so its SVG needs a global selector. */
+		.fgce-brand :global(svg.fgce-brand-logo) {
 			width: auto;
 			height: 46px;
 		}
@@ -268,8 +338,63 @@ function isGroupActive(group: NavGroup): boolean {
 		.fgce-header-end {
 			display: flex;
 			flex-shrink: 0;
-			gap: 1rem;
+			gap: 0.75rem;
 			align-items: center;
+		}
+
+		/* Canary-only pointer at the newest archived release. It is a link, not a
+		   banner, so the page content keeps the full width (#54). */
+		.fgce-release {
+			padding: 0.35rem 0.6rem;
+			border: 1px solid rgba(218, 165, 33, 0.55);
+			border-radius: 999px;
+			color: var(--fgce-gold);
+			font-family: var(--fgce-font-body);
+			font-size: 12px;
+			font-weight: 700;
+			line-height: 1.1;
+			text-decoration: none;
+			white-space: nowrap;
+		}
+
+		.fgce-release:hover {
+			border-color: var(--fgce-gold);
+			color: #fff;
+		}
+
+		.fgce-release-full {
+			display: none;
+		}
+
+		.fgce-release-short {
+			display: inline;
+		}
+
+		@media (min-width: 1440px) {
+			.fgce-release-full {
+				display: inline;
+			}
+
+			.fgce-release-short {
+				display: none;
+			}
+		}
+
+		.fgce-version {
+			display: flex;
+			align-items: center;
+			padding-inline: 0.35rem;
+			border: 1px solid rgba(131, 131, 131, 0.55);
+			border-radius: 6px;
+			color: #fff;
+		}
+
+		.fgce-version:empty {
+			display: none;
+		}
+
+		.fgce-version :global(starlight-version-select) {
+			display: flex;
 		}
 
 		.fgce-search {
@@ -348,29 +473,117 @@ function isGroupActive(group: NavGroup): boolean {
 			text-transform: uppercase;
 		}
 
-		@media (max-width: 1200px) {
+		/* 13px nav leaves room for the version selector and the release chip. */
+		@media (max-width: 1439px) {
 			.fgce-nav-link {
 				font-size: 13px;
 				padding-inline: 0.5rem;
 			}
 
+			.fgce-brand :global(svg.fgce-brand-logo) {
+				height: 36px;
+			}
+
 			.fgce-search {
-				width: 9rem;
+				width: 10rem;
 			}
 		}
 
-		@media (max-width: 900px) {
+		/* The custom nav needs ~570px; below that the selector and search win. */
+		@media (max-width: 1200px) {
 			.fgce-nav {
 				display: none;
+			}
+
+			.fgce-brand :global(svg.fgce-brand-logo) {
+				height: 32px;
+			}
+
+			.fgce-search {
+				width: 12rem;
 			}
 
 			.fgce-mobile-menu {
 				display: block;
 			}
+		}
+
+		@media (max-width: 900px) {
+			.fgce-header {
+				gap: 1rem;
+			}
 
 			.fgce-search {
 				width: auto;
 			}
+		}
+
+		@media (max-width: 767px) {
+			.fgce-header-end {
+				gap: 0.5rem;
+			}
+
+			.fgce-brand :global(svg.fgce-brand-logo) {
+				height: 26px;
+			}
+
+			.fgce-release {
+				display: none;
+			}
+
+			.fgce-version {
+				padding-inline: 0.2rem;
+			}
+		}
+
+		@media (max-width: 479px) {
+			/* Keep the selector and menu; the modal search needs a wider trigger. */
+			.fgce-search {
+				display: none;
+			}
+		}
+	}
+</style>
+
+<style is:global>
+	/* starlight-versions ships unlayered component styles, so the native
+	   <select> chrome must be overridden outside `@layer starlight.core`;
+	   layering it would lose the cascade. Keep selectors under .fgce-header. */
+	.fgce-header .fgce-version label {
+		color: #fff;
+	}
+
+	.fgce-header .fgce-version label:hover {
+		color: var(--fgce-gold);
+	}
+
+	.fgce-header .fgce-version select {
+		width: 9em;
+		color: #fff;
+		font-family: var(--fgce-font-body);
+		font-size: 13px;
+		font-weight: 700;
+		text-transform: uppercase;
+	}
+
+	.fgce-header .fgce-version option {
+		background-color: #151515;
+		color: #fff;
+	}
+
+	@media (max-width: 767px) {
+		.fgce-header .fgce-version label {
+			/* Reclaim the clock icon's reserved inline padding. */
+			--sl-versions-label-icon-size: 0rem;
+		}
+
+		.fgce-header .fgce-version select {
+			width: 7.5em;
+			font-size: 12px;
+		}
+
+		.fgce-header .fgce-version .label-icon {
+			display: none;
 		}
 	}
 </style>

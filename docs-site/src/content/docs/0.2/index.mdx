@@ -1,0 +1,58 @@
+---
+title: v0.2 documentation
+slug: 0.2
+description: The original v0.2.0 usage guide for FG Character Extractor, preserved for users running the released binary.
+---
+
+:::note[Historical page]
+This site launched after **v0.2.0**, so this page reconstructs the release's
+documentation from its
+[README](https://github.com/sdelrio/fg-char-extract/blob/fg-char-extract-v0.2.0/README.md).
+Commands, options, and output filenames below describe v0.2.0 only. See the
+Canary docs for the current commands, the local web UI, and the `cmd/` layout.
+:::
+
+A Go tool to extract character sheets from a Fantasy Grounds `db.xml` file into
+individual XML files.
+
+## Description
+
+This tool reads a `db.xml` file (typically found in Fantasy Grounds campaign
+folders), parses the `<charsheet>` section, and extracts each character into its
+own file named `character_<ID>_<Level>.xml`.
+
+It filters out sensitive or unnecessary tags like `<public>` and `<holder>`
+information during extraction.
+
+## Setup and Usage
+
+1. **Build the tool:**
+
+   ```bash
+   go build -o fg-char-extract main.go
+   ```
+
+2. **Run extraction:**
+
+   Place your `db.xml` file in the same directory as the executable (or run from
+   the directory containing `db.xml`).
+
+   ```bash
+   ./fg-char-extract
+   ```
+
+3. **Output:**
+
+   The tool generates XML files in the current directory, for example:
+
+   - `character_id-00001_5.xml`
+   - `character_id-00002_3.xml`
+
+## Development
+
+- **Language:** Go 1.22+
+- **Dependencies:** Standard library only (`encoding/xml`)
+
+## License
+
+MIT
