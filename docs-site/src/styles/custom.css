@@ -627,3 +627,28 @@ main:has(.fgce-home) footer.sl-flex {
   color: #fff;
 }
 
+/* Documentation screenshots: keep a dark app capture framed inside the prose
+   column without letting it overflow or dominate the page. */
+@layer starlight.core {
+  .sl-markdown-content .fgce-doc-shot {
+    margin: 1.5rem 0;
+  }
+
+  .sl-markdown-content .fgce-doc-shot img {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    border: 1px solid var(--sl-color-hairline-light);
+    border-radius: 10px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  }
+
+  .sl-markdown-content .fgce-doc-shot figcaption {
+    margin-top: 0.5rem;
+    color: var(--sl-color-gray-3);
+    font-size: 0.875rem;
+    text-align: center;
+  }
+}
+

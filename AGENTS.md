@@ -51,6 +51,7 @@ task test          # generate + go test -v ./...
 task test-e2e      # build the binary and run test/e2e (go test -tags e2e ./test/e2e/...)
 task ui-smoke      # optional Lightpanda DOM/JS smoke + real-Chrome form POSTs (skips if absent)
 task ui-visual     # optional Playwright screenshots at 360/768/1024/1440 (skips if absent)
+task docs-screenshots # regenerate the committed Quickstart UI screenshots (Playwright; skips if absent)
 task run           # go run ./cmd/fg-char-extract ./testdata/db.xml
 task clean         # remove dist/ and generated XML files (db_*.xml, character_*.xml)
 task docs-dev      # docs server at :4321/fg-char-extract/
@@ -70,7 +71,7 @@ Extraction tests use `t.TempDir()`/`t.Chdir()` and check exact bytes, final coll
 `task test-scripts` runs `node --test` on the maintenance scripts; those tests cover pure helpers only and never call `gh`.
 `task gosec` pins gosec v2.30.0 and builds it with the repo's Go toolchain; it must report 0 issues. Every suppression must name its rule and justify it with a `--` reason.
 After a manual review, finish a PR-mode issue with `node scripts/finish-issue.mjs <issue>` (or `--pr <number>`). It squash-merges the reviewed PR, closes the issue if needed, removes the `in-progress` label, drops the `blocked_by` edges this issue owned, and syncs `main`; `--dry-run` prints the plan. It needs a clean working tree and refuses `main` as the PR head.
-Optional browser checks: `task ui-smoke` uses Lightpanda (CDP) to verify app.js/htmx boot, accessibility labels, the save dialog, and an extraction write; it skips when `lightpanda` is absent. Lightpanda needs a test-harness `Headers.prototype[Symbol.iterator]` polyfill for htmx 4. When Chrome or Chromium is installed, the same task also drives a real browser through CDP to submit the loader and `Download ZIP` forms natively; that check skips when no Chrome is found. `task ui-visual` uses the Playwright CLI for screenshots at the DESIGN.md widths, writes them to `dist/ui-screenshots/`, and skips when Playwright or its browsers are absent. Curl remains for HTTP/header checks; neither browser task replaces the Go suite.
+Optional browser checks: `task ui-smoke` uses Lightpanda (CDP) to verify app.js/htmx boot, accessibility labels, the save dialog, and an extraction write; it skips when `lightpanda` is absent. Lightpanda needs a test-harness `Headers.prototype[Symbol.iterator]` polyfill for htmx 4. When Chrome or Chromium is installed, the same task also drives a real browser through CDP to submit the loader and `Download ZIP` forms natively; that check skips when no Chrome is found. `task ui-visual` uses the Playwright CLI for screenshots at the DESIGN.md widths, writes them to `dist/ui-screenshots/`, and skips when Playwright or its browsers are absent. `task docs-screenshots` uses Playwright to regenerate the committed Quickstart images in `docs-site/public/images/screenshots/` from `testdata/db.xml`; it skips the same way and never runs in CI. Curl remains for HTTP/header checks; neither browser task replaces the Go suite.
 
 ## Conventions
 - Idiomatic stdlib Go, tabs, ~80–100 cols. Wrap errors with `%w`; log with an
