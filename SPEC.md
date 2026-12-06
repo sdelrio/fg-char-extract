@@ -213,7 +213,8 @@ Rules:
 
 #### Library state (campaign loaded)
 
-1. Header: logo, “Library”, “Documentation” (published docs site), “GitHub”.
+1. Header: logo, “Library”, “Documentation” (published docs site), “GitHub”;
+   footer: the disclaimer and `Version <build version>`.
 2. Two-column layout: character list (left) and preview (right); stacked below
    900px.
 3. List row: checkbox, name (fallback ID), level badge, ID in muted text, an
@@ -600,6 +601,7 @@ save dialog after an htmx swap.
 | FR-25 | ZIP entries shall use the edited filenames and the same auto-suffix results. | `TestDownloadZip`, `TestDownloadZipCollisions` |
 | FR-26 | `--addr` without `--serve`, unknown flags, and extra filenames shall be usage errors (exit 2); `--help` shall print usage and exit 0. | `TestParseArgs`, `TestMainRunUsageError`, `TestMainRunHelp` |
 | FR-27 | `GET /` shall render the FG shell with the absolute campaign path and character count when a campaign is loaded. | `TestRouterIndexEmpty`, `TestRouterIndexLoaded`, `TestLoadCampaign` |
+| FR-28 | Server-rendered full pages shall show the build version in the footer. | `TestServerShowsVersion`, `TestLayoutShowsVersion` |
 
 ### 5.2 Non-Functional
 
@@ -782,7 +784,7 @@ with the character count, and SIGINT shuts down within 5 seconds.
 | Parser | Name capture (plain and entity-split), missing name fallback, existing golden fixture |
 | Encoder | `encodeCharacter` bytes equal `tests/expected_character_id-00001_4.xml`; ZIP entry bytes match |
 | Filenames | `TestNormalizeFilename` (defaults, extension normalization, invalid names, reserved names, 255-byte limit); `TestAssignUniqueNames` (case-insensitive collisions, `_1` suffixes, per-directory namespaces) |
-| Views | Render `Layout`, `Loader`, `Browse`, `CharacterDetail`, `CharacterList`, `ExtractResult`, and `SaveDialog` to a buffer; assert escaped XML/user data, active row, extraction fields, htmx targets, the htmx config meta, and no inline styles |
+| Views | Render `Layout`, `Loader`, `Browse`, `CharacterDetail`, `CharacterList`, `ExtractResult`, and `SaveDialog` to a buffer; assert escaped XML/user data, active row, extraction fields, htmx targets, the htmx config meta, the footer version, and no inline styles |
 | Loader | `TestServeEmptyLoader`, `TestLoadCampaignRoute`, `TestLoadCampaignRouteInvalidPathKeepsServerAlive`, `TestBrowse`, `TestBrowseInvalidPath`, `TestBrowseRedirectsWhenLoaded` |
 | Handlers | `TestRouterIndexEmpty`, `TestRouterIndexLoaded`, `TestIndexListsCharacters`, `TestCharacterDetail`, `TestFragmentNegotiation`, static cache/missing, 404, 405 |
 | Extraction | `TestExtractSelected`, `TestExtractDefaultFilename`, `TestExtractPerCharacterDirs`, `TestExtractAll`, `TestExtractOnly`, `TestExtractNoSelection`, `TestExtractUnknownID`, `TestExtractBadOutDir`, `TestExtractInvalidFilenameWritesNothing`, `TestExtractCollisions`, `TestExtractFullPagePreservesForm`, `TestExtractWithoutCampaign` (`t.TempDir()` + `t.Chdir()`) |
@@ -793,7 +795,7 @@ with the character count, and SIGINT shuts down within 5 seconds.
 | Ports | `TestListenExplicit`, `TestListenScansRange` (injected range), `TestListenAllBusy`, `TestListenExplicitBusy` |
 | Security | `TestCSRFOrigin`, `TestSameOriginRequest`, `TestSecurityHeaders`, `TestNoInlineStyles`, cache headers |
 | Generated | `task generate-check` fails on stale/missing `*_templ.go`; CI runs it before tests |
-| Server | `TestHTTPServerTimeouts`, `TestLoadCampaign`, `TestServeBadFileBeforeListen`, `TestServeGracefulShutdown`, `-race` |
+| Server | `TestHTTPServerTimeouts`, `TestLoadCampaign`, `TestServeBadFileBeforeListen`, `TestServeGracefulShutdown`, `TestServerShowsVersion`, `-race` |
 | Browser (optional) | `task ui-smoke` (Lightpanda: app.js/htmx boot, accessibility labels, save dialog, extraction) and `task ui-visual` (Playwright screenshots at 360/768/1024/1440); both skip cleanly when the tool is absent |
 | Manual | Keyboard-only pass, screen-reader spot check, save dialog, four viewport widths, no external requests |
 
@@ -878,6 +880,7 @@ useful for HTTP status/header checks but cannot verify the rendered DOM.
 - [x] Add parser, encoder, view, loader, browse, extraction, ZIP, auth, port, and
       server tests.
 - [x] Add CI `generate-check` and `go test -race ./...`.
+- [x] Show the build version in the full-page footer.
 - [x] Run `gofmt`, `go vet ./...`, `task test`, `task build`, and `task ui-smoke`.
 - [x] Update `README.md`, `docs-site/src/content/docs/command-reference.mdx`,
       `quickstart.mdx`, and `usage-examples.mdx` with `--serve`; replace
@@ -903,6 +906,7 @@ useful for HTTP status/header checks but cannot verify the rendered DOM.
   dialog, and extraction.
 - [x] `task ui-visual` produced and we inspected the 360/768/1024/1440
   screenshots.
+- [x] Server-rendered full pages show the build version in the footer.
 - [ ] Manual screen-reader spot check and keyboard-only pass remain for the
   reviewer.
 - [x] `SPEC.md` status markers, `AGENTS.md`, and `DESIGN.md` are consistent.
@@ -940,6 +944,7 @@ useful for HTTP status/header checks but cannot verify the rendered DOM.
 | D-27 | Non-loopback auth | Generate 32 random bytes (`crypto/rand`) as base64url; log one `?token=` URL; a valid query token sets the `fgce_token` HttpOnly/SameSite=Strict/Path=/ cookie and `303` redirects to the clean URL; cookies and query tokens are compared with `subtle.ConstantTimeCompare`; all routes, including `/static/*`, return a self-contained `401` page without credentials |
 | D-28 | Cross-origin protection | Reject unsafe methods when `Origin` is present and its host/scheme does not match the request, or when `Sec-Fetch-Site: cross-site`; respond `403` |
 | D-29 | Phase 5 headers | Every response sets the §4.8 CSP, `nosniff`, and `no-referrer`; `Layout` carries the htmx config meta with `includeIndicatorCSS: false` so no inline styles are needed |
+| D-30 | Version display | Server full pages show `Version <main.version>` in the footer; the value defaults to `dev` and uses the same build injection as the CLI |
 
 No open questions remain. New questions should be added here with a proposed
 default before implementation changes.

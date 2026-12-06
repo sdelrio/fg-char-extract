@@ -45,18 +45,19 @@ type serverConfig struct {
 	Dev          bool
 }
 
-// server is the HTTP handler: campaign state, optional auth token, and the
-// static tree.
+// server is the HTTP handler: campaign state, optional auth token, build
+// version, and the static tree.
 type server struct {
 	mu        sync.RWMutex
 	campaign  *Campaign
 	authToken string
+	version   string
 	static    http.Handler
 	mux       *http.ServeMux
 }
 
 func newServer(dev bool) *server {
-	s := &server{static: staticHandler(staticFS, dev)}
+	s := &server{version: version, static: staticHandler(staticFS, dev)}
 	mux := http.NewServeMux()
 	mux.Handle("GET /static/", s.static)
 	mux.Handle("POST /campaign", http.HandlerFunc(s.handleCampaign))
@@ -77,7 +78,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !sameOriginRequest(r) {
-		renderErrorPage(w, r, http.StatusForbidden,
+		s.renderErrorPage(w, r, http.StatusForbidden,
 			"Cross-origin request blocked",
 			"This form can only be submitted from the server's own origin.")
 		return
@@ -116,21 +117,46 @@ func (s *server) Token() string {
 	return s.authToken
 }
 
+// SetVersion overrides the build version rendered in the UI.
+func (s *server) SetVersion(v string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.version = v
+}
+
+// Version returns the build version rendered in the UI.
+func (s *server) Version() string {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.version
+}
+
+// pageData builds the full-page shell data for this server.
+func (s *server) pageData(
+	title, eyebrow, activeNav string,
+	content templ.Component,
+) views.PageData {
+	return views.PageData{
+		Title:     title,
+		Eyebrow:   eyebrow,
+		ActiveNav: activeNav,
+		Version:   s.Version(),
+		Content:   content,
+	}
+}
+
 func (s *server) handleIndex(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path != "/" {
-		renderErrorPage(w, r, http.StatusNotFound,
+		s.renderErrorPage(w, r, http.StatusNotFound,
 			"Page not found", "The requested page does not exist.")
 		return
 	}
 
 	campaign := s.Campaign()
 	if campaign == nil {
-		renderHTML(w, r, http.StatusOK, views.Layout(views.PageData{
-			Title:     "Load a Campaign",
-			Eyebrow:   "Library",
-			ActiveNav: "library",
-			Content:   views.Loader(views.LoaderData{}),
-		}))
+		renderHTML(w, r, http.StatusOK, views.Layout(s.pageData(
+			"Load a Campaign", "Library", "library",
+			views.Loader(views.LoaderData{}))))
 		return
 	}
 
@@ -141,21 +167,21 @@ func (s *server) handleIndex(w http.ResponseWriter, r *http.Request) {
 // at most once per process; later requests keep the existing campaign.
 func (s *server) handleCampaign(w http.ResponseWriter, r *http.Request) {
 	if s.Campaign() != nil {
-		renderErrorPage(w, r, http.StatusConflict,
+		s.renderErrorPage(w, r, http.StatusConflict,
 			"Campaign already loaded",
 			"A campaign is already loaded. Restart the server to switch campaigns.")
 		return
 	}
 
 	if err := r.ParseForm(); err != nil {
-		renderLoaderError(w, r, http.StatusBadRequest, "",
+		s.renderLoaderError(w, r, http.StatusBadRequest, "",
 			"Could not read the form. Try again.")
 		return
 	}
 
 	raw := strings.TrimSpace(r.FormValue("path"))
 	if raw == "" {
-		renderLoaderError(w, r, http.StatusBadRequest, "",
+		s.renderLoaderError(w, r, http.StatusBadRequest, "",
 			"Enter a campaign path or browse for a db.xml file.")
 		return
 	}
@@ -163,13 +189,13 @@ func (s *server) handleCampaign(w http.ResponseWriter, r *http.Request) {
 	campaign, err := loadCampaign(raw)
 	if err != nil {
 		slog.Warn("Campaign load failed", "path", raw, "error", err)
-		renderLoaderError(w, r, http.StatusBadRequest, raw,
+		s.renderLoaderError(w, r, http.StatusBadRequest, raw,
 			"Could not load that campaign. Check that the path points to a readable db.xml file.")
 		return
 	}
 
 	if !s.setCampaignIfEmpty(campaign) {
-		renderErrorPage(w, r, http.StatusConflict,
+		s.renderErrorPage(w, r, http.StatusConflict,
 			"Campaign already loaded",
 			"A campaign is already loaded. Restart the server to switch campaigns.")
 		return
@@ -193,7 +219,7 @@ func (s *server) handleBrowse(w http.ResponseWriter, r *http.Request) {
 	if raw == "" {
 		cwd, err := os.Getwd()
 		if err != nil {
-			renderBrowseError(w, r, http.StatusBadRequest, "",
+			s.renderBrowseError(w, r, http.StatusBadRequest, "",
 				"Could not determine the working directory.")
 			return
 		}
@@ -201,14 +227,14 @@ func (s *server) handleBrowse(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if strings.ContainsRune(raw, '\x00') {
-		renderBrowseError(w, r, http.StatusBadRequest, "",
+		s.renderBrowseError(w, r, http.StatusBadRequest, "",
 			"Could not open that directory. Check that it exists and is readable.")
 		return
 	}
 
 	abs, err := filepath.Abs(raw)
 	if err != nil {
-		renderBrowseError(w, r, http.StatusBadRequest, raw,
+		s.renderBrowseError(w, r, http.StatusBadRequest, raw,
 			"Could not open that directory. Check that it exists and is readable.")
 		return
 	}
@@ -216,14 +242,14 @@ func (s *server) handleBrowse(w http.ResponseWriter, r *http.Request) {
 
 	info, err := os.Stat(clean)
 	if err != nil || !info.IsDir() {
-		renderBrowseError(w, r, http.StatusBadRequest, clean,
+		s.renderBrowseError(w, r, http.StatusBadRequest, clean,
 			"Could not open that directory. Check that it exists and is readable.")
 		return
 	}
 
 	entries, err := os.ReadDir(clean)
 	if err != nil {
-		renderBrowseError(w, r, http.StatusBadRequest, clean,
+		s.renderBrowseError(w, r, http.StatusBadRequest, clean,
 			"Could not open that directory. Check that it exists and is readable.")
 		return
 	}
@@ -255,12 +281,8 @@ func (s *server) handleBrowse(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	renderHTML(w, r, http.StatusOK, views.Layout(views.PageData{
-		Title:     "Browse",
-		Eyebrow:   "Library",
-		ActiveNav: "library",
-		Content:   views.Browse(data),
-	}))
+	renderHTML(w, r, http.StatusOK, views.Layout(s.pageData(
+		"Browse", "Library", "library", views.Browse(data))))
 }
 
 // handleCharacter renders a character preview, either as an htmx fragment or
@@ -270,7 +292,7 @@ func (s *server) handleCharacter(w http.ResponseWriter, r *http.Request) {
 
 	campaign := s.Campaign()
 	if campaign == nil {
-		renderErrorPage(w, r, http.StatusNotFound,
+		s.renderErrorPage(w, r, http.StatusNotFound,
 			"Character not found",
 			"Load a campaign before previewing a character.")
 		return
@@ -278,7 +300,7 @@ func (s *server) handleCharacter(w http.ResponseWriter, r *http.Request) {
 
 	character := campaign.characterByID(id)
 	if character == nil {
-		renderErrorPage(w, r, http.StatusNotFound,
+		s.renderErrorPage(w, r, http.StatusNotFound,
 			"Character not found",
 			"That character is not in the loaded campaign.")
 		return
@@ -287,7 +309,7 @@ func (s *server) handleCharacter(w http.ResponseWriter, r *http.Request) {
 	detail, err := characterDetail(character)
 	if err != nil {
 		slog.Error("Encoding character preview", "id", character.ID, "error", err)
-		renderErrorPage(w, r, http.StatusInternalServerError,
+		s.renderErrorPage(w, r, http.StatusInternalServerError,
 			"Could not render character",
 			"The character could not be rendered. Check the server log for details.")
 		return
@@ -335,12 +357,8 @@ func (s *server) renderLibrary(
 	status int,
 	data views.LibraryData,
 ) {
-	renderHTML(w, r, status, views.Layout(views.PageData{
-		Title:     "Character Sheets",
-		Eyebrow:   "Extract",
-		ActiveNav: "library",
-		Content:   views.Library(data),
-	}))
+	renderHTML(w, r, status, views.Layout(s.pageData(
+		"Character Sheets", "Extract", "library", views.Library(data))))
 }
 
 func characterItems(characters []Character, outputDir string) []views.CharacterItem {
@@ -378,30 +396,36 @@ func browseHref(dir string) string {
 	return "/browse?" + url.Values{"path": {dir}}.Encode()
 }
 
-func renderLoaderError(w http.ResponseWriter, r *http.Request, status int, path, message string) {
-	renderHTML(w, r, status, views.Layout(views.PageData{
-		Title:     "Load a Campaign",
-		Eyebrow:   "Library",
-		ActiveNav: "library",
-		Content:   views.Loader(views.LoaderData{Path: path, Error: message}),
-	}))
+func (s *server) renderLoaderError(
+	w http.ResponseWriter,
+	r *http.Request,
+	status int,
+	path, message string,
+) {
+	renderHTML(w, r, status, views.Layout(s.pageData(
+		"Load a Campaign", "Library", "library",
+		views.Loader(views.LoaderData{Path: path, Error: message}))))
 }
 
-func renderBrowseError(w http.ResponseWriter, r *http.Request, status int, path, message string) {
-	renderHTML(w, r, status, views.Layout(views.PageData{
-		Title:     "Browse",
-		Eyebrow:   "Library",
-		ActiveNav: "library",
-		Content:   views.Browse(views.BrowseData{Path: path, Error: message}),
-	}))
+func (s *server) renderBrowseError(
+	w http.ResponseWriter,
+	r *http.Request,
+	status int,
+	path, message string,
+) {
+	renderHTML(w, r, status, views.Layout(s.pageData(
+		"Browse", "Library", "library",
+		views.Browse(views.BrowseData{Path: path, Error: message}))))
 }
 
-func renderErrorPage(w http.ResponseWriter, r *http.Request, status int, title, message string) {
-	renderHTML(w, r, status, views.Layout(views.PageData{
-		Title:   title,
-		Eyebrow: "Extract",
-		Content: views.ErrorPanel(message),
-	}))
+func (s *server) renderErrorPage(
+	w http.ResponseWriter,
+	r *http.Request,
+	status int,
+	title, message string,
+) {
+	renderHTML(w, r, status, views.Layout(s.pageData(
+		title, "Extract", "", views.ErrorPanel(message))))
 }
 
 // renderHTML writes an HTML response with the dynamic cache policy.

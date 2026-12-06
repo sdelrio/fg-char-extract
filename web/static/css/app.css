@@ -712,6 +712,14 @@ code {
 	margin: 0;
 }
 
+.fgce-footer p.fgce-footer-version {
+	margin-top: 6px;
+	color: var(--fgce-gold);
+	font-family: var(--fgce-font-mono);
+	font-size: 11px;
+	letter-spacing: 0.04em;
+}
+
 @media (max-width: 900px) {
 	.fgce-topbar {
 		padding: 8px 16px;

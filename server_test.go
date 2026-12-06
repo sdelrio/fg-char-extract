@@ -184,6 +184,20 @@ func TestRouterIndexLoaded(t *testing.T) {
 	}
 }
 
+func TestServerShowsVersion(t *testing.T) {
+	s := newServer(false)
+	s.SetVersion("v9.9.9")
+
+	for _, target := range []string{"/", "/browse", "/missing"} {
+		rec := httptest.NewRecorder()
+		s.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, target, nil))
+
+		if !strings.Contains(rec.Body.String(), "Version v9.9.9") {
+			t.Errorf("GET %s body missing version", target)
+		}
+	}
+}
+
 func TestRouterStaticCache(t *testing.T) {
 	tests := []struct {
 		name   string

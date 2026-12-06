@@ -34,6 +34,20 @@ func TestLayoutAddsHTMXConfigWithoutInlineStyles(t *testing.T) {
 	}
 }
 
+func TestLayoutShowsVersion(t *testing.T) {
+	body := render(t, Layout(PageData{
+		Title:   "Library",
+		Version: "v9.9.9",
+	}))
+
+	if !strings.Contains(body, "fgce-footer-version") {
+		t.Error("layout missing footer version class")
+	}
+	if !strings.Contains(body, "Version v9.9.9") {
+		t.Errorf("layout missing version label: %s", body)
+	}
+}
+
 func TestLoaderEscapesUserData(t *testing.T) {
 	body := render(t, Loader(LoaderData{
 		Path:  `/tmp/<campaign>&"`,

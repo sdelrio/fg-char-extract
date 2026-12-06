@@ -193,6 +193,9 @@ same widths rather than inventing a second grid.
   icon + legal links.
 - Disclaimer is mandatory: **“FG Character Extractor is an unofficial community
   tool and is not affiliated with SmiteWorks.”**
+- The binary footer also shows `Version <build version>` beneath the disclaimer
+  in muted gold monospace type; the value comes from the same build injection
+  as the CLI and defaults to `dev`.
 - Legal links: GitHub · Report an Issue · Releases · Fantasy Grounds, 12px
   uppercase, white → gold hover.
 

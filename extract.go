@@ -289,7 +289,7 @@ func extractResult(targets []extractTarget) views.ExtractResultData {
 func (s *server) handleExtract(w http.ResponseWriter, r *http.Request) {
 	campaign := s.Campaign()
 	if campaign == nil {
-		renderErrorPage(w, r, http.StatusNotFound,
+		s.renderErrorPage(w, r, http.StatusNotFound,
 			"No campaign",
 			"Load a campaign before extracting characters.")
 		return
@@ -340,7 +340,7 @@ func (s *server) handleExtract(w http.ResponseWriter, r *http.Request) {
 func (s *server) handleDownload(w http.ResponseWriter, r *http.Request) {
 	campaign := s.Campaign()
 	if campaign == nil {
-		renderErrorPage(w, r, http.StatusNotFound,
+		s.renderErrorPage(w, r, http.StatusNotFound,
 			"No campaign",
 			"Load a campaign before downloading characters.")
 		return
@@ -387,7 +387,7 @@ func (s *server) handleDownload(w http.ResponseWriter, r *http.Request) {
 func (s *server) handleSaveDialog(w http.ResponseWriter, r *http.Request) {
 	campaign := s.Campaign()
 	if campaign == nil {
-		renderErrorPage(w, r, http.StatusNotFound,
+		s.renderErrorPage(w, r, http.StatusNotFound,
 			"No campaign",
 			"Load a campaign before choosing an output directory.")
 		return
@@ -412,20 +412,20 @@ func (s *server) handleSaveDialog(w http.ResponseWriter, r *http.Request) {
 
 	workDir, err := os.Getwd()
 	if err != nil {
-		renderSaveDialogError(w, r, http.StatusInternalServerError, character, name,
+		s.renderSaveDialogError(w, r, http.StatusInternalServerError, character, name,
 			"Could not determine the working directory.")
 		return
 	}
 	dir, err := resolveDir(query.Get("dir"), workDir)
 	if err != nil {
-		renderSaveDialogError(w, r, http.StatusBadRequest, character, name,
+		s.renderSaveDialogError(w, r, http.StatusBadRequest, character, name,
 			"Could not open that directory. Choose an existing folder.")
 		return
 	}
 
 	entries, err := os.ReadDir(dir)
 	if err != nil {
-		renderSaveDialogError(w, r, http.StatusBadRequest, character, name,
+		s.renderSaveDialogError(w, r, http.StatusBadRequest, character, name,
 			"Could not open that directory. Choose an existing folder.")
 		return
 	}
@@ -526,7 +526,7 @@ func (s *server) renderExtractError(
 	s.renderLibrary(w, r, status, data)
 }
 
-func renderSaveDialogError(
+func (s *server) renderSaveDialogError(
 	w http.ResponseWriter,
 	r *http.Request,
 	status int,
