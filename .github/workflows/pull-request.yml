@@ -91,6 +91,9 @@ jobs:
       - name: Run End-to-End Tests
         run: task test-e2e
 
+      - name: Run gosec
+        run: task gosec
+
   scripts:
     runs-on: ubuntu-latest
     steps:

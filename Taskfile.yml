@@ -3,6 +3,7 @@ version: '3'
 vars:
   PLATFORMS: darwin/amd64 darwin/arm64 windows/amd64 linux/amd64
   VERSION: "{{.VERSION | default \"dev\"}}"
+  GOSEC_VERSION: v2.30.0
 
 tasks:
   default:
@@ -70,6 +71,11 @@ tasks:
     desc: Run the Node tests for scripts/ (no GitHub access)
     cmds:
       - node --test scripts/finish-issue.test.mjs
+
+  gosec:
+    desc: Run gosec with the repository Go toolchain
+    cmds:
+      - go run github.com/securego/gosec/v2/cmd/gosec@{{.GOSEC_VERSION}} -quiet -nosec-require-rules -nosec-require-justification ./...
 
   ui-smoke:
     desc: Optional Lightpanda DOM/JS smoke + real-Chrome form POSTs (skips if absent)
