@@ -10,7 +10,59 @@ templ Library(data LibraryData) {
 					· { characterSummary(len(data.Characters)) }
 				</p>
 			</div>
-			@CharacterList(data.Characters, data.SelectedID)
+			<form id="extract-form" class="fgce-extract-form" method="post" action="/extract">
+				<div class="fgce-output-field">
+					<label class="fgce-label" for="output-dir">Output directory</label>
+					<input
+						class="fgce-input"
+						id="output-dir"
+						name="out"
+						type="text"
+						value={ data.OutputDir }
+						autocomplete="off"
+						spellcheck="false"
+					/>
+				</div>
+				@CharacterList(data.Characters, data.SelectedID)
+				<div class="fgce-form-actions fgce-extract-actions">
+					<button
+						class="fgce-button fgce-button--primary"
+						type="submit"
+						hx-post="/extract"
+						hx-target="#extract-result"
+						hx-swap="innerMorph"
+						hx-disable="this"
+						hx-indicator="#extract-progress"
+					>Extract selected</button>
+					<button
+						class="fgce-button fgce-button--secondary"
+						type="submit"
+						name="all"
+						value="1"
+						hx-post="/extract"
+						hx-target="#extract-result"
+						hx-swap="innerMorph"
+						hx-disable="this"
+						hx-indicator="#extract-progress"
+					>Extract all</button>
+					<button
+						class="fgce-button fgce-button--green"
+						type="submit"
+						formaction="/download"
+						formnovalidate
+					>Download ZIP</button>
+					<p id="extract-progress" class="htmx-indicator fgce-progress" role="status">
+						<span class="fgce-spinner" aria-hidden="true"></span>
+						Extracting…
+					</p>
+				</div>
+			</form>
+			<div id="extract-result" class="fgce-extract-result" aria-live="polite">
+				if data.HasResult {
+					@ExtractResult(data.Result)
+				}
+			</div>
+			<dialog id="save-dialog" class="fgce-dialog" aria-labelledby="save-dialog-title"></dialog>
 		</section>
 		<section id="detail" class="fgce-detail" aria-live="polite" aria-busy="false">
 			@CharacterDetail(data.Detail)
@@ -23,21 +75,60 @@ templ CharacterList(characters []CharacterItem, selectedID string) {
 		for _, character := range characters {
 			<li
 				class="fgce-character-row"
+				data-character-row={ character.ID }
 				if character.ID == selectedID {
 					aria-current="true"
 				}
 			>
-				<a
-					class="fgce-character-link"
-					href={ templ.URL("/characters/" + character.ID) }
-					hx-get={ templ.URL("/characters/" + character.ID) }
-					hx-target="#detail"
-					hx-swap="innerMorph"
-				>
-					<span class="fgce-character-name">{ displayName(character) }</span>
-					<span class="fgce-level-badge">{ levelLabel(character.Level) }</span>
-					<span class="fgce-character-id">{ character.ID }</span>
-				</a>
+				<div class="fgce-character-head">
+					<input
+						class="fgce-checkbox"
+						type="checkbox"
+						id={ "select-" + character.ID }
+						name="id"
+						value={ character.ID }
+						checked?={ character.Selected }
+					/>
+					<label class="fgce-sr-only" for={ "select-" + character.ID }>
+						Select { displayName(character) }
+					</label>
+					<a
+						class="fgce-character-link"
+						href={ templ.URL("/characters/" + character.ID) }
+						hx-get={ templ.URL("/characters/" + character.ID) }
+						hx-target="#detail"
+						hx-swap="innerMorph"
+					>
+						<span class="fgce-character-name">{ displayName(character) }</span>
+						<span class="fgce-level-badge">{ levelLabel(character.Level) }</span>
+						<span class="fgce-character-id">{ character.ID }</span>
+					</a>
+				</div>
+				<div class="fgce-filename-row">
+					<label class="fgce-sr-only" for={ "file-" + character.ID }>
+						Filename for { displayName(character) }
+					</label>
+					<input
+						class="fgce-input fgce-filename-input"
+						id={ "file-" + character.ID }
+						name={ "file_" + character.ID }
+						type="text"
+						value={ character.Filename }
+						autocomplete="off"
+						spellcheck="false"
+						data-filename-input
+					/>
+					<input type="hidden" name={ "dir_" + character.ID } value={ character.Dir } data-dir-input/>
+					<button
+						class="fgce-button fgce-button--secondary fgce-js-only"
+						type="button"
+						data-save-dialog={ character.ID }
+						hx-get={ templ.URL(character.SaveDialogHref) }
+						hx-target="#save-dialog"
+						hx-swap="innerHTML"
+						aria-haspopup="dialog"
+					>Browse…</button>
+				</div>
 			</li>
 		}
 	</ul>
@@ -60,6 +151,20 @@ templ CharacterDetail(data CharacterDetailData) {
 				<dt>Proficiency bonus</dt>
 				<dd>{ data.ProfBonus }</dd>
 			</dl>
+			<div class="fgce-detail-actions">
+				<button
+					class="fgce-button fgce-button--green"
+					type="submit"
+					form="extract-form"
+					name="only"
+					value={ data.Character.ID }
+					hx-post="/extract"
+					hx-target="#extract-result"
+					hx-swap="innerMorph"
+					hx-disable="this"
+					hx-indicator="#extract-progress"
+				>Extract this character</button>
+			</div>
 			<h3 class="fgce-subheading">Filtered XML</h3>
 			<pre class="fgce-xml"><code>{ data.XML }</code></pre>
 		</article>

@@ -59,7 +59,10 @@ func newServer(dev bool) *server {
 	mux.Handle("GET /static/", s.static)
 	mux.Handle("POST /campaign", http.HandlerFunc(s.handleCampaign))
 	mux.Handle("GET /browse", http.HandlerFunc(s.handleBrowse))
+	mux.Handle("GET /save-dialog", http.HandlerFunc(s.handleSaveDialog))
 	mux.Handle("GET /characters/{id}", http.HandlerFunc(s.handleCharacter))
+	mux.Handle("POST /extract", http.HandlerFunc(s.handleExtract))
+	mux.Handle("POST /download", http.HandlerFunc(s.handleDownload))
 	mux.Handle("GET /", http.HandlerFunc(s.handleIndex))
 	s.mux = mux
 	return s
@@ -102,7 +105,7 @@ func (s *server) handleIndex(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	s.renderLibrary(w, r, http.StatusOK, campaign, "", views.CharacterDetailData{})
+	s.renderLibrary(w, r, http.StatusOK, newLibraryData(campaign, "", views.CharacterDetailData{}))
 }
 
 // handleCampaign loads one campaign from a server-side path. Loading succeeds
@@ -244,13 +247,7 @@ func (s *server) handleCharacter(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var character *Character
-	for i := range campaign.Characters {
-		if campaign.Characters[i].ID == id {
-			character = &campaign.Characters[i]
-			break
-		}
-	}
+	character := campaign.characterByID(id)
 	if character == nil {
 		renderErrorPage(w, r, http.StatusNotFound,
 			"Character not found",
@@ -272,7 +269,7 @@ func (s *server) handleCharacter(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	s.renderLibrary(w, r, http.StatusOK, campaign, id, detail)
+	s.renderLibrary(w, r, http.StatusOK, newLibraryData(campaign, id, detail))
 }
 
 // setCampaignIfEmpty installs a campaign only when none is loaded.
@@ -286,35 +283,47 @@ func (s *server) setCampaignIfEmpty(c *Campaign) bool {
 	return true
 }
 
-// renderLibrary writes the loaded-campaign page with the given selection.
+// newLibraryData builds the default loaded-campaign view model.
+func newLibraryData(campaign *Campaign, selectedID string, detail views.CharacterDetailData) views.LibraryData {
+	outputDir := "."
+	if cwd, err := os.Getwd(); err == nil {
+		outputDir = cwd
+	}
+
+	return views.LibraryData{
+		CampaignPath: campaign.Path,
+		Characters:   characterItems(campaign.Characters, outputDir),
+		SelectedID:   selectedID,
+		Detail:       detail,
+		OutputDir:    outputDir,
+	}
+}
+
+// renderLibrary writes the loaded-campaign page.
 func (s *server) renderLibrary(
 	w http.ResponseWriter,
 	r *http.Request,
 	status int,
-	campaign *Campaign,
-	selectedID string,
-	detail views.CharacterDetailData,
+	data views.LibraryData,
 ) {
 	renderHTML(w, r, status, views.Layout(views.PageData{
 		Title:     "Character Sheets",
 		Eyebrow:   "Extract",
 		ActiveNav: "library",
-		Content: views.Library(views.LibraryData{
-			CampaignPath: campaign.Path,
-			Characters:   characterItems(campaign.Characters),
-			SelectedID:   selectedID,
-			Detail:       detail,
-		}),
+		Content:   views.Library(data),
 	}))
 }
 
-func characterItems(characters []Character) []views.CharacterItem {
+func characterItems(characters []Character, outputDir string) []views.CharacterItem {
 	items := make([]views.CharacterItem, len(characters))
 	for i := range characters {
+		filename := characterFilename(&characters[i])
 		items[i] = views.CharacterItem{
-			ID:    characters[i].ID,
-			Name:  characters[i].Name,
-			Level: characters[i].Level,
+			ID:             characters[i].ID,
+			Name:           characters[i].Name,
+			Level:          characters[i].Level,
+			Filename:       filename,
+			SaveDialogHref: saveDialogHref(outputDir, filename, characters[i].ID),
 		}
 	}
 	return items

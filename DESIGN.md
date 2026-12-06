@@ -292,8 +292,16 @@ button needs an `aria-label`.
 - Clicking a directory navigates within the dialog via htmx; the filename field
   keeps its value. “Use this location” closes the dialog and fills the row's
   visible filename and hidden directory fields. It never submits or writes.
-- Without JavaScript, Browse buttons stay hidden and the inline fields work with
-  the global output directory.
+- The row's “Browse…” control carries `hx-get="/save-dialog"` with
+  `hx-target="#save-dialog"` and `hx-swap="innerHTML"`. `app.js` adds the row's
+  current filename and hidden directory to the request, opens the dialog after
+  the swap, and copies the confirmed values back into the row.
+- Without JavaScript, Browse buttons stay hidden (`fgce-js-only`, shown only
+  when `app.js` adds `fgce-js` to `<html>`) and the inline fields work with the
+  global output directory.
+- The result panel swaps with `innerMorph` into `#extract-result`
+  (`aria-live="polite"`), shows the final filename after auto-suffixing in
+  monospace plus the resolved directory, and never navigates away.
 - Mobile: dialog becomes a full-width sheet with 16px margins; actions stack.
 
 ### Tables
@@ -497,6 +505,9 @@ only explicitly, and swaps error responses by default.
 - [ ] Reduced-motion behavior verified.
 - [ ] Footer disclaimer present; asset/font licenses respected.
 - [ ] Checked at 360, 768, 1024, and 1440px with no horizontal scroll.
+- [ ] Optional: `task ui-smoke` (Lightpanda) for DOM/JS/accessibility and
+  `task ui-visual` (Playwright) for review screenshots; both skip when the tool
+  is unavailable.
 
 ## 13. Resolved Design Decisions
 

@@ -66,14 +66,16 @@ func TestCharacterListMarksActiveRow(t *testing.T) {
 	}
 }
 
-// linkContaining returns the anchor element around text so tests can assert
-// that the whole card is inside the link, not just the name.
+// linkContaining returns the anchor element around the visible character name
+// so tests can assert that the whole card is inside the link, not just the
+// name. The row also carries a screen-reader label that mentions the name.
 func linkContaining(t *testing.T, body, text string) string {
 	t.Helper()
 
-	textIndex := strings.Index(body, text)
+	marker := `<span class="fgce-character-name">` + text + `</span>`
+	textIndex := strings.Index(body, marker)
 	if textIndex < 0 {
-		t.Fatalf("body does not contain %q", text)
+		t.Fatalf("body does not contain visible character name %q", text)
 	}
 	start := strings.LastIndex(body[:textIndex], `<a class="fgce-character-link"`)
 	if start < 0 {
