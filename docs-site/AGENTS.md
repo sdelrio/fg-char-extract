@@ -71,6 +71,12 @@ at `/`; released snapshots live under their slug (`/0.2/`). The version selector
 the custom header (the plugin normally injects it through `ThemeSelect`, which this site does not
 use), and Canary pages also show a small “Latest release: v0.2” link.
 
+Spike #55 evaluated serving the latest release at `/` with Canary at `/canary/`. The decision
+record lives in `LATEST-RELEASE-DEFAULT.md` and recommends a single staged build (“A′”); the
+production layout is unchanged until the follow-up implementation lands (SPEC D-49). Run
+`node ../scripts/docs-base-surface.mjs` from this directory to re-measure the hardcoded
+base-path surface before changing any link convention.
+
 - Archived pages and their sidebar config are committed: `src/content/docs/<slug>/` and
   `src/content/versions/<slug>.json`. A build must never create or rewrite them; a stale
   archive is a review diff, not a build artifact.

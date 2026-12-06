@@ -216,7 +216,10 @@ same widths rather than inventing a second grid.
   with the clock icon hidden) and, on Canary pages, a gold “Latest release:
   v0.2” pill that links to `/0.2/`. The pill collapses to `v0.2` between 768
   and 1439px and is hidden below 768px, where the selector already exposes the
-  archive. The selector always stays visible, including at 360px.
+  archive. The selector always stays visible, including at 360px. Spike #55
+  recommends the latest release at `/` and Canary at `/canary/` via a single
+  staged build (SPEC D-49); the shipped UI stays as described here until that
+  follow-up lands.
 - Below 479px the header drops the modal-search trigger so the logo, selector,
   and menu fit a 320px viewport.
 - Dropdowns: `#151515`, gold border, 235px min width, uppercase Lato 13px

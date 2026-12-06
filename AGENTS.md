@@ -23,6 +23,7 @@ test/e2e/                   # compiled-binary journeys behind the e2e build tag
 testdata/                   # db.xml input + expected_character_*.xml golden files
 docs-site/                  # Astro 7 + Starlight docs -> GitHub Pages; versioned Canary + archives
                             # (src/lib/version-url.ts, src/content/versions/) — see docs-site/AGENTS.md
+docs-site/LATEST-RELEASE-DEFAULT.md # #55 spike decision record (recommendation only)
 .github/workflows/          # PR lint/test/docs, release-please, pages, action-pin check
 Taskfile.yml                # canonical task runner
 ```
@@ -57,6 +58,7 @@ task run           # go run ./cmd/fg-char-extract ./testdata/db.xml
 task clean         # remove dist/ and generated XML files (db_*.xml, character_*.xml)
 task docs-dev      # docs server at :4321/fg-char-extract/
 task docs-build    # docs build + link validation + versioned-output guard
+task docs-base-surface # report hardcoded docs base-path surface (#55)
 task test-scripts  # Node tests for scripts/ and the docs-site link helpers
 task gosec         # gosec v2.30.0 via the repo Go toolchain (0 issues required)
 ```
@@ -98,7 +100,7 @@ Optional browser checks: `task ui-smoke` uses Lightpanda (CDP) to verify app.js/
 - Phase 5 (token auth, CSRF/origin checks, security headers, CI, docs) is implemented; keep the docs and spec in sync.
 - Phase 8 (`cmd/` + `internal/` layout, `testdata/` fixtures, `test/e2e`) is implemented; keep SPEC §9, the layout map above, and the docs-site command examples consistent with it.
 - Recently rebuilt the docs site with Fantasy Grounds-themed home sections, branding and art; keep it building and visually consistent.
-- Docs are versioned (SPEC D-48): Canary at `/`, the frozen one-page v0.2 archive at `/0.2/`, a header version selector, and a “Latest release” link. `task docs-build` now fails if a build rewrites the archived sources. Archive v0.3 only at release time.
+- Docs are versioned (SPEC D-48): Canary at `/`, the frozen one-page v0.2 archive at `/0.2/`, a header version selector, and a “Latest release” link. `task docs-build` now fails if a build rewrites the archived sources. Archive v0.3 only at release time. Spike #55 recommended serving the latest release at `/` with Canary at `/canary/` via a single staged build (SPEC D-49, `docs-site/LATEST-RELEASE-DEFAULT.md`); production stays on D-48 until the follow-up implementation.
 - List badges and previews show each class with its level (`Barbarian 4 / Wizard 3`) and fall back to `Level <total>` when a character has no `<classes>` data (SPEC D-39).
 - Goal: polish docs and character-extraction accuracy, then ship through release-please (latest tag `fg-char-extract-v0.2.0`).
 - Before finishing: `task generate-check`, `task test`, `go test -race ./...`, `task test-e2e`, `task test-scripts`, `task gosec`, and `task docs-build` must pass; keep cross-platform builds green.

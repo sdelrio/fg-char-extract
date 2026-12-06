@@ -992,7 +992,7 @@ link/notice, and per-version search metadata.
 | Layout | `TestLayout`: entry point in `cmd/fg-char-extract`, no Go files at the module root, every library package under `internal/`, no `pkg/`, fixtures in `testdata/` |
 | End to end (`//go:build e2e`) | `TestVersionReportsInjectedVersion` (release-style `-X main.version` build), `TestCLIExtract` (golden bytes from the compiled binary, explicit path and default `db.xml`), `TestCLIUsageErrors`, `TestServeWithCampaign` (page, footer version, startup log, SIGINT shutdown), `TestServeLoaderThenLoad` (loader, bad path keeps the server up, load from the UI), `TestServeBadFileExitsBeforeListen`, `TestServeNonLoopbackRequiresToken`; run with `task test-e2e` |
 | Browser (optional) | `task ui-smoke` (Lightpanda: app.js/htmx boot, accessibility labels, save dialog, extraction; Chrome when installed: native loader and Download ZIP form POSTs), `task ui-visual` (Playwright screenshots at 360/768/1024/1440), and `task docs-screenshots` (Playwright Quickstart library/dialog/loader captures from `testdata/db.xml`); all skip cleanly when the tool is absent |
-| Scripts | `task test-scripts` (`node --test`): `parseNumber`, `parseArgs`, `linkedIssue`, `selectPRForIssue`, `hasLabel`, and `parseNumberList`; the docs screenshot plan plus committed 1440×900 PNG size checks; `check-docs-versions` helpers (`parsePorcelain`, `newChanges`, `versionedImageCopies`, `checkDistHtml`); `version-url` helpers (`normalizeBase`, `activeVersion`, `versionHref`, `archivedHref`); helpers stay pure so the tests never call `gh`, launch a browser, or build the site |
+| Scripts | `task test-scripts` (`node --test`): `parseNumber`, `parseArgs`, `linkedIssue`, `selectPRForIssue`, `hasLabel`, and `parseNumberList`; the docs screenshot plan plus committed 1440×900 PNG size checks; `check-docs-versions` helpers (`parsePorcelain`, `newChanges`, `versionedImageCopies`, `checkDistHtml`); `version-url` helpers (`normalizeBase`, `activeVersion`, `versionHref`, `archivedHref`); `docs-base-surface` helpers (`matchDocLinks`, `matchRelativeImports`, `matchCssBaseUrls`, `matchBaseUrlUsages`, `summarize`); helpers stay pure so the tests never call `gh`, launch a browser, or build the site |
 | Manual | Keyboard-only pass, screen-reader spot check, save dialog, four viewport widths, no external requests |
 
 Tests shall not depend on port 8080 being free. Tests that change directory must
@@ -1298,6 +1298,26 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
       `task test-scripts`; document versioning, the release checklist, and the
       shared-image rule in `docs-site/AGENTS.md`.
 
+### Phase 19 — Latest-release-default docs spike `[x]`
+- [x] Measure the hardcoded base-path surface with
+      `scripts/docs-base-surface.mjs` and colocated `node --test` coverage:
+      22 current-doc links, 27 relative component imports, 22 base-aware
+      component references, 9 CSS asset URLs, and 1 Astro base constant
+      (issue #55).
+- [x] Compare options A–D with repo-specific trade-offs, including the
+      `docsLoader` fixed `src/content/docs` root, the plugin's one-way archive
+      transform, and the open upstream starlight-versions#54.
+- [x] Prototype a throwaway dual build and a single staged build locally; both
+      serve a stable root and Canary under `/canary/` with zero broken internal
+      links. The single staged build also gets native selector, notice,
+      version-scoped search, one Pagefind index, and one 5.0 MB artifact.
+- [x] Record the recommendation (single staged build, “A′”), required changes,
+      effort, risks, SEO/sitemap/404 handling, and rollback in
+      `docs-site/LATEST-RELEASE-DEFAULT.md`.
+- [x] Leave production routing, the Pages workflow, and the archive content
+      unchanged; the follow-up implementation issue is still required
+      (D-49).
+
 ## 10. Definition of Done
 
 - [x] All FR/NFR rows have passing automated verification; the remaining manual
@@ -1396,6 +1416,7 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
 | D-46 | Security scan hardening | gosec v2.30.0 (built with the repo Go toolchain) replaces the stale Go 1.26 devbox binary as the canonical scan. Character writes go through `os.Root` with `0600` files, integer parsing checks its errors, and the token redirect is rebuilt as a relative same-origin path. Intentional user-path reads (campaign, browse), the HTTP-only auth cookie, and the redirect helper carry inline `#nosec` justifications; `task gosec` enforces rule IDs and reasons and gates CI |
 | D-47 | Documentation UI screenshots | Capture three 1440×900 viewport PNGs with `scripts/docs-screenshots.mjs` (Playwright, `testdata/db.xml`, `html.fgce-js` ready marker): library with the first character previewed and selected, the save dialog over the dimmed library, and the empty loader. Writes go straight to `docs-site/public/images/screenshots/` so refreshes are a reviewable docs diff. The script rewrites the resolved campaign path to the fixture argument, removes the footer version, and removes the dialog's absolute current-directory line because CSP forbids inline style injection; the screenshot keeps a directory list built from a scratch `dist/` tree instead. `quickstart.mdx` embeds the images with alt text, captions, dimensions, `loading="lazy"`, and the base-path URL, framed by `.fgce-doc-shot` in `@layer starlight.core`; the home FAQ reuses the library capture inside a default-open `<details>` item with `.fgce-faq-shot` and links to `quickstart/#optional-local-web-ui`, and Usage Examples reuses the loader and save-dialog captures. `task docs-screenshots` is local-only and skips when Playwright or its browsers are missing; `scripts/docs-screenshots.test.mjs` keeps the plan and committed PNGs under check (#51) |
 | D-48 | Docs versioning | Use `starlight-versions` 0.10.2 with Canary at `/` and released snapshots under `/<slug>/`; the latest archived release is one selector click away because the plugin cannot mark an archive as the default (upstream HiDeoo/starlight-versions#54). Only `0.2` exists now and it is a one-page historical reconstruction from the `fg-char-extract-v0.2.0` README, not a copy of the current docs; `v0.3` is archived at release time. The custom header renders `VersionSelect` directly (the plugin injects it via `ThemeSelect`, which this site does not use) and adds a Canary-only “Latest release” pill. Because the plugin rewrites Markdown links but not component props, `src/lib/version-url.ts` resolves header, footer, card, and home links against the selected version, and the nav lists only the pages the version ships. Documentation screenshots render through `DocFigure.astro` so archived builds keep images shared. `scripts/check-docs-versions.mjs` guards the result: `task docs-build` snapshots the version dirs, builds, fails on new generated files, and verifies the selector, release link, archive notice, per-version search metadata, and absence of image copies (#54) |
+| D-49 | Latest-release-default docs | Spike #55 recommends a **single staged build** (“A′”): stage the newest archived release as the docs root and the current docs as the `canary` version, then build once at `/fg-char-extract`. This keeps one Pages artifact, one Pagefind index, and the plugin's native selector/notice/version-scoped search while serving stable at `/` and Canary at `/canary/`. The measured rewrite surface is 22 current-doc links and 27 relative imports plus the inverse transform for the stable archive; the 22 `BASE_URL` component references and 9 shared CSS image URLs need no change. `version-url.ts` must recognize `canary` while keeping `LATEST_RELEASE_VERSION` as the newest non-Canary release. The prototype produced 23 HTML files, 0 broken internal links, correct canonical URLs, and a 5.0 MB artifact. A dual build also works but doubles the artifact, build time, and selector logic. Upstream starlight-versions#54 only addresses “latest” banners, not archive-at-root routing, so it is insufficient alone. Production stays on D-48 until the follow-up implementation lands; see `docs-site/LATEST-RELEASE-DEFAULT.md` (#55) |
 
 No open questions remain. New questions should be added here with a proposed
 default before implementation changes.
