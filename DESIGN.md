@@ -196,7 +196,8 @@ same widths rather than inventing a second grid.
 
 ### Header
 
-- 61px black bar, 1.5px gold bottom rule, `position` sticky/fixed as in docs.
+- 61px black bar (`#000000` on the docs site, `--fgce-black` `#202020` in the
+  binary), 1.5px gold bottom rule, `position` sticky/fixed as in docs.
 - Brand: inline SVG logo at 46px high (52px in footer), left aligned.
 - Nav: Poppins 15px uppercase white; hover/active gold; 13px below 1200px.
 - The binary uses the minimal product nav: **Library**, **Documentation**
@@ -210,7 +211,8 @@ same widths rather than inventing a second grid.
 
 ### Footer
 
-- `#101010`, 40px/24px padding, 1400px row: logo, one-line disclaimer, GitHub
+- `#101010` on the docs site; the binary footer uses `--fgce-black`
+  (`#202020`). 40px/24px padding, 1400px row: logo, one-line disclaimer, GitHub
   icon + legal links.
 - Disclaimer is mandatory: **“FG Character Extractor is an unofficial community
   tool and is not affiliated with SmiteWorks.”**
