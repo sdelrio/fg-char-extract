@@ -51,14 +51,14 @@ templ Library(data LibraryData) {
 						formaction="/download"
 						formnovalidate
 						aria-describedby="download-note"
-					>Download selection</button>
+					>Download ZIP</button>
 					<p id="extract-progress" class="htmx-indicator fgce-progress" role="status">
 						<span class="fgce-spinner" aria-hidden="true"></span>
 						Extracting…
 					</p>
 				</div>
 				<p id="download-note" class="fgce-helper">
-					One character downloads as XML; two or more download as fg-characters.zip.
+					Always saves fg-characters.zip. On macOS Safari, disable “Open safe files after downloading” to keep the archive.
 				</p>
 			</form>
 			<div id="extract-result" class="fgce-extract-result" aria-live="polite">

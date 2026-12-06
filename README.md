@@ -34,7 +34,7 @@ It filters out sensitive or unnecessary tags like `<public>` and `<holder>` info
 
 - **Language:** Go 1.25.7+
 - **Runtime:** single binary with no external runtime services; `templ` generates the embedded web views at build time
-- **Web UI:** `./fg-char-extract --serve tests/db.xml` starts the local UI on the first free port in `127.0.0.1:8080–9090`. Load or browse a campaign, preview sheets, download one sheet as XML, choose characters, edit filenames, extract to disk, and download the selection as XML for one character or a ZIP for several.
+- **Web UI:** `./fg-char-extract --serve tests/db.xml` starts the local UI on the first free port in `127.0.0.1:8080–9090`. Load or browse a campaign, preview sheets, download one sheet as XML, choose characters, edit filenames, extract to disk, and download the selection as a ZIP (even for one character).
 - **Non-loopback access:** binding an address such as `--addr 0.0.0.0:8080` prints one authenticated URL; open it to set the session cookie. Without the token every route, including static assets, returns `401`.
 
 ## License

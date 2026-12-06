@@ -92,7 +92,7 @@ async function checkChromeNativeForms() {
 			`/download native form POST returned ${response.status}`,
 		);
 
-		console.log("  - Chrome native form POSTs: Load and Download selection succeeded");
+		console.log("  - Chrome native form POSTs: Load and Download ZIP succeeded");
 	} finally {
 		cdp?.close();
 		await chrome?.stop();

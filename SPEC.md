@@ -1,7 +1,7 @@
 # SPEC.md — FG Character Extractor
 
 **Status:** Living specification (Spec-Driven Development)
-**Baseline:** CLI implemented (v0.2.0) · **Phase 2:** `--serve` skeleton implemented · **Phase 3:** loader, browse, and preview implemented · **Phase 4:** selection, filenames, extraction, and ZIP implemented · **Phase 5:** token auth, hardening, tests, and docs implemented · **Phase 6:** single-character XML download implemented · **Phase 7:** single-selection XML download implemented
+**Baseline:** CLI implemented (v0.2.0) · **Phase 2:** `--serve` skeleton implemented · **Phase 3:** loader, browse, and preview implemented · **Phase 4:** selection, filenames, extraction, and ZIP implemented · **Phase 5:** token auth, hardening, tests, and docs implemented · **Phase 6:** single-character XML download implemented · **Phase 7:** single-selection ZIP clarity implemented
 **Last updated:** 2026-12-06
 **Design contract:** [DESIGN.md](DESIGN.md) · **Agent rules:** [AGENTS.md](AGENTS.md) · [docs-site/AGENTS.md](docs-site/AGENTS.md)
 **View engine:** [`templ`](https://templ.guide/) v0.3.1020 (pinned with a `tool` directive)
@@ -20,7 +20,7 @@ This spec covers:
 2. The **`--serve` feature** (Phases 2–7): the binary serves a loopback web UI
    to load a campaign, browse characters, preview a sheet, choose which
    characters to write, download one sheet as XML, and download the selection
-   as XML for one character or a ZIP for two or more.
+   as a ZIP (including a one-character selection).
 3. The **SDD contract** for implementing and verifying that feature.
 
 ## 2. How to Use This Spec (SDD)
@@ -103,13 +103,13 @@ feature targets the following layout:
 | `main.go` | entry point, flag parsing, exit codes, CLI/server dispatch |
 | `parse.go` | `Character`, `parse`, `skipElement` |
 | `output.go` | `encodeCharacter`, `characterFilename`, `normalizeFilename`, `writeCharacter` |
-| `extract.go` | selection, destination validation, collision suffixes, extraction writes, single-character XML download, one-character XML / multi-character ZIP selection download, extract/download/save-dialog handlers |
+| `extract.go` | selection, destination validation, collision suffixes, extraction writes, single-character XML download, ZIP selection download, extract/download/save-dialog handlers |
 | `auth.go` | token generation, query/cookie auth, Origin checks, CSP/security headers, 401 page |
 | `server.go` | router, campaign state, loader/browse/preview handlers, listener/port selection, shutdown |
 | `web/views/*.templ` | typed components (`Layout`, `Loader`, `Browse`, `CharacterList`, `CharacterDetail`, `SaveDialog`, `ExtractResult`, `ErrorPanel`) |
 | `web/views/*_templ.go` | generated Go views (committed) |
 | `web/static/` | embedded `tokens.css`, `app.css`, `app.js`, vendored htmx 4.0.2, fonts, logo |
-| `main_test.go`, `main_flags_test.go`, `server_test.go`, `server_phase3_test.go`, `extract_test.go`, `auth_test.go` | golden CLI test, flag/exit-code tests, handler/server tests, extraction/XML-or-ZIP download tests, auth/CSRF/header/path tests |
+| `main_test.go`, `main_flags_test.go`, `server_test.go`, `server_phase3_test.go`, `extract_test.go`, `auth_test.go` | golden CLI test, flag/exit-code tests, handler/server tests, extraction/ZIP download tests, auth/CSRF/header/path tests |
 | `tests/` | `db.xml` fixture and expected output |
 | `scripts/` | `update-htmx.mjs`; optional `ui-smoke.mjs` (Lightpanda + real Chrome form POSTs) and `ui-visual.mjs` (Playwright) harnesses |
 | `Taskfile.yml` | build, generate, generate-check, cross-build, test, UI smoke/visual, docs, clean |
@@ -128,9 +128,9 @@ CLI output-path option.
 
 A game master starts one binary, opens a local page, loads a campaign, sees
 every character, clicks one to inspect its sheet, downloads that one sheet as
-XML, chooses which characters to write, and downloads the selection as XML for
-one character or a ZIP for several — without changing the existing CLI behavior
-or XML output.
+XML, chooses which characters to write, and downloads the selection as a ZIP
+(even when only one character is selected) — without changing the existing CLI
+behavior or XML output.
 
 ### 4.2 User Stories
 
@@ -142,9 +142,9 @@ or XML output.
   losing my checkbox selection.
 - **US-5:** I choose which characters to write, edit each output filename, and
   choose the destination directory.
-- **US-6:** I can download the selected characters using the same edited
-  filenames: one character becomes an XML file, two or more become a ZIP. This is
-  never automatic.
+- **US-6:** I can download the selected characters as a ZIP using the same edited
+  filenames, including when only one character is selected; this is never
+  automatic.
 - **US-7:** I can download just the previewed character's filtered XML without
   writing it to disk.
 - **US-8:** If I bind to a non-loopback address, the UI requires a token.
@@ -164,7 +164,7 @@ or XML output.
 | Output filenames | per-character editable, default `character_<ID>_<Level>.xml`; duplicates auto-suffixed |
 | Selection state | checkboxes in the form; no server-side session or persistence |
 | Single-character download | optional GET from the preview; returns the filtered XML with no disk write |
-| Selection download | optional, user-triggered `POST /download`; one character returns XML, two or more return a ZIP; never automatic |
+| Selection download | optional, user-triggered `POST /download`; always a ZIP, including one-character selections; never automatic |
 | Auth | none on loopback; random bearer token on non-loopback |
 | Navigation | minimal product nav: Library, Documentation, GitHub |
 | Binary artwork | project logo + CSS gradients only; no raster FG art |
@@ -237,9 +237,9 @@ Rules:
    `file_<ID>` fields. Without JavaScript the Browse action is hidden and the
    inline filename field remains usable with the global output directory.
 7. Toolbar: global output directory field, “Extract selected”, “Extract all”,
-   and “Download selection” with the note “One character downloads as XML; two
-   or more download as fg-characters.zip.” The download action is explicit and
-   never runs as part of extraction.
+   and “Download ZIP”, with the note “Always saves fg-characters.zip. On macOS
+   Safari, disable ‘Open safe files after downloading’ to keep the archive.” The
+   download action is explicit and never runs as part of extraction.
 8. The global output directory defaults to the absolute working directory. It
    and any per-character directory must already exist and be writable.
 9. Result panel: success/error, count, resolved directory and final filename for
@@ -250,9 +250,9 @@ Phase 3 implements the loader, the server-side browser, the character list, and
 the read-only preview. Phase 4 adds the extraction form: checkboxes, per-row
 filename fields, hidden `dir_<ID>` inputs, the global output directory, the
 save-dialog fragment, extraction results, and the ZIP action. Phase 6 adds the
-preview's single-character **Download XML** action. Phase 7 makes the selection
-download return raw XML when exactly one character is selected, so macOS Safari's
-automatic ZIP extraction cannot discard the archive (issue #32). Detail links
+preview's single-character **Download XML** action. Phase 7 keeps the ZIP
+response for every selection size, including one character, and adds a toolbar
+note about macOS Safari's automatic ZIP extraction (issue #32). Detail links
 still swap only `#detail`; extraction swaps only `#extract-result`, so checkbox
 and filename state outside those targets survive. Browse controls are rendered for
 JavaScript users only (`html.fgce-js`), while the inline filename fields and the
@@ -273,8 +273,8 @@ Phase 2 implements `GET /` (server skeleton showing campaign status) and
 Phase 3 adds `GET /` loader/library states, `POST /campaign`, `GET /browse`, and
 `GET /characters/{id}` with `HX-Request` negotiation. Phase 4 adds
 `GET /save-dialog`, `POST /extract`, and `POST /download`. Phase 6 adds
-`GET /characters/{id}/download`. Phase 7 makes `POST /download` return an XML
-attachment for one character and a ZIP for several. `dev` mode is selected when
+`GET /characters/{id}/download`. Phase 7 documents that `POST /download` always
+returns a ZIP, including a one-character selection. `dev` mode is selected when
 the binary version is `dev`.
 
 | ID | Method / Path | HX-Request | Response |
@@ -286,7 +286,7 @@ the binary version is `dev`.
 | API-05 | `GET /characters/{id}` | no | Full library with selected preview |
 | API-06 | `POST /extract` | yes | `ExtractResult` fragment |
 | API-07 | `POST /extract` | no | Full page with result panel |
-| API-08 | `POST /download` | — | `application/xml` attachment for one character; `application/zip` for two or more |
+| API-08 | `POST /download` | — | `application/zip` attachment |
 | API-09 | `GET /static/{path...}` | — | Embedded CSS/JS/fonts/logo |
 | API-10 | `GET /save-dialog?dir=&name=&id=` | yes | Save-dialog fragment for one character |
 | API-11 | `GET /characters/{id}/download?name=` | — | `application/xml` attachment for one character |
@@ -318,12 +318,12 @@ Request/response details:
   encode every character, then write. A failure in any validation step writes
   nothing. Encoding all documents before the first write also prevents a
   half-written batch on an encoder error.
-- `POST /download` validates IDs and filenames before assembling the response.
-  With exactly one selected character it buffers `encodeCharacter` output and
-  returns that XML as an attachment named with the final filename. With two or
-  more it buffers the archive and sends `fg-characters.zip` containing the final
-  `character_<ID>_<Level>.xml`-style entries, including any auto-suffix. It never
-  writes files.
+- `POST /download` validates IDs and filenames before assembling the archive,
+  buffers the archive so validation errors can still return HTML, then sends
+  `fg-characters.zip` containing the final `character_<ID>_<Level>.xml`-style
+  entries, including any auto-suffix. A one-character selection is still a ZIP
+  with one entry; the UI note documents macOS Safari's automatic extraction.
+  The endpoint never writes files.
 - `GET /save-dialog` accepts `dir` (starting directory; defaults to the working
   directory), `name` (current filename), and `id`. It returns a fragment with
   directory navigation and a filename field. It lists directories only, does not
@@ -359,9 +359,9 @@ Request/response details:
 - Cache policy: HTML (full pages, fragments, errors) is `no-store`; only
   `/static/*` is cacheable. Do not add `immutable` without versioned URLs.
 - ZIP responses set `Content-Disposition: attachment; filename="fg-characters.zip"`
-  and `Cache-Control: no-store`; a one-character selection and the
-  single-character XML endpoint use `Content-Disposition: attachment` with the
-  resolved filename and the same `no-store` policy.
+  and `Cache-Control: no-store`; single-character XML downloads use
+  `Content-Disposition: attachment` with the resolved filename and the same
+  `no-store` policy.
 
 ### 4.7 Domain and Refactor Requirements
 
@@ -390,8 +390,7 @@ func writeCharacter(c *Character) error
 - Extraction orchestration lives in `extract.go`: `selectedCharacters` resolves
   `id`/`all`/`only`, `buildExtractTargets` validates directories and filenames,
   `assignUniqueNames` applies deterministic suffixes, `writeExtractTargets`
-  encodes then writes, and `buildZip` assembles multi-character downloads in
-  memory.
+  encodes then writes, and `buildZip` assembles the download in memory.
 - The server holds one optional `Campaign`:
 
   ```go
@@ -526,14 +525,15 @@ chrome, §7 components, §8 motion, and §9 htmx 4 rules.
   `hx-disable`, `hx-indicator`, `hx-status`. Use `:inherited` deliberately.
 - Detail links use `hx-target="#detail"` and `hx-swap="innerMorph"`; extraction
   uses `hx-target="#extract-result"` and `innerMorph`.
-- Put htmx attributes on the extract submit buttons, not the form, so the
-  download button stays a normal browser submission. The form itself keeps
+- Put htmx attributes on the extract submit buttons, not the form, so the ZIP
+  button stays a normal browser submission. The form itself keeps
   `method="post" action="/extract"` for the no-JavaScript path.
 - `hx-disable` disables submit controls during a request;
   `hx-indicator="#extract-progress"` reveals “Extracting…”.
-- The “Download selection” button uses `formaction="/download"` and is not
-  hijacked by htmx, so the browser handles the attachment. Its `aria-describedby`
-  note explains the one-character XML versus multi-character ZIP outcome.
+- The “Download ZIP” button uses `formaction="/download"` and is not hijacked by
+  htmx, so the browser handles the attachment. Its `aria-describedby` note says
+  the action always saves `fg-characters.zip` and mentions the macOS Safari
+  “Open safe files after downloading” setting.
 - No `hx-push-url` in the MVP; deep links work when typed.
 - Every checkbox has a label containing the character name; every icon-only
   control has `aria-label`.
@@ -557,10 +557,9 @@ Phase 4 puts the extraction form around the list and toolbar.
 panel, uses `form="extract-form"` with `name="only"`, and relies on htmx's
 associated-form submission (and the native `form` attribute without JavaScript).
 The **Download XML** action is a plain `GET` link with `download`, so it triggers
-a file download rather than an htmx swap. The “Download selection” button is a
-normal submit with `formaction="/download"` so htmx never hijacks the attachment
-and the browser saves XML or ZIP according to the selection size. The result
-panel is `aria-live="polite"`. `app.js` adds `fgce-js` to the document root so
+a file download rather than an htmx swap. The “Download ZIP” button is a normal
+submit with `formaction="/download"` so htmx never hijacks the attachment. The
+result panel is `aria-live="polite"`. `app.js` adds `fgce-js` to the document root so
 JavaScript-only Browse controls are hidden without scripting, and it opens the
 save dialog after an htmx swap.
 
@@ -631,7 +630,7 @@ save dialog after an htmx swap.
 | FR-12 | Empty selection shall return 400 and write nothing. | `TestExtractNoSelection` |
 | FR-13 | Unknown IDs shall fail the request before any file is written. | `TestExtractUnknownID` |
 | FR-14 | The result fragment shall show each resolved directory and final filename. | `TestExtractSelected`, `TestExtractCollisions` |
-| FR-15 | `POST /download` shall return one selected character's filtered XML as an attachment, or a ZIP of two or more selected characters, without writing files. | `TestDownloadSingleCharacterXML`, `TestDownloadZip`, `TestDownloadZipCollisions` |
+| FR-15 | `POST /download` shall return a ZIP of the selected characters, including a one-character selection, without writing files. | `TestDownloadSingleCharacterZip`, `TestDownloadZip`, `TestDownloadZipCollisions` |
 | FR-16 | Default port selection shall scan 8080–9090 and exit 1 when all are busy. | `TestListenScansRange`, `TestListenAllBusy`, `TestListenExplicitBusy` |
 | FR-17 | Non-loopback binds shall require a token; a valid `?token=` sets a cookie and redirects, and startup logs the authenticated URL. | `TestTokenAuth`, `TestStartupAuth` |
 | FR-18 | Loopback binds shall not require a token. | `TestLoopbackNoToken` |
@@ -715,18 +714,18 @@ Given no ticked characters,
 when I press “Extract selected”,
 then the result shows “Select at least one character” and writes nothing.
 
-**A-9 Selection download**
+**A-9 Selection download (ZIP)**
 Given two ticked characters with edited filenames,
-when I press “Download selection”,
+when I press “Download ZIP”,
 then the browser downloads `fg-characters.zip` containing both edited entries
 and no files are written.
 
 **A-29 Single-selection download**
 Given exactly one ticked character with an edited filename,
-when I press “Download selection”,
-then the browser downloads that `.xml` name with bytes equal to the CLI output,
-no archive is produced, and no files are written to disk. This survives macOS
-Safari's automatic ZIP extraction because the response is not an archive.
+when I press “Download ZIP”,
+then the browser downloads `fg-characters.zip` containing that one `.xml` entry
+with bytes equal to the CLI output, and no files are written to disk. The button
+note documents that macOS Safari may auto-extract the archive.
 
 **A-10 Deep link**
 Given a loaded campaign,
@@ -761,7 +760,7 @@ when a browser submits a form from another origin or with
 `Sec-Fetch-Site: cross-site` or a bare `Origin: null`,
 then the request returns `403` and changes no state.
 Native form POSTs that Chrome sends as `Origin: null` with
-`Sec-Fetch-Site: same-origin` succeed (loader, extract, and selection download).
+`Sec-Fetch-Site: same-origin` succeed (loader, extract, and ZIP download).
 
 **A-28 Single-character download**
 Given a previewed character with an edited filename,
@@ -844,11 +843,11 @@ with the character count, and SIGINT shuts down within 5 seconds.
 | Parser | Name capture (plain and entity-split), missing name fallback, existing golden fixture |
 | Encoder | `encodeCharacter` bytes equal `tests/expected_character_id-00001_4.xml`; ZIP entry bytes match |
 | Filenames | `TestNormalizeFilename` (defaults, extension normalization, invalid names, reserved names, 255-byte limit); `TestAssignUniqueNames` (case-insensitive collisions, `_1` suffixes, per-directory namespaces) |
-| Views | Render `Layout`, `Loader`, `Browse`, `CharacterDetail`, `CharacterList`, `ExtractResult`, and `SaveDialog` to a buffer; assert escaped XML/user data, active row, extraction fields, the Download XML `href`/`download`/`aria-label`, the Download selection note, htmx targets, the htmx config meta, the footer version, and no inline styles |
+| Views | Render `Layout`, `Loader`, `Browse`, `CharacterDetail`, `CharacterList`, `ExtractResult`, and `SaveDialog` to a buffer; assert escaped XML/user data, active row, extraction fields, the Download XML `href`/`download`/`aria-label`, the Download ZIP note, htmx targets, the htmx config meta, the footer version, and no inline styles |
 | Loader | `TestServeEmptyLoader`, `TestLoadCampaignRoute`, `TestLoadCampaignRouteInvalidPathKeepsServerAlive`, `TestBrowse`, `TestBrowseInvalidPath`, `TestBrowseRedirectsWhenLoaded` |
 | Handlers | `TestRouterIndexEmpty`, `TestRouterIndexLoaded`, `TestIndexListsCharacters`, `TestCharacterDetail`, `TestFragmentNegotiation`, static cache/missing, 404, 405 |
 | Extraction | `TestExtractSelected`, `TestExtractDefaultFilename`, `TestExtractPerCharacterDirs`, `TestExtractAll`, `TestExtractOnly`, `TestExtractNoSelection`, `TestExtractUnknownID`, `TestExtractBadOutDir`, `TestExtractInvalidFilenameWritesNothing`, `TestExtractCollisions`, `TestExtractFullPagePreservesForm`, `TestExtractWithoutCampaign` (`t.TempDir()` + `t.Chdir()`) |
-| Download | `TestDownloadSingleCharacterXML` (one selection: XML headers, edited/default filename, CLI bytes, no disk writes), `TestDownloadZip`, `TestDownloadZipCollisions`, `TestDownloadZipEntryNamesAreSafe`, `TestDownloadInvalidFilename` (ZIP bytes, edited names, suffixes, plain entry names); `TestCharacterDownload`, `TestCharacterDownloadCustomFilename`, `TestCharacterDownloadInvalidFilename`, `TestCharacterDownloadUnknownID`, `TestCharacterDownloadWithoutCampaign`, `TestDetailDownloadLink`, `TestDetailDownloadLinkUsesEditedFilename` (single XML bytes, headers, filename validation, 404, plain GET link) |
+| Download | `TestDownloadSingleCharacterZip` (one selection: ZIP headers, edited/default entry name, CLI bytes, no disk writes), `TestDownloadZip`, `TestDownloadZipCollisions`, `TestDownloadZipEntryNamesAreSafe`, `TestDownloadInvalidFilename` (ZIP bytes, edited names, suffixes, plain entry names); `TestCharacterDownload`, `TestCharacterDownloadCustomFilename`, `TestCharacterDownloadInvalidFilename`, `TestCharacterDownloadUnknownID`, `TestCharacterDownloadWithoutCampaign`, `TestDetailDownloadLink`, `TestDetailDownloadLinkUsesEditedFilename` (single XML bytes, headers, filename validation, 404, plain GET link) |
 | Save dialog | `TestSaveDialog`, `TestSaveDialogInvalidDir`, `TestSaveDialogUnknownID`, plus `TestLibraryExtractionForm` and `TestDetailExtractButton` for markup |
 | Paths | Campaign path resolved to absolute; duplicate IDs rejected; `TestPathValidation` covers NUL paths for browse, save dialog, and campaign loading |
 | Auth | `TestGenerateToken`, `TestTokensEqual`, `TestAuthenticatedURL`, `TestStartupAuth`, `TestTokenAuth` (query token, cookie round-trip, static assets, 401, tampered cookie), `TestLoopbackNoToken` |
@@ -856,7 +855,7 @@ with the character count, and SIGINT shuts down within 5 seconds.
 | Security | `TestCSRFOrigin`, `TestSameOriginRequest`, `TestNativeFormPostOriginNull`, `TestSecurityHeaders`, `TestNoInlineStyles`, cache headers |
 | Generated | `task generate-check` fails on stale/missing `*_templ.go`; CI runs it before tests |
 | Server | `TestHTTPServerTimeouts`, `TestLoadCampaign`, `TestServeBadFileBeforeListen`, `TestServeGracefulShutdown`, `TestServerShowsVersion`, `-race` |
-| Browser (optional) | `task ui-smoke` (Lightpanda: app.js/htmx boot, accessibility labels, save dialog, extraction; Chrome when installed: native loader and Download selection form POSTs) and `task ui-visual` (Playwright screenshots at 360/768/1024/1440); both skip cleanly when the tool is absent |
+| Browser (optional) | `task ui-smoke` (Lightpanda: app.js/htmx boot, accessibility labels, save dialog, extraction; Chrome when installed: native loader and Download ZIP form POSTs) and `task ui-visual` (Playwright screenshots at 360/768/1024/1440); both skip cleanly when the tool is absent |
 | Manual | Keyboard-only pass, screen-reader spot check, save dialog, four viewport widths, no external requests |
 
 Tests shall not depend on port 8080 being free. Tests that change directory must
@@ -967,14 +966,14 @@ checks but cannot verify the rendered DOM or browser referrer policy.
 - [x] Update `SPEC.md`, `DESIGN.md`, `AGENTS.md`, `docs-site/AGENTS.md`, and the
       user-facing docs pages.
 
-### Phase 7 — Single-selection XML download `[x]`
-- [x] Make `POST /download` return one selected character's filtered XML with the
-      resolved edited/default filename and attachment headers; keep the ZIP for
-      two or more characters (FR-15, A-29, issue #32).
-- [x] Rename the toolbar action to “Download selection” and explain the outcome
-      with an accessible note.
-- [x] Add `TestDownloadSingleCharacterXML` for headers, bytes, filenames, and no
-      disk writes; update the form-markup test.
+### Phase 7 — Single-selection ZIP clarity `[x]`
+- [x] Keep `POST /download` ZIP-only for every selection size, including one
+      character, and keep the **Download ZIP** label (FR-15, A-29, issue #32).
+- [x] Add an accessible toolbar note that the action always saves
+      `fg-characters.zip` and mention the macOS Safari “Open safe files after
+      downloading” setting.
+- [x] Add `TestDownloadSingleCharacterZip` for ZIP headers, entry bytes,
+      filenames, and no disk writes; update the form-markup test.
 - [x] Update `SPEC.md`, `DESIGN.md`, `AGENTS.md`, `docs-site/AGENTS.md`, and the
       user-facing docs pages.
 
@@ -996,8 +995,8 @@ checks but cannot verify the rendered DOM or browser referrer policy.
   screenshots.
 - [x] Server-rendered full pages show the build version in the footer.
 - [x] The preview downloads one character's filtered XML without writing files.
-- [x] A one-character “Download selection” returns XML and several return ZIP;
-      the behavior is documented and tested.
+- [x] “Download ZIP” always returns an archive, including a one-character
+      selection; the Safari caveat is documented and tested.
 - [ ] Manual screen-reader spot check and keyboard-only pass remain for the
   reviewer.
 - [x] `SPEC.md` status markers, `AGENTS.md`, and `DESIGN.md` are consistent.
@@ -1038,7 +1037,7 @@ checks but cannot verify the rendered DOM or browser referrer policy.
 | D-30 | Version display | Server full pages show `Version <main.version>` in the footer; the value defaults to `dev` and uses the same build injection as the CLI |
 | D-31 | Native form referrer policy | `Referrer-Policy: same-origin` instead of `no-referrer`: Chrome serializes `Origin: null` on native form POSTs from a `no-referrer` document, which broke loader load and ZIP download (#30). Defense in depth accepts `null` only with `Sec-Fetch-Site: same-origin`. `task ui-smoke` verifies native POSTs in real Chrome when available |
 | D-32 | Single-character download | The preview uses a plain `GET /characters/{id}/download?name=…` link with `download` and no `hx-get`. `name` is validated with the extraction rules and empty input uses `character_<ID>_<Level>.xml`; the preview falls back to the default if the suggested name is invalid, while the endpoint returns `400`. The body is the same `encodeCharacter` document as the CLI/preview, so the action never writes to disk. `app.js` forwards the row's current filename to the detail request (#31) |
-| D-33 | One-character selection download | `POST /download` returns raw XML when exactly one character is selected, named with the resolved edited/default filename; two or more return `fg-characters.zip`. macOS Safari's “Open safe files” auto-extracts one-entry ZIPs and can discard the archive, so one selected character looked like a stray XML download (#32). The toolbar action becomes “Download selection” with an `aria-describedby` note. Invalid filenames still return `400` before any response. |
+| D-33 | One-character selection download | Keep `POST /download` ZIP-only for every selection size and keep the “Download ZIP” label. macOS Safari's “Open safe files” auto-extracts one-entry ZIPs and can discard the archive, so the toolbar adds an accessible note that the action always saves `fg-characters.zip` and points to the Safari setting (#32). A one-character test covers the ZIP headers and entry bytes. |
 
 No open questions remain. New questions should be added here with a proposed
 default before implementation changes.
