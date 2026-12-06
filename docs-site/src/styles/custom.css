@@ -650,5 +650,35 @@ main:has(.fgce-home) footer.sl-flex {
     font-size: 0.875rem;
     text-align: center;
   }
+
+  /* Home FAQ: reuse the Quickstart library capture as a compact product shot. */
+  .fgce-home .fgce-faq-shot {
+    max-width: 900px;
+    margin: 0 auto 24px;
+    padding-inline: 28px;
+  }
+
+  .fgce-home .fgce-faq-shot img {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    border: 1px solid rgba(122, 197, 204, 0.45);
+    border-radius: 10px;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5);
+  }
+
+  .fgce-home .fgce-faq-shot figcaption {
+    margin-top: 12px;
+    color: #dce8ff;
+    font-family: var(--fgce-font-body);
+    font-size: 15px;
+    line-height: 1.6;
+    text-align: center;
+  }
+
+  .fgce-home .fgce-faq-shot figcaption a {
+    color: var(--fgce-teal-light);
+  }
 }
 
