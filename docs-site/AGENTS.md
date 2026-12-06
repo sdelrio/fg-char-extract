@@ -40,7 +40,8 @@ This directory holds the Astro + Starlight site published to
 - Describe the app as a **single binary with no external runtime**, not “zero
   dependencies”. Document `--serve` as the current UI (loader, browse, preview,
   single-character XML download, extract, always-ZIP selection download including
-  one-character selections) and mention the non-loopback token requirement.
+  one-character selections, and the campaign-named archive such as
+  `db-characters.zip`) and mention the non-loopback token requirement.
 - Build and run commands come from the module root and target the entry point:
   `go build -o fg-char-extract ./cmd/fg-char-extract` and
   `go run ./cmd/fg-char-extract …`. The library code lives under `internal/`

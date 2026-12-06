@@ -96,6 +96,7 @@ type LibraryData struct {
 	SelectedID   string
 	Detail       CharacterDetailData
 	OutputDir    string
+	ZipFilename  string
 	HasResult    bool
 	Result       ExtractResultData
 }

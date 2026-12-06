@@ -299,7 +299,7 @@ func (s *Server) handleCharacter(w http.ResponseWriter, r *http.Request) {
 	}
 
 	detail, err := characterDetail(c,
-		character.CampaignBase(campaign.Path), r.URL.Query().Get("name"))
+		character.CampaignStem(campaign.Path), r.URL.Query().Get("name"))
 	if err != nil {
 		slog.Error("Encoding character preview", "id", c.ID, "error", err)
 		s.renderErrorPage(w, r, http.StatusInternalServerError,
@@ -323,13 +323,14 @@ func newLibraryData(campaign *character.Campaign, selectedID string, detail view
 		outputDir = cwd
 	}
 
-	campaignBase := character.CampaignBase(campaign.Path)
+	campaignBase := character.CampaignStem(campaign.Path)
 	return views.LibraryData{
 		CampaignPath: campaign.Path,
 		Characters:   characterItems(campaign.Characters, campaignBase, outputDir),
 		SelectedID:   selectedID,
 		Detail:       detail,
 		OutputDir:    outputDir,
+		ZipFilename:  campaignZipFilename(campaign.Path),
 	}
 }
 

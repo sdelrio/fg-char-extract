@@ -245,8 +245,9 @@ error states keep the panel visible; never render a blank page.
 Action mapping: teal primary = “Load” and “Extract selected”; black secondary =
 “Browse…”, “Extract all”, and “Extract this character”; green = the two download
 actions, “Download XML” and “Download ZIP”. “Download ZIP” always saves
-`fg-characters.zip`, including a one-character selection, with an explanatory
-helper line about macOS Safari (D-33).
+`<campaign-stem>-characters.zip` (for example `db-characters.zip`), including a
+one-character selection, with an explanatory helper line about macOS Safari
+(D-33, D-40).
 
 `--win` is referenced in `StartSteps.astro` but has no rule yet; it currently
 inherits the default teal. Add a real value or remove the modifier.

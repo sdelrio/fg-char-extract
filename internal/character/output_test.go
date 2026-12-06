@@ -60,32 +60,6 @@ func TestEncodeCharacterMatchesGolden(t *testing.T) {
 	}
 }
 
-func TestCampaignBase(t *testing.T) {
-	tests := []struct {
-		name string
-		path string
-		want string
-	}{
-		{name: "fixture path", path: "tests/db.xml", want: "db"},
-		{name: "preserves spaces and case", path: "campaigns/Curse of Strahd.xml", want: "Curse of Strahd"},
-		{name: "strips only the last extension", path: "my.campaign.xml", want: "my.campaign"},
-		{name: "path without extension", path: "db", want: "db"},
-		{name: "absolute path", path: "/tmp/campaigns/db.xml", want: "db"},
-		{name: "trailing separator", path: "campaigns/", want: "campaigns"},
-		{name: "empty stem falls back", path: ".xml", want: "character"},
-		{name: "empty path falls back", path: "", want: "character"},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-			if got := character.CampaignBase(tt.path); got != tt.want {
-				t.Errorf("CampaignBase(%q) = %q, want %q", tt.path, got, tt.want)
-			}
-		})
-	}
-}
-
 func TestCharacterFilename(t *testing.T) {
 	tests := []struct {
 		name         string

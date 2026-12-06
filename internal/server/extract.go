@@ -50,7 +50,7 @@ func (s *Server) handleExtract(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	targets, err := extract.BuildTargets(characters,
-		character.CampaignBase(campaign.Path), state.Out, state.Files, state.Dirs)
+		character.CampaignStem(campaign.Path), state.Out, state.Files, state.Dirs)
 	if err != nil {
 		s.renderExtractError(w, r, campaign, state, http.StatusBadRequest, err.Error())
 		return
@@ -79,6 +79,28 @@ func (s *Server) handleExtract(w http.ResponseWriter, r *http.Request) {
 	s.renderLibrary(w, r, http.StatusOK, data)
 }
 
+// campaignZipFilename names the selection archive after the loaded campaign
+// file: /campaigns/db.xml -> db-characters.zip. A path without a usable stem
+// falls back to characters.zip.
+func campaignZipFilename(path string) string {
+	stem := character.CampaignStem(path)
+	if stem == "" {
+		return "characters.zip"
+	}
+	return stem + "-characters.zip"
+}
+
+// attachmentDisposition builds an RFC 2231-safe Content-Disposition value.
+// FormatMediaType quotes and escapes the name, and percent-encodes non-ASCII
+// ones, so a campaign file name cannot inject header lines.
+func attachmentDisposition(filename string) string {
+	disposition := mime.FormatMediaType("attachment", map[string]string{"filename": filename})
+	if disposition == "" {
+		return `attachment; filename="characters.zip"`
+	}
+	return disposition
+}
+
 // handleDownload sends the selected characters as an in-memory ZIP.
 func (s *Server) handleDownload(w http.ResponseWriter, r *http.Request) {
 	campaign := s.Campaign()
@@ -102,7 +124,7 @@ func (s *Server) handleDownload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	targets, err := extract.BuildDownloadTargets(characters,
-		character.CampaignBase(campaign.Path), state.Files)
+		character.CampaignStem(campaign.Path), state.Files)
 	if err != nil {
 		s.renderExtractError(w, r, campaign, state, http.StatusBadRequest, err.Error())
 		return
@@ -118,7 +140,7 @@ func (s *Server) handleDownload(w http.ResponseWriter, r *http.Request) {
 	slog.Info("Characters downloaded", "count", len(targets))
 
 	w.Header().Set("Content-Type", "application/zip")
-	w.Header().Set("Content-Disposition", `attachment; filename="fg-characters.zip"`)
+	w.Header().Set("Content-Disposition", attachmentDisposition(campaignZipFilename(campaign.Path)))
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Content-Length", strconv.Itoa(len(archive)))
 	w.WriteHeader(http.StatusOK)
@@ -147,7 +169,7 @@ func (s *Server) handleCharacterDownload(w http.ResponseWriter, r *http.Request)
 	}
 
 	name, err := character.NormalizeFilename(r.URL.Query().Get("name"),
-		character.CampaignBase(campaign.Path), c)
+		character.CampaignStem(campaign.Path), c)
 	if err != nil {
 		s.renderErrorPage(w, r, http.StatusBadRequest,
 			"Could not download character",
@@ -164,7 +186,7 @@ func (s *Server) handleCharacterDownload(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	disposition := mime.FormatMediaType("attachment", map[string]string{"filename": name})
+	disposition := attachmentDisposition(name)
 	slog.Info("Character downloaded", "id", c.ID, "filename", name)
 
 	w.Header().Set("Content-Type", "application/xml; charset=utf-8")
@@ -201,7 +223,7 @@ func (s *Server) handleSaveDialog(w http.ResponseWriter, r *http.Request) {
 
 	name := strings.TrimSpace(query.Get("name"))
 	if name == "" {
-		name = character.Filename(character.CampaignBase(campaign.Path), c)
+		name = character.Filename(character.CampaignStem(campaign.Path), c)
 	}
 
 	workDir, err := os.Getwd()

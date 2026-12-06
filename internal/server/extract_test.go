@@ -3,6 +3,7 @@ package server_test
 import (
 	"archive/zip"
 	"bytes"
+	"html"
 	"io"
 	"mime"
 	"net/http"
@@ -384,6 +385,22 @@ func readZipEntries(t *testing.T, data []byte) map[string][]byte {
 	return entries
 }
 
+func assertAttachmentFilename(t *testing.T, rec *httptest.ResponseRecorder, want string) {
+	t.Helper()
+
+	header := rec.Header().Get("Content-Disposition")
+	mediatype, params, err := mime.ParseMediaType(header)
+	if err != nil {
+		t.Fatalf("ParseMediaType(%q) failed: %v", header, err)
+	}
+	if mediatype != "attachment" {
+		t.Errorf("Content-Disposition type = %q, want attachment", mediatype)
+	}
+	if got := params["filename"]; got != want {
+		t.Errorf("Content-Disposition filename = %q, want %q", got, want)
+	}
+}
+
 func TestDownloadZip(t *testing.T) {
 	fixture := twoCharacterFixture(t)
 	s := loadedServer(t, fixture)
@@ -402,9 +419,7 @@ func TestDownloadZip(t *testing.T) {
 	if ct := rec.Header().Get("Content-Type"); ct != "application/zip" {
 		t.Errorf("Content-Type = %q, want application/zip", ct)
 	}
-	if cd := rec.Header().Get("Content-Disposition"); !strings.Contains(cd, "fg-characters.zip") {
-		t.Errorf("Content-Disposition = %q, want fg-characters.zip", cd)
-	}
+	assertAttachmentFilename(t, rec, "db-characters.zip")
 
 	entries := readZipEntries(t, rec.Body.Bytes())
 	want := fixtureCharacterBytes(t, fixture)
@@ -419,6 +434,87 @@ func TestDownloadZip(t *testing.T) {
 	}
 	if names := readDirNames(t, workDir); len(names) != 0 {
 		t.Errorf("ZIP download wrote files to disk: %v", names)
+	}
+}
+
+// campaignNamed writes the standard one-character body to a campaign file with
+// the given basename.
+func campaignNamed(t *testing.T, name string) string {
+	t.Helper()
+
+	path := filepath.Join(t.TempDir(), name)
+	body := `<?xml version="1.0"?><root><charsheet>
+		<id-a><name>Alice</name><level>3</level></id-a>
+	</charsheet></root>`
+	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+		t.Fatalf("writing campaign %s: %v", name, err)
+	}
+	return path
+}
+
+// TestDownloadZipNameFromCampaignFile covers the accepted naming table and the
+// header-safety rules: the response filename and the toolbar note both derive
+// from the campaign file's extension-stripped basename (FR-32, A-32).
+func TestDownloadZipNameFromCampaignFile(t *testing.T) {
+	tests := []struct {
+		name string
+		file string
+		want string
+	}{
+		{name: "plain basename", file: "db.xml", want: "db-characters.zip"},
+		{name: "spaces and case", file: "Curse of Strahd.xml", want: "Curse of Strahd-characters.zip"},
+		{name: "multiple dots", file: "my.campaign.xml", want: "my.campaign-characters.zip"},
+		{name: "quotes", file: `my "campaign".xml`, want: `my "campaign"-characters.zip`},
+		{name: "non ASCII", file: "Curse ü.xml", want: "Curse ü-characters.zip"},
+		{name: "no extension", file: "db", want: "db-characters.zip"},
+		{name: "empty stem falls back", file: ".xml", want: "characters.zip"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s := loadedServer(t, campaignNamed(t, tt.file))
+
+			rec := postForm(t, s, "/download", url.Values{"id": {"id-a"}})
+			if rec.Code != http.StatusOK {
+				t.Fatalf("status = %d, want 200; body: %s", rec.Code, rec.Body.String())
+			}
+			assertAttachmentFilename(t, rec, tt.want)
+
+			body := get(s, "/").Body.String()
+			note := "Always saves " + tt.want + "."
+			if !strings.Contains(body, html.EscapeString(note)) {
+				t.Errorf("toolbar note missing %q", note)
+			}
+		})
+	}
+}
+
+// The archive name is the same whether the campaign arrived at startup or
+// through the loader (A-32).
+func TestDownloadZipNameMatchesLoaderAndStartup(t *testing.T) {
+	form := url.Values{"all": {"1"}}
+
+	startup := postForm(t, loadedServer(t, fixturePath), "/download", form)
+	if startup.Code != http.StatusOK {
+		t.Fatalf("startup status = %d, want 200; body: %s", startup.Code, startup.Body.String())
+	}
+
+	loader := server.New(server.Config{})
+	if rec := postForm(t, loader, "/campaign", url.Values{"path": {fixturePath}}); rec.Code != http.StatusSeeOther {
+		t.Fatalf("load status = %d, want 303; body: %s", rec.Code, rec.Body.String())
+	}
+	loaded := postForm(t, loader, "/download", form)
+	if loaded.Code != http.StatusOK {
+		t.Fatalf("loader status = %d, want 200; body: %s", loaded.Code, loaded.Body.String())
+	}
+
+	assertAttachmentFilename(t, startup, "db-characters.zip")
+	assertAttachmentFilename(t, loaded, "db-characters.zip")
+	if got := loaded.Header().Get("Content-Disposition"); got != startup.Header().Get("Content-Disposition") {
+		t.Errorf("loader Content-Disposition = %q, want %q", got, startup.Header().Get("Content-Disposition"))
+	}
+	if body := get(loader, "/").Body.String(); !strings.Contains(body, "Always saves db-characters.zip.") {
+		t.Error("loader library note does not match the download name")
 	}
 }
 
@@ -460,9 +556,7 @@ func TestDownloadSingleCharacterZip(t *testing.T) {
 			if ct := rec.Header().Get("Content-Type"); ct != "application/zip" {
 				t.Errorf("Content-Type = %q, want application/zip", ct)
 			}
-			if cd := rec.Header().Get("Content-Disposition"); !strings.Contains(cd, "fg-characters.zip") {
-				t.Errorf("Content-Disposition = %q, want fg-characters.zip", cd)
-			}
+			assertAttachmentFilename(t, rec, "db-characters.zip")
 			if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
 				t.Errorf("Cache-Control = %q, want no-store", cc)
 			}
@@ -810,7 +904,7 @@ func TestLibraryExtractionForm(t *testing.T) {
 		"Extract selected",
 		"Extract all",
 		"Download ZIP",
-		"Always saves fg-characters.zip. On macOS Safari, disable “Open safe files after downloading” to keep the archive.",
+		"Always saves db-characters.zip. On macOS Safari, disable “Open safe files after downloading” to keep the archive.",
 		`aria-describedby="download-note"`,
 		`id="download-note"`,
 		`formaction="/download"`,

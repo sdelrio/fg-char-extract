@@ -99,19 +99,6 @@ func Encode(w io.Writer, c *Character) error {
 // no usable stem, for example a file literally named ".xml".
 const defaultCampaignBase = "character"
 
-// CampaignBase returns the filename stem of a campaign path, which is the
-// default output filename prefix. It strips the directory and the final
-// extension while preserving case, spaces, and other dots. Paths without a
-// stem fall back to "character".
-func CampaignBase(path string) string {
-	base := filepath.Base(path)
-	stem := strings.TrimSuffix(base, filepath.Ext(base))
-	if stem == "" || stem == "." || stem == ".." {
-		return defaultCampaignBase
-	}
-	return stem
-}
-
 // Filename returns the default <campaign>_<ID>_<Level>.xml name. A blank
 // campaign base falls back to "character".
 func Filename(campaignBase string, c *Character) string {

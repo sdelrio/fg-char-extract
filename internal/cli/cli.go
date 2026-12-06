@@ -45,7 +45,7 @@ func New(version string) *CLI {
 // character to the working directory under its default filename. The default
 // prefix is the campaign file's stem, matching server mode.
 func extractToWorkingDir(filename string) error {
-	base := character.CampaignBase(filename)
+	base := character.CampaignStem(filename)
 	return character.Parse(filename, func(c *character.Character) error {
 		return character.WriteToWorkingDir(base, c)
 	})

@@ -3,6 +3,7 @@ package character
 import (
 	"fmt"
 	"path/filepath"
+	"strings"
 )
 
 // Campaign is a parsed campaign database: its absolute path and its
@@ -35,6 +36,20 @@ func LoadCampaign(filename string) (*Campaign, error) {
 	}
 
 	return &Campaign{Path: abs, Characters: characters}, nil
+}
+
+// CampaignStem returns the case-preserving basename of a campaign file without
+// its final extension: /campaigns/Curse of Strahd.xml -> "Curse of Strahd". It
+// returns "" when no usable stem remains, so callers can apply their own
+// fallback: the ZIP name uses "characters.zip" and default character filenames
+// use "character".
+func CampaignStem(path string) string {
+	base := filepath.Base(path)
+	stem := strings.TrimSuffix(base, filepath.Ext(base))
+	if strings.TrimSpace(stem) == "" {
+		return ""
+	}
+	return stem
 }
 
 // ByID returns a pointer to the character with the given ID, or nil when the
