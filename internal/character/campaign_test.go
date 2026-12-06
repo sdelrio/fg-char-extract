@@ -48,6 +48,32 @@ func TestLoadCampaignMissingFile(t *testing.T) {
 	}
 }
 
+func TestCampaignStem(t *testing.T) {
+	tests := []struct {
+		name string
+		path string
+		want string
+	}{
+		{name: "plain basename", path: "/campaigns/db.xml", want: "db"},
+		{name: "spaces and case", path: "/campaigns/Curse of Strahd.xml", want: "Curse of Strahd"},
+		{name: "multiple dots", path: "/campaigns/my.campaign.xml", want: "my.campaign"},
+		{name: "no extension", path: "/campaigns/db", want: "db"},
+		{name: "uppercase extension", path: "/campaigns/Db.XML", want: "Db"},
+		{name: "dotfile has no stem", path: "/campaigns/.xml", want: ""},
+		{name: "empty path", path: "", want: ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := character.CampaignStem(tt.path); got != tt.want {
+				t.Errorf("CampaignStem(%q) = %q, want %q", tt.path, got, tt.want)
+			}
+		})
+	}
+}
+
 func TestCampaignByID(t *testing.T) {
 	campaign := &character.Campaign{
 		Characters: []character.Character{{ID: "id-1"}, {ID: "id-2"}},

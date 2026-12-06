@@ -249,8 +249,9 @@ Rules:
    `file_<ID>` fields. Without JavaScript the Browse action is hidden and the
    inline filename field remains usable with the global output directory.
 7. Toolbar: global output directory field, “Extract selected”, “Extract all”,
-   and “Download ZIP”, with the note “Always saves fg-characters.zip. On macOS
-   Safari, disable ‘Open safe files after downloading’ to keep the archive.” The
+   and “Download ZIP”, with the note “Always saves <campaign-basename>-characters.zip.
+   On macOS Safari, disable ‘Open safe files after downloading’ to keep the
+   archive.” The shown name is the same one the response header uses. The
    download action is explicit and never runs as part of extraction.
 8. The global output directory defaults to the absolute working directory. It
    and any per-character directory must already exist and be writable.
@@ -332,8 +333,11 @@ Request/response details:
   half-written batch on an encoder error.
 - `POST /download` validates IDs and filenames before assembling the archive,
   buffers the archive so validation errors can still return HTML, then sends
-  `fg-characters.zip` containing the final `character_<ID>_<Level>.xml`-style
-  entries, including any auto-suffix. A one-character selection is still a ZIP
+  `<campaign-stem>-characters.zip` containing the final
+  `character_<ID>_<Level>.xml`-style entries, including any auto-suffix. The
+  stem is the loaded campaign file's basename without its final extension, for
+  example `campaigns/db.xml` → `db-characters.zip`; a path with no usable stem
+  falls back to `characters.zip`. A one-character selection is still a ZIP
   with one entry; the UI note documents macOS Safari's automatic extraction.
   The endpoint never writes files.
 - `GET /save-dialog` accepts `dir` (starting directory; defaults to the working
@@ -370,8 +374,10 @@ Request/response details:
 - `GET` requests are side-effect free. Extraction and loading are `POST`.
 - Cache policy: HTML (full pages, fragments, errors) is `no-store`; only
   `/static/*` is cacheable. Do not add `immutable` without versioned URLs.
-- ZIP responses set `Content-Disposition: attachment; filename="fg-characters.zip"`
-  and `Cache-Control: no-store`; single-character XML downloads use
+- ZIP responses set
+  `Content-Disposition: attachment; filename=<campaign-stem>-characters.zip`
+  (quoted, escaped, or RFC 2231-encoded by `mime.FormatMediaType` as needed) and
+  `Cache-Control: no-store`; single-character XML downloads use
   `Content-Disposition: attachment` with the resolved filename and the same
   `no-store` policy.
 
@@ -557,9 +563,9 @@ chrome, §7 components, §8 motion, and §9 htmx 4 rules.
 - `hx-disable` disables submit controls during a request;
   `hx-indicator="#extract-progress"` reveals “Extracting…”.
 - The “Download ZIP” button uses `formaction="/download"` and is not hijacked by
-  htmx, so the browser handles the attachment. Its `aria-describedby` note says
-  the action always saves `fg-characters.zip` and mentions the macOS Safari
-  “Open safe files after downloading” setting.
+  htmx, so the browser handles the attachment. Its `aria-describedby` note names
+  the actual archive (`Always saves <campaign-stem>-characters.zip.`) and
+  mentions the macOS Safari “Open safe files after downloading” setting.
 - No `hx-push-url` in the MVP; deep links work when typed.
 - Every checkbox has a label containing the character name; every icon-only
   control has `aria-label`.
@@ -673,6 +679,7 @@ save dialog after an htmx swap.
 | FR-29 | `GET /characters/{id}/download` shall return one character's filtered XML as an attachment without writing files; the preview shall offer a plain download link. | `TestCharacterDownload`, `TestCharacterDownloadCustomFilename`, `TestCharacterDownloadInvalidFilename`, `TestCharacterDownloadUnknownID`, `TestCharacterDownloadWithoutCampaign`, `TestDetailDownloadLink`, `TestDetailDownloadLinkUsesEditedFilename` |
 | FR-30 | The preview shall label the proficiency bonus `PROF` and render it with an explicit sign (`+2`, `+0`, `-1`) without changing skill totals or XML output. | `TestCharacterDetailShowsSignedProfBonus`, `TestSignedBonus`, `TestCharacterDetail` |
 | FR-31 | The parser shall capture every class name and per-class level in document order; the list badge and preview shall show the `Name Level` summary joined by ` / `, skipping incomplete entries and falling back to `Level <total>` when none are usable. | `TestParseCapturesClasses`, `TestClassSummary`, `TestCharacterListShowsClassSummary`, `TestCharacterListFallsBackToLevel`, `TestCharacterDetailShowsClassSummary`, `TestCharacterDetailFallsBackToLevel`, `TestIndexListsClassSummaries` |
+| FR-32 | `POST /download` shall name the archive `<campaign-stem>-characters.zip` from the loaded campaign file's extension-stripped basename (fallback `characters.zip`), set the header with `mime.FormatMediaType`, and show the same name in the toolbar note for both startup and loader paths. | `TestCampaignStem`, `TestCampaignZipFilename`, `TestAttachmentDisposition`, `TestDownloadZip`, `TestDownloadSingleCharacterZip`, `TestDownloadZipNameFromCampaignFile`, `TestDownloadZipNameMatchesLoaderAndStartup`, `TestLibraryShowsCampaignZipFilename` |
 
 ### 5.2 Non-Functional
 
@@ -747,15 +754,24 @@ then the result shows “Select at least one character” and writes nothing.
 **A-9 Selection download (ZIP)**
 Given two ticked characters with edited filenames,
 when I press “Download ZIP”,
-then the browser downloads `fg-characters.zip` containing both edited entries
-and no files are written.
+then the browser downloads `db-characters.zip` (the campaign file's stem)
+containing both edited entries and no files are written.
 
 **A-29 Single-selection download**
 Given exactly one ticked character with an edited filename,
 when I press “Download ZIP”,
-then the browser downloads `fg-characters.zip` containing that one `.xml` entry
+then the browser downloads `db-characters.zip` containing that one `.xml` entry
 with bytes equal to the CLI output, and no files are written to disk. The button
-note documents that macOS Safari may auto-extract the archive.
+note names the same archive and documents that macOS Safari may auto-extract it.
+
+**A-32 Campaign-named ZIP**
+Given a campaign loaded from `campaigns/Curse of Strahd.xml`, at startup or
+through the loader,
+when I press “Download ZIP”,
+then the `Content-Disposition` filename parses to
+`Curse of Strahd-characters.zip` with `mime.ParseMediaType`, the toolbar note
+shows the same name, and a path whose stripped basename is empty falls back to
+`characters.zip`.
 
 **A-30 Signed proficiency label**
 Given a previewed character with proficiency bonus 2, -1, or 0,
@@ -887,12 +903,12 @@ with the character count, and SIGINT shuts down within 5 seconds.
 | CLI | `TestParseArgs` table (defaults, `-s`/`--serve`, `--addr`, version precedence, help, usage errors); `TestRun` (golden CLI regression); `TestRunVersion`; `TestRunVersionWinsOverUsageError`; `TestRunUsageError`; `TestRunHelp`; `TestRunServe` (config handed to the server, dev cache policy); `TestRunExtractUsesDefaultFilename` |
 | Parser | Name capture (plain and entity-split), missing name fallback, existing golden fixture |
 | Encoder | `Encode` bytes equal `testdata/expected_character_id-00001_4.xml`; `WriteFile` and `WriteToWorkingDir` write the same bytes; ZIP entry bytes match |
-| Filenames | `TestNormalizeFilename` (defaults, extension normalization, invalid names, reserved names, 255-byte limit); `TestAssignUniqueNames` (case-insensitive collisions, `_1` suffixes, per-directory namespaces) |
-| Views | Render `Layout`, `Loader`, `Browse`, `CharacterDetail`, `CharacterList`, `ExtractResult`, and `SaveDialog` to a buffer; assert escaped XML/user data, active row, extraction fields, the signed `PROF` row (`TestSignedBonus`, `TestCharacterDetailShowsSignedProfBonus`), the Download XML `href`/`download`/`aria-label`, the Download ZIP note, htmx targets, the htmx config meta, the footer version, and no inline styles |
+| Filenames | `TestNormalizeFilename` (defaults, extension normalization, invalid names, reserved names, 255-byte limit); `TestCampaignStem` (extension stripping, spaces, multiple dots, empty stem); `TestAssignUniqueNames` (case-insensitive collisions, `_1` suffixes, per-directory namespaces) |
+| Views | Render `Layout`, `Loader`, `Browse`, `CharacterDetail`, `CharacterList`, `ExtractResult`, `Library`, and `SaveDialog` to a buffer; assert escaped XML/user data, active row, extraction fields, the signed `PROF` row (`TestSignedBonus`, `TestCharacterDetailShowsSignedProfBonus`), the Download XML `href`/`download`/`aria-label`, the campaign-named Download ZIP note (`TestLibraryShowsCampaignZipFilename`), htmx targets, the htmx config meta, the footer version, and no inline styles |
 | Loader | `TestServeEmptyLoader`, `TestLoadCampaignRoute`, `TestLoadCampaignRouteInvalidPathKeepsServerAlive`, `TestBrowse`, `TestBrowseInvalidPath`, `TestBrowseRedirectsWhenLoaded` |
 | Handlers | `TestRouterIndexEmpty`, `TestRouterIndexLoaded`, `TestIndexListsCharacters`, `TestCharacterDetail`, `TestFragmentNegotiation`, static cache/missing, 404, 405 |
 | Extraction | `TestExtractSelected`, `TestExtractDefaultFilename`, `TestExtractPerCharacterDirs`, `TestExtractAll`, `TestExtractOnly`, `TestExtractNoSelection`, `TestExtractUnknownID`, `TestExtractBadOutDir`, `TestExtractInvalidFilenameWritesNothing`, `TestExtractCollisions`, `TestExtractFullPagePreservesForm`, `TestExtractWithoutCampaign` (`t.TempDir()` + `t.Chdir()`) |
-| Download | `TestDownloadSingleCharacterZip` (one selection: ZIP headers, edited/default entry name, CLI bytes, no disk writes), `TestDownloadZip`, `TestDownloadZipCollisions`, `TestDownloadZipEntryNamesAreSafe`, `TestDownloadInvalidFilename` (ZIP bytes, edited names, suffixes, plain entry names); `TestCharacterDownload`, `TestCharacterDownloadCustomFilename`, `TestCharacterDownloadInvalidFilename`, `TestCharacterDownloadUnknownID`, `TestCharacterDownloadWithoutCampaign`, `TestDetailDownloadLink`, `TestDetailDownloadLinkUsesEditedFilename` (single XML bytes, headers, filename validation, 404, plain GET link) |
+| Download | `TestDownloadSingleCharacterZip` (one selection: ZIP headers, edited/default entry name, CLI bytes, no disk writes), `TestDownloadZip`, `TestDownloadZipNameFromCampaignFile` (naming table for plain, spaced, quoted, non-ASCII, extensionless, and empty-stem paths), `TestDownloadZipNameMatchesLoaderAndStartup`, `TestDownloadZipCollisions`, `TestDownloadZipEntryNamesAreSafe`, `TestCampaignZipFilename`, `TestAttachmentDisposition`, `TestDownloadInvalidFilename` (ZIP bytes, edited names, suffixes, plain entry names, RFC 2231-safe headers); `TestCharacterDownload`, `TestCharacterDownloadCustomFilename`, `TestCharacterDownloadInvalidFilename`, `TestCharacterDownloadUnknownID`, `TestCharacterDownloadWithoutCampaign`, `TestDetailDownloadLink`, `TestDetailDownloadLinkUsesEditedFilename` (single XML bytes, headers, filename validation, 404, plain GET link) |
 | Save dialog | `TestSaveDialog`, `TestSaveDialogInvalidDir`, `TestSaveDialogUnknownID`, plus `TestLibraryExtractionForm` and `TestDetailExtractButton` for markup |
 | Paths | Campaign path resolved to absolute; duplicate IDs rejected; `TestPathValidation` covers NUL paths for browse, save dialog, and campaign loading |
 | Auth | `TestGenerateToken`, `TestTokensEqual`, `TestAuthenticatedURL`, `TestStartupAuth`, `TestTokenAuth` (query token, cookie round-trip, static assets, 401, tampered cookie), `TestLoopbackNoToken` |
@@ -1021,9 +1037,9 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
 ### Phase 7 — Single-selection ZIP clarity `[x]`
 - [x] Keep `POST /download` ZIP-only for every selection size, including one
       character, and keep the **Download ZIP** label (FR-15, A-29, issue #32).
-- [x] Add an accessible toolbar note that the action always saves
-      `fg-characters.zip` and mention the macOS Safari “Open safe files after
-      downloading” setting.
+- [x] Add an accessible toolbar note naming the archive (now
+      `<campaign-stem>-characters.zip`, D-40) and mention the macOS Safari
+      “Open safe files after downloading” setting.
 - [x] Add `TestDownloadSingleCharacterZip` for ZIP headers, entry bytes,
       filenames, and no disk writes; update the form-markup test.
 - [x] Update `SPEC.md`, `DESIGN.md`, `AGENTS.md`, `docs-site/AGENTS.md`, and the
@@ -1072,6 +1088,21 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
       `testdata/expected_character_id-00001_4.xml` byte-identical.
 - [x] Update `SPEC.md`, `DESIGN.md`, and the docs-site web UI pages.
 
+### Phase 11 — Campaign-named ZIP downloads `[x]`
+- [x] Add `character.CampaignStem` (extension-stripped, case-preserving basename;
+      empty when nothing usable remains) so #38 can share the same rule (FR-32).
+- [x] Name the archive `<campaign-stem>-characters.zip` in `POST /download` and
+      render the same name in the toolbar note through `LibraryData.ZipFilename`
+      for both the startup and loader paths (FR-32, A-32).
+- [x] Build `Content-Disposition` with `mime.FormatMediaType`, falling back to
+      `characters.zip`; test spaces, quotes, backslashes, non-ASCII, and CRLF
+      names with `mime.ParseMediaType`.
+- [x] Add naming-table, header-safety, loader/startup parity, and view tests;
+      keep ZIP entries, bytes, `Content-Type`, `Cache-Control`, and
+      `Content-Length` unchanged.
+- [x] Update `SPEC.md`, `DESIGN.md`, `AGENTS.md`, `docs-site/AGENTS.md`, and the
+      user-facing docs pages.
+
 ## 10. Definition of Done
 
 - [x] All FR/NFR rows have passing automated verification; the remaining manual
@@ -1090,8 +1121,9 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
   screenshots.
 - [x] Server-rendered full pages show the build version in the footer.
 - [x] The preview downloads one character's filtered XML without writing files.
-- [x] “Download ZIP” always returns an archive, including a one-character
-      selection; the Safari caveat is documented and tested.
+- [x] “Download ZIP” always returns an archive named after the loaded campaign
+      file, including a one-character selection; the Safari caveat is documented
+      and tested.
 - [ ] Manual screen-reader spot check and keyboard-only pass remain for the
   reviewer.
 - [x] `SPEC.md` status markers, `AGENTS.md`, and `DESIGN.md` are consistent.
@@ -1135,13 +1167,14 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
 | D-30 | Version display | Server full pages show `Version <main.version>` in the footer; the value defaults to `dev` and uses the same build injection as the CLI |
 | D-31 | Native form referrer policy | `Referrer-Policy: same-origin` instead of `no-referrer`: Chrome serializes `Origin: null` on native form POSTs from a `no-referrer` document, which broke loader load and ZIP download (#30). Defense in depth accepts `null` only with `Sec-Fetch-Site: same-origin`. `task ui-smoke` verifies native POSTs in real Chrome when available |
 | D-32 | Single-character download | The preview uses a plain `GET /characters/{id}/download?name=…` link with `download` and no `hx-get`. `name` is validated with the extraction rules and empty input uses `character_<ID>_<Level>.xml`; the preview falls back to the default if the suggested name is invalid, while the endpoint returns `400`. The body is the same `encodeCharacter` document as the CLI/preview, so the action never writes to disk. `app.js` forwards the row's current filename to the detail request (#31) |
-| D-33 | One-character selection download | Keep `POST /download` ZIP-only for every selection size and keep the “Download ZIP” label. macOS Safari's “Open safe files” auto-extracts one-entry ZIPs and can discard the archive, so the toolbar adds an accessible note that the action always saves `fg-characters.zip` and points to the Safari setting (#32). A one-character test covers the ZIP headers and entry bytes. |
+| D-33 | One-character selection download | Keep `POST /download` ZIP-only for every selection size and keep the “Download ZIP” label. macOS Safari's “Open safe files” auto-extracts one-entry ZIPs and can discard the archive, so the toolbar adds an accessible note that names the actual archive and points to the Safari setting (#32; the name became campaign-based in D-40). A one-character test covers the ZIP headers and entry bytes. |
 | D-34 | Project layout | Adopt `cmd/` + `internal/` grouped by domain (`character`, `extract`, `auth`, `server`, `views`, `cli`), fixtures in `testdata/`, tests beside their sources. No `pkg/`: nothing is imported by external modules. The move is behavior-preserving; only identifiers that cross a package boundary are exported, and package-local helpers stay unexported. Tests use `package x_test` at public boundaries and white-box only for genuinely unexported helpers (issue #39) |
 | D-35 | Static asset embedding | Keep `web/static` at the module root and embed it from a `web` package (`web.Static()`): `go:embed` patterns are package-relative and cannot reach a parent directory, so the tree is either co-located with its consumer or kept at the root behind a tiny package. Root placement matches the target layout and keeps the htmx updater and DESIGN/SPEC paths stable |
 | D-36 | End-to-end suite and version check | `test/e2e` builds the binary with `-ldflags "-X main.version=<v>"` and covers CLI extraction, `--version`, `--serve` boot, the loader POST, and the non-loopback token URL, plus a layout guard. It is gated behind `//go:build e2e` so `go test ./...` stays fast, runs as `task test-e2e` in the PR workflow, and the release workflow asserts the built Linux binary reports the release tag |
 | D-37 | CLI and server wiring | `cli.New(version)` returns a `*CLI` whose `Run` reports exit codes and dispatches to injectable `Serve`/`Extract` functions, so orchestration is testable without binding ports or signals; signals are only handled in `--serve` mode. `server.New(Config)` takes the dev flag and build version, `server.Serve(ctx, Config)` owns listener selection and shutdown. The logger and filesystem stay on the `slog`/`os` defaults; #40 owns logging |
 | D-38 | Preview proficiency label | Shorten the metadata label to `PROF` and always show the sign via `signedBonus`/`%+d`, including `+0` for zero, so every value reads consistently. This is presentation-only: parsing and skill totals still use the raw integer, and the extracted XML is unchanged (#36) |
 | D-39 | Class display | Parse every `<classes>` entry into `CharacterClass{Name, Level}` in document order and keep the character-level `<level>` as the total used by filenames. The list badge and preview join usable entries as `<name> <level>` with ` / `; entries missing either value are skipped, and no usable entries fall back to the previous `Level <total>` text to avoid blank badges. Badges stay single-line with ellipsis and expose the full summary through `title`. Parsing and extracted XML are otherwise unchanged (#37) |
+| D-40 | Campaign-named ZIP | Name the selection archive after the loaded campaign file's extension-stripped basename (`db.xml` → `db-characters.zip`, `Curse of Strahd.xml` → `Curse of Strahd-characters.zip`), keeping case and inner dots. A blank stem (`.xml`) falls back to `characters.zip`; names are not truncated, since real campaign paths are short and browsers handle the browser-side length. `character.CampaignStem` owns the rule so #38 can reuse it, and `POST /download` builds the header with `mime.FormatMediaType` (RFC 2231) instead of interpolation, preventing header injection. `LibraryData.ZipFilename` renders the same name in the toolbar note, so the header and note cannot drift (#41) |
 
 No open questions remain. New questions should be added here with a proposed
 default before implementation changes.
