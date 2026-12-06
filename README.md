@@ -6,7 +6,7 @@ A Go tool to extract character sheets from a Fantasy Grounds `db.xml` file into 
 
 ## Description
 
-This tool reads a `db.xml` file (typically found in Fantasy Grounds campaign folders), parses the `<charsheet>` section, and extracts each character into its own file named `character_<ID>_<Level>.xml`.
+This tool reads a `db.xml` file (typically found in Fantasy Grounds campaign folders), parses the `<charsheet>` section, and extracts each character into its own file named `<campaign>_<ID>_<Level>.xml`, where `<campaign>` is the input file's basename (usually `db`).
 
 It filters out sensitive or unnecessary tags like `<public>` and `<holder>` information during extraction.
 
@@ -27,8 +27,8 @@ It filters out sensitive or unnecessary tags like `<public>` and `<holder>` info
 
 3.  **Output:**
     The tool will generate XML files in the current directory, for example:
-    - `character_id-00001_5.xml`
-    - `character_id-00002_3.xml`
+    - `db_id-00001_5.xml`
+    - `db_id-00002_3.xml`
 
 ## Development
 

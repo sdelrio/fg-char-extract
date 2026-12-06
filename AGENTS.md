@@ -1,7 +1,7 @@
 # AGENTS.md
 
 ## Project
-Go CLI + local web UI (`github.com/sdelrio/fg-char-extract`, Go 1.25.7) that reads a Fantasy Grounds `db.xml` and writes one `character_<ID>_<Level>.xml` per entry under `<charsheet>`/`<charsheets>`.
+Go CLI + local web UI (`github.com/sdelrio/fg-char-extract`, Go 1.25.7) that reads a Fantasy Grounds `db.xml` and writes one `<campaign>_<ID>_<Level>.xml` per entry under `<charsheet>`/`<charsheets>`.
 - Skips tags matching `^(public|holder.*)$`.
 - Injects `skilllist` `<total>` = ability bonus + `prof` × `profbonus`.
 - Wraps output in `<root version="3.1" release="7|CoreRPG:3"><character>…`.
@@ -11,7 +11,7 @@ Go CLI + local web UI (`github.com/sdelrio/fg-char-extract`, Go 1.25.7) that rea
 ```
 cmd/fg-char-extract/main.go # main + var version (release builds inject it with -X main.version)
 internal/cli/               # CLI, Run/parseArgs/usage, exit codes, serve/extract dispatch
-internal/character/         # Character, Parse, skipElement, Campaign/LoadCampaign/ByID, Encode, Filename, NormalizeFilename, WriteFile, WriteToWorkingDir
+internal/character/         # Character, Parse, skipElement, Campaign/LoadCampaign/ByID, Encode, CampaignBase, Filename, NormalizeFilename, WriteFile, WriteToWorkingDir
 internal/extract/           # Target, Select, ResolveDir, BuildTargets/BuildDownloadTargets, collision suffixes, Write, Zip, Paths
 internal/auth/              # GenerateToken, Authorize, SameOriginRequest, SetSecurityHeaders, RenderUnauthorized
 internal/server/            # Config, New, Serve, campaign state, router, handlers (loader, browse, preview, extract, download, save dialog), static handler, port scan, shutdown
@@ -50,7 +50,7 @@ task test-e2e      # build the binary and run test/e2e (go test -tags e2e ./test
 task ui-smoke      # optional Lightpanda DOM/JS smoke + real-Chrome form POSTs (skips if absent)
 task ui-visual     # optional Playwright screenshots at 360/768/1024/1440 (skips if absent)
 task run           # go run ./cmd/fg-char-extract ./testdata/db.xml
-task clean         # remove dist/ and character_*.xml
+task clean         # remove dist/ and generated XML files (db_*.xml, character_*.xml)
 task docs-dev      # docs server at :4321/fg-char-extract/
 task docs-build    # docs build + internal-link validation
 ```

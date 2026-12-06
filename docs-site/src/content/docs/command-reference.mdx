@@ -95,8 +95,9 @@ When you run `fg-char-extract`, the tool:
     total = ability_bonus + (proficiency * proficiency_bonus)
     ```
 
-5. **Writes output files.** Creates individual XML files named `character_<ID>_<Level>.xml` in the
-   current directory.
+5. **Writes output files.** Creates individual XML files named `<campaign>_<ID>_<Level>.xml` in the
+   current directory, where `<campaign>` is the input file's basename without its extension
+   (usually `db`).
 
 </Steps>
 
@@ -157,9 +158,9 @@ fg-char-extract ..\OtherCampaign\db.xml
 The tool provides progress information via structured logging:
 
 ```text title="Example output"
-2026/03/08 14:30:15 INFO Character extracted successfully filename=character_id-00001_5.xml
-2026/03/08 14:30:15 INFO Character extracted successfully filename=character_id-00002_3.xml
-2026/03/08 14:30:15 INFO Character extracted successfully filename=character_id-00003_7.xml
+2026/03/08 14:30:15 INFO Character extracted successfully filename=db_id-00001_5.xml
+2026/03/08 14:30:15 INFO Character extracted successfully filename=db_id-00002_3.xml
+2026/03/08 14:30:15 INFO Character extracted successfully filename=db_id-00003_7.xml
 ```
 
 :::note

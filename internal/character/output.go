@@ -95,13 +95,35 @@ func Encode(w io.Writer, c *Character) error {
 	return nil
 }
 
-// Filename returns the default character_<ID>_<Level>.xml name.
-func Filename(c *Character) string {
+// defaultCampaignBase is the filename prefix used when the campaign path has
+// no usable stem, for example a file literally named ".xml".
+const defaultCampaignBase = "character"
+
+// CampaignBase returns the filename stem of a campaign path, which is the
+// default output filename prefix. It strips the directory and the final
+// extension while preserving case, spaces, and other dots. Paths without a
+// stem fall back to "character".
+func CampaignBase(path string) string {
+	base := filepath.Base(path)
+	stem := strings.TrimSuffix(base, filepath.Ext(base))
+	if stem == "" || stem == "." || stem == ".." {
+		return defaultCampaignBase
+	}
+	return stem
+}
+
+// Filename returns the default <campaign>_<ID>_<Level>.xml name. A blank
+// campaign base falls back to "character".
+func Filename(campaignBase string, c *Character) string {
+	base := strings.TrimSpace(campaignBase)
+	if base == "" {
+		base = defaultCampaignBase
+	}
 	level := strings.TrimSpace(c.Level)
 	if level == "" {
 		level = "0"
 	}
-	return fmt.Sprintf("character_%s_%s.xml", c.ID, level)
+	return fmt.Sprintf("%s_%s_%s.xml", base, c.ID, level)
 }
 
 const maxFilenameBytes = 255
@@ -120,10 +142,10 @@ var reservedFilenames = map[string]struct{}{
 
 // normalizeFilename validates an override, defaults empty input, and appends
 // .xml when no extension was supplied.
-func NormalizeFilename(raw string, c *Character) (string, error) {
+func NormalizeFilename(raw, campaignBase string, c *Character) (string, error) {
 	name := strings.TrimSpace(raw)
 	if name == "" {
-		return Filename(c), nil
+		return Filename(campaignBase, c), nil
 	}
 
 	if strings.ContainsRune(name, 0) {
@@ -180,6 +202,6 @@ func WriteFile(dir, name string, c *Character) error {
 }
 
 // WriteToWorkingDir keeps the CLI behavior: CWD + default filename.
-func WriteToWorkingDir(c *Character) error {
-	return WriteFile(".", Filename(c), c)
+func WriteToWorkingDir(campaignBase string, c *Character) error {
+	return WriteFile(".", Filename(campaignBase, c), c)
 }

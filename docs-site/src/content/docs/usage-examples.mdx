@@ -26,8 +26,8 @@ fg-char-extract
 **Output:**
 
 ```text
-2026/03/08 14:30:15 INFO Character extracted successfully filename=character_id-00001_5.xml
-2026/03/08 14:30:15 INFO Character extracted successfully filename=character_id-00002_3.xml
+2026/03/08 14:30:15 INFO Character extracted successfully filename=db_id-00001_5.xml
+2026/03/08 14:30:15 INFO Character extracted successfully filename=db_id-00002_3.xml
 ```
 
 ### Extract from Specific File
@@ -99,9 +99,9 @@ This creates a timestamped backup:
 ```text
 ~/fg-backups/
   └── 2026-03-08/
-      ├── character_id-00001_5.xml
-      ├── character_id-00002_3.xml
-      └── character_id-00003_7.xml
+      ├── db_id-00001_5.xml
+      ├── db_id-00002_3.xml
+      └── db_id-00003_7.xml
 ```
 
 ### Extract and Archive
@@ -122,10 +122,10 @@ cd "$BACKUP_DIR"
 fg-char-extract "$SOURCE"
 
 # Create archive
-tar -czf characters-$(date +%Y%m%d).tar.gz character_*.xml
+tar -czf characters-$(date +%Y%m%d).tar.gz db_*.xml
 
 # Optionally remove individual XML files
-# rm character_*.xml
+# rm db_*.xml
 
 echo "Backup complete: $BACKUP_DIR"
 ```
@@ -162,13 +162,13 @@ echo "All campaigns processed!"
 ```text
 ~/fg-extracts/
   ├── LostMinesOfPhandelver/
-  │   ├── character_id-00001_3.xml
-  │   └── character_id-00002_3.xml
+  │   ├── db_id-00001_3.xml
+  │   └── db_id-00002_3.xml
   ├── CurseOfStrahd/
-  │   ├── character_id-00001_7.xml
-  │   └── character_id-00002_6.xml
+  │   ├── db_id-00001_7.xml
+  │   └── db_id-00002_6.xml
   └── StormKingsThunder/
-      └── character_id-00001_9.xml
+      └── db_id-00001_9.xml
 ```
 
 ### Automated Daily Backups
@@ -193,8 +193,8 @@ Use extracted files to analyze your campaign:
 ```bash title="count-by-level.sh"
 #!/bin/bash
 
-for file in character_*.xml; do
-  # Extract level from filename (format: character_id-xxxxx_LEVEL.xml)
+for file in db_*.xml; do
+  # Extract level from filename (format: db_id-xxxxx_LEVEL.xml)
   level=$(echo "$file" | sed 's/.*_\([0-9]*\)\.xml/\1/')
   echo "$level"
 done | sort -n | uniq -c
@@ -215,7 +215,7 @@ Parse XML to list all character names:
 ```bash title="list-characters.sh"
 #!/bin/bash
 
-for file in character_*.xml; do
+for file in db_*.xml; do
   name=$(grep '<name type="string">' "$file" | sed 's/.*<name[^>]*>\([^<]*\)<.*/\1/')
   level=$(echo "$file" | sed 's/.*_\([0-9]*\)\.xml/\1/')
   echo "$name (Level $level)"
@@ -255,7 +255,7 @@ cd "$REPO_DIR"
 fg-char-extract ~/SmiteWorks/Fantasy\ Grounds/campaigns/$CAMPAIGN/db.xml
 
 # Commit changes
-git add character_*.xml
+git add db_*.xml
 git commit -m "Update: $(date +%Y-%m-%d)"
 
 echo "Characters tracked in git"
@@ -284,7 +284,7 @@ cd "$OUTPUT_DIR"
 fg-char-extract ~/SmiteWorks/Fantasy\ Grounds/campaigns/MyCampaign/db.xml
 
 # Find the specific character
-character_file=$(ls character_${CHARACTER_ID}_*.xml)
+character_file=$(ls db_${CHARACTER_ID}_*.xml)
 
 if [ -f "$character_file" ]; then
   echo "Character exported: $character_file"
@@ -336,7 +336,7 @@ Ensure all extracted files are valid:
 ```bash title="verify-output.sh"
 #!/bin/bash
 
-for file in character_*.xml; do
+for file in db_*.xml; do
   if xmllint --noout "$file" 2>/dev/null; then
     echo "✓ $file is valid"
   else
@@ -387,7 +387,7 @@ fg-char-extract ~/SmiteWorks/Fantasy\ Grounds/campaigns/MyCampaign/db.xml
 
 # Move high-level characters to separate directory
 mkdir -p high-level
-for file in character_*.xml; do
+for file in db_*.xml; do
   level=$(echo "$file" | sed 's/.*_\([0-9]*\)\.xml/\1/')
   if [ "$level" -ge "$MIN_LEVEL" ]; then
     mv "$file" high-level/

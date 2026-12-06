@@ -288,7 +288,8 @@ button needs an `aria-label`.
 ### Filename field and save dialog
 
 - Each character row shows a monospace filename input prefilled with
-  `character_<ID>_<Level>.xml`, plus a small secondary “Browse…” button.
+  `<campaign>_<ID>_<Level>.xml` (the campaign file stem), plus a small secondary
+  “Browse…” button.
 - The input uses the standard field surface, 8px radius, and `text-overflow:
   ellipsis`; it must remain readable at 360px (full width beneath the row
   metadata).

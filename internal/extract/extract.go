@@ -146,8 +146,12 @@ func assignUniqueNames(targets []Target) {
 
 // BuildTargets validates every destination directory and filename before
 // returning anything that can be written. Empty dir overrides fall back to
-// out, and empty out falls back to the working directory.
-func BuildTargets(characters []*character.Character, out string, files, dirs map[string]string) ([]Target, error) {
+// out, empty out falls back to the working directory, and empty filename
+// overrides use campaignBase.
+func BuildTargets(
+	characters []*character.Character, campaignBase, out string,
+	files, dirs map[string]string,
+) ([]Target, error) {
 	workDir, err := os.Getwd()
 	if err != nil {
 		return nil, errors.New("Could not determine the working directory.")
@@ -189,7 +193,8 @@ func BuildTargets(characters []*character.Character, out string, files, dirs map
 	}
 
 	for i := range targets {
-		name, err := character.NormalizeFilename(files[targets[i].Character.ID], targets[i].Character)
+		name, err := character.NormalizeFilename(
+			files[targets[i].Character.ID], campaignBase, targets[i].Character)
 		if err != nil {
 			return nil, fmt.Errorf("filename for %s: %w", targets[i].Character.ID, err)
 		}
@@ -200,11 +205,15 @@ func BuildTargets(characters []*character.Character, out string, files, dirs map
 	return targets, nil
 }
 
-// BuildDownloadTargets resolves ZIP entry names in one namespace.
-func BuildDownloadTargets(characters []*character.Character, files map[string]string) ([]Target, error) {
+// BuildDownloadTargets resolves ZIP entry names in one namespace. Empty
+// filename overrides use campaignBase.
+func BuildDownloadTargets(
+	characters []*character.Character, campaignBase string, files map[string]string,
+) ([]Target, error) {
 	targets := make([]Target, len(characters))
 	for i := range characters {
-		name, err := character.NormalizeFilename(files[characters[i].ID], characters[i])
+		name, err := character.NormalizeFilename(
+			files[characters[i].ID], campaignBase, characters[i])
 		if err != nil {
 			return nil, fmt.Errorf("filename for %s: %w", characters[i].ID, err)
 		}

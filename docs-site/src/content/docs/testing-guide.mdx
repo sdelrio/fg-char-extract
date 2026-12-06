@@ -201,11 +201,11 @@ To add a new test case:
     go run ./cmd/fg-char-extract testdata/new_scenario.xml
     ```
 
-3. **Verify and save golden file.** Review the generated `character_*.xml` file carefully. If
+3. **Verify and save golden file.** Review the generated `<campaign>_*.xml` file carefully. If
    correct, move it to the fixtures directory:
 
     ```bash
-    mv character_id-00002_5.xml testdata/expected_character_id-00002_5.xml
+    mv new_scenario_id-00002_5.xml testdata/expected_character_id-00002_5.xml
     ```
 
 4. **Write the test function.** Add it next to the code it covers, in the package that owns the
@@ -252,13 +252,13 @@ When tests fail, follow these debugging steps:
 Use a diff tool to see what changed:
 
 ```bash
-diff character_id-00001_4.xml testdata/expected_character_id-00001_4.xml
+diff db_id-00001_4.xml testdata/expected_character_id-00001_4.xml
 ```
 
 Or use a visual diff tool:
 
 ```bash
-code --diff character_id-00001_4.xml testdata/expected_character_id-00001_4.xml
+code --diff db_id-00001_4.xml testdata/expected_character_id-00001_4.xml
 ```
 
 </details>
@@ -269,7 +269,7 @@ code --diff character_id-00001_4.xml testdata/expected_character_id-00001_4.xml
 Compare file sizes to identify major discrepancies:
 
 ```bash
-ls -lh character_id-00001_4.xml testdata/expected_character_id-00001_4.xml
+ls -lh db_id-00001_4.xml testdata/expected_character_id-00001_4.xml
 ```
 
 </details>
@@ -280,7 +280,7 @@ ls -lh character_id-00001_4.xml testdata/expected_character_id-00001_4.xml
 Validate that both files are well-formed XML:
 
 ```bash
-xmllint --format character_id-00001_4.xml > generated_formatted.xml
+xmllint --format db_id-00001_4.xml > generated_formatted.xml
 xmllint --format testdata/expected_character_id-00001_4.xml > expected_formatted.xml
 diff generated_formatted.xml expected_formatted.xml
 ```
@@ -306,10 +306,10 @@ If the output change is intentional and correct:
 
 ```bash
 # Verify the new output is correct
-cat character_id-00001_4.xml
+cat db_id-00001_4.xml
 
 # Update the golden file
-cp character_id-00001_4.xml testdata/expected_character_id-00001_4.xml
+cp db_id-00001_4.xml testdata/expected_character_id-00001_4.xml
 
 # Run tests again
 task test

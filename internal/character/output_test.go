@@ -60,39 +60,88 @@ func TestEncodeCharacterMatchesGolden(t *testing.T) {
 	}
 }
 
-func TestCharacterFilename(t *testing.T) {
+func TestCampaignBase(t *testing.T) {
 	tests := []struct {
 		name string
-		c    *character.Character
+		path string
 		want string
 	}{
+		{name: "fixture path", path: "tests/db.xml", want: "db"},
+		{name: "preserves spaces and case", path: "campaigns/Curse of Strahd.xml", want: "Curse of Strahd"},
+		{name: "strips only the last extension", path: "my.campaign.xml", want: "my.campaign"},
+		{name: "path without extension", path: "db", want: "db"},
+		{name: "absolute path", path: "/tmp/campaigns/db.xml", want: "db"},
+		{name: "trailing separator", path: "campaigns/", want: "campaigns"},
+		{name: "empty stem falls back", path: ".xml", want: "character"},
+		{name: "empty path falls back", path: "", want: "character"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if got := character.CampaignBase(tt.path); got != tt.want {
+				t.Errorf("CampaignBase(%q) = %q, want %q", tt.path, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestCharacterFilename(t *testing.T) {
+	tests := []struct {
+		name         string
+		campaignBase string
+		c            *character.Character
+		want         string
+	}{
 		{
-			name: "default",
-			c:    &character.Character{ID: "id-00001", Level: "4"},
-			want: "character_id-00001_4.xml",
+			name:         "default",
+			campaignBase: "db",
+			c:            &character.Character{ID: "id-00001", Level: "4"},
+			want:         "db_id-00001_4.xml",
 		},
 		{
-			name: "trims level",
-			c:    &character.Character{ID: "id-00001", Level: " 4\n"},
-			want: "character_id-00001_4.xml",
+			name:         "trims level",
+			campaignBase: "db",
+			c:            &character.Character{ID: "id-00001", Level: " 4\n"},
+			want:         "db_id-00001_4.xml",
 		},
 		{
-			name: "empty level",
-			c:    &character.Character{ID: "id-00001", Level: ""},
-			want: "character_id-00001_0.xml",
+			name:         "empty level",
+			campaignBase: "db",
+			c:            &character.Character{ID: "id-00001", Level: ""},
+			want:         "db_id-00001_0.xml",
 		},
 		{
-			name: "whitespace level",
-			c:    &character.Character{ID: "id-00001", Level: " \t "},
-			want: "character_id-00001_0.xml",
+			name:         "whitespace level",
+			campaignBase: "db",
+			c:            &character.Character{ID: "id-00001", Level: " \t "},
+			want:         "db_id-00001_0.xml",
+		},
+		{
+			name:         "campaign base with spaces",
+			campaignBase: "Curse of Strahd",
+			c:            &character.Character{ID: "id-00001", Level: "4"},
+			want:         "Curse of Strahd_id-00001_4.xml",
+		},
+		{
+			name:         "campaign base with dots",
+			campaignBase: "my.campaign",
+			c:            &character.Character{ID: "id-00001", Level: "4"},
+			want:         "my.campaign_id-00001_4.xml",
+		},
+		{
+			name:         "blank campaign base falls back",
+			campaignBase: "   ",
+			c:            &character.Character{ID: "id-00001", Level: "4"},
+			want:         "character_id-00001_4.xml",
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			if got := character.Filename(tt.c); got != tt.want {
-				t.Errorf("Filename() = %q, want %q", got, tt.want)
+			if got := character.Filename(tt.campaignBase, tt.c); got != tt.want {
+				t.Errorf("Filename(%q, ...) = %q, want %q", tt.campaignBase, got, tt.want)
 			}
 		})
 	}
@@ -109,8 +158,8 @@ func TestNormalizeFilename(t *testing.T) {
 		want    string
 		wantErr bool
 	}{
-		{name: "empty uses default", raw: "", want: "character_id-1_4.xml"},
-		{name: "whitespace uses default", raw: "   ", want: "character_id-1_4.xml"},
+		{name: "empty uses default", raw: "", want: "db_id-1_4.xml"},
+		{name: "whitespace uses default", raw: "   ", want: "db_id-1_4.xml"},
 		{name: "trims surrounding space", raw: "  Alice.xml  ", want: "Alice.xml"},
 		{name: "adds xml extension", raw: "Alice", want: "Alice.xml"},
 		{name: "keeps extension case", raw: "Alice.XML", want: "Alice.XML"},
@@ -132,7 +181,7 @@ func TestNormalizeFilename(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			got, err := character.NormalizeFilename(tt.raw, c)
+			got, err := character.NormalizeFilename(tt.raw, "db", c)
 			if tt.wantErr {
 				if err == nil {
 					t.Fatalf("NormalizeFilename(%q) = %q, want error", tt.raw, got)
@@ -175,11 +224,11 @@ func TestWriteCharacterUsesDefaultFilename(t *testing.T) {
 	dir := t.TempDir()
 	t.Chdir(dir)
 
-	if err := character.WriteToWorkingDir(c); err != nil {
+	if err := character.WriteToWorkingDir("db", c); err != nil {
 		t.Fatalf("WriteToWorkingDir() failed: %v", err)
 	}
 
-	got, err := os.ReadFile(filepath.Join(dir, "character_id-00001_4.xml"))
+	got, err := os.ReadFile(filepath.Join(dir, "db_id-00001_4.xml"))
 	if err != nil {
 		t.Fatalf("reading default output: %v", err)
 	}

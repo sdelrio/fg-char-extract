@@ -145,6 +145,6 @@ func TestParseMissingFile(t *testing.T) {
 }
 
 func ExampleFilename() {
-	fmt.Println(character.Filename(&character.Character{ID: "id-00001", Level: "4"}))
-	// Output: character_id-00001_4.xml
+	fmt.Println(character.Filename("db", &character.Character{ID: "id-00001", Level: "4"}))
+	// Output: db_id-00001_4.xml
 }

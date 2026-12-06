@@ -197,7 +197,7 @@ func TestCLIExtract(t *testing.T) {
 func assertGoldenOutput(t *testing.T, workDir string, golden []byte) {
 	t.Helper()
 
-	got, err := os.ReadFile(filepath.Join(workDir, "character_id-00001_4.xml"))
+	got, err := os.ReadFile(filepath.Join(workDir, "db_id-00001_4.xml"))
 	if err != nil {
 		t.Fatalf("reading generated file: %v", err)
 	}

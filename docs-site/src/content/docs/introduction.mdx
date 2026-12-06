@@ -16,7 +16,8 @@ extract character data from your campaign's `db.xml` file. Whether you're backin
 sharing them between campaigns, or analyzing character data, this tool makes it effortless.
 
 The tool intelligently parses the Fantasy Grounds XML structure, filters out unnecessary metadata,
-and generates clean character files with the naming convention `character_<ID>_<Level>.xml`.
+and generates clean character files with the naming convention `<campaign>_<ID>_<Level>.xml`,
+where `<campaign>` is the campaign file's basename (usually `db`).
 
 ## Key Features
 
@@ -75,8 +76,9 @@ campaign.
 4. **Extract**: Writes each character to a separate XML file with proper formatting
 
 :::note
-The tool generates files in the format `character_<ID>_<Level>.xml`, where ID is the Fantasy
-Grounds internal ID and Level is the character's current level.
+The tool generates files in the format `<campaign>_<ID>_<Level>.xml`, where campaign is the
+campaign file's basename (usually `db`), ID is the Fantasy Grounds internal ID, and Level is the
+character's current level.
 :::
 
 ## Get Started
