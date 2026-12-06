@@ -61,7 +61,9 @@ func Encode(w io.Writer, c *Character) error {
 			case xml.CharData:
 				if inSkillList {
 					if lastStartTag == "prof" {
-						fmt.Sscanf(string(token), "%d", &currentSkillProf)
+						if value, ok := parseInt(string(token)); ok {
+							currentSkillProf = value
+						}
 					} else if lastStartTag == "stat" {
 						currentSkillStat = strings.TrimSpace(string(token))
 					}
@@ -172,15 +174,20 @@ func NormalizeFilename(raw, campaignBase string, c *Character) (string, error) {
 
 // WriteFile writes one character into dir under name.
 func WriteFile(dir, name string, c *Character) error {
-	path := filepath.Join(dir, name)
-	f, err := os.Create(path)
+	root, err := os.OpenRoot(dir)
 	if err != nil {
-		return err
+		return fmt.Errorf("opening output directory %s: %w", dir, err)
+	}
+	defer root.Close()
+
+	f, err := root.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
+	if err != nil {
+		return fmt.Errorf("creating %s: %w", name, err)
 	}
 	defer f.Close()
 
 	if err := Encode(f, c); err != nil {
-		return err
+		return fmt.Errorf("encoding %s: %w", name, err)
 	}
 
 	return nil

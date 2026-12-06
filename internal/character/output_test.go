@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -188,6 +189,42 @@ func TestWriteCharacterFile(t *testing.T) {
 	if !bytes.Equal(want, got) {
 		t.Errorf("written bytes do not match %s (want %d bytes, got %d)",
 			goldenPath, len(want), len(got))
+	}
+
+	if runtime.GOOS != "windows" {
+		info, err := os.Stat(filepath.Join(dir, "custom.xml"))
+		if err != nil {
+			t.Fatalf("statting output: %v", err)
+		}
+		if perm := info.Mode().Perm(); perm != 0o600 {
+			t.Errorf("file mode = %04o, want 0600", perm)
+		}
+	}
+}
+
+func TestWriteCharacterRejectsEscapingNames(t *testing.T) {
+	c := firstCharacter(t)
+	parent := t.TempDir()
+	dir := filepath.Join(parent, "out")
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		t.Fatalf("creating output directory: %v", err)
+	}
+
+	names := []string{
+		filepath.Join("..", "escape.xml"),
+		filepath.Join(dir, "absolute.xml"),
+	}
+	for _, name := range names {
+		if err := character.WriteFile(dir, name, c); err == nil {
+			t.Errorf("WriteFile(%q) succeeded, want an error", name)
+		}
+	}
+
+	if _, err := os.Stat(filepath.Join(parent, "escape.xml")); !os.IsNotExist(err) {
+		t.Errorf("escape.xml exists outside the output directory: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "absolute.xml")); !os.IsNotExist(err) {
+		t.Errorf("absolute.xml was written: %v", err)
 	}
 }
 

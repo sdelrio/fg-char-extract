@@ -237,7 +237,16 @@ All contributions must include appropriate tests:
 
     All tests must pass before submitting a pull request.
 
-3. **Update golden files if needed.** If your change intentionally modifies output format, update
+3. **Run the security scan.**
+
+    ```bash
+    task gosec
+    ```
+
+    The scan must report zero findings. Intentional suppressions need the rule ID and a reason;
+    see `AGENTS.md`.
+
+4. **Update golden files if needed.** If your change intentionally modifies output format, update
    golden files:
 
     ```bash
@@ -355,6 +364,7 @@ WIP
 
     ```bash
     task test
+    task gosec
     task build-all
     ```
 

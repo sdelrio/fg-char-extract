@@ -1,6 +1,7 @@
 .DS_Store
 .task/
 devbox.lock
+/node_modules/
 *.xml
 !testdata/*.xml
 dist/**
