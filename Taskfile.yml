@@ -66,6 +66,11 @@ tasks:
     cmds:
       - go test -tags e2e ./test/e2e/...
 
+  test-scripts:
+    desc: Run the Node tests for scripts/ (no GitHub access)
+    cmds:
+      - node --test scripts/finish-issue.test.mjs
+
   ui-smoke:
     desc: Optional Lightpanda DOM/JS smoke + real-Chrome form POSTs (skips if absent)
     deps: [build]

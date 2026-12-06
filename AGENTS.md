@@ -17,7 +17,7 @@ internal/auth/              # GenerateToken, Authorize, SameOriginRequest, SetSe
 internal/server/            # Config, New, Serve, campaign state, router, handlers (loader, browse, preview, extract, download, save dialog), static handler, port scan, shutdown
 internal/views/             # templ sources + committed *_templ.go (Layout, Loader, Browse, list/detail, save dialog, result, errors)
 web/                        # embed.go (web.Static()) + embedded static tree: tokens.css, app.css, app.js, htmx 4.0.2 + version/license, logo
-scripts/                    # update-htmx.mjs plus optional ui-smoke/ui-visual browser harnesses
+scripts/                    # finish-issue.mjs post-merge cleanup, update-htmx.mjs, optional ui-smoke/ui-visual browser harnesses
 test/e2e/                   # compiled-binary journeys behind the e2e build tag
 testdata/                   # db.xml input + expected_character_*.xml golden files
 docs-site/                  # Astro 7 + Starlight docs -> GitHub Pages (see docs-site/AGENTS.md)
@@ -53,6 +53,7 @@ task run           # go run ./cmd/fg-char-extract ./testdata/db.xml
 task clean         # remove dist/ and generated XML files (db_*.xml, character_*.xml)
 task docs-dev      # docs server at :4321/fg-char-extract/
 task docs-build    # docs build + internal-link validation
+task test-scripts  # Node tests for scripts/ (no GitHub access)
 ```
 Use `devbox shell` when Go 1.25.7 or Task is missing. Run `gofmt` before committing. Node ≥22.23.4 for docs. Do not upgrade templ past v0.3.1020 without raising the Go toolchain (v0.3.1070+ requires Go 1.26).
 
@@ -63,6 +64,8 @@ Tests for a package's public surface use `package <name>_test`; white-box tests 
 Server tests use `httptest` plus injected listeners/port ranges; never assume 8080 is free. After editing a `.templ` file, run `task generate` and commit the regenerated `*_templ.go`; `task generate-check` fails on drift.
 Extraction tests use `t.TempDir()`/`t.Chdir()` and check exact bytes, final collision names, ZIP entries, the one-selection ZIP response, single-XML download, and that validation failures write nothing.
 `task test-e2e` builds the binary with `-X main.version` and exercises it end to end; the suite is tag-gated so `task test` stays fast, and CI runs both.
+`task test-scripts` runs `node --test` on the maintenance scripts; those tests cover pure helpers only and never call `gh`.
+After a manual review, finish a PR-mode issue with `node scripts/finish-issue.mjs <issue>` (or `--pr <number>`). It squash-merges the reviewed PR, closes the issue if needed, removes the `in-progress` label, drops the `blocked_by` edges this issue owned, and syncs `main`; `--dry-run` prints the plan. It needs a clean working tree and refuses `main` as the PR head.
 Optional browser checks: `task ui-smoke` uses Lightpanda (CDP) to verify app.js/htmx boot, accessibility labels, the save dialog, and an extraction write; it skips when `lightpanda` is absent. Lightpanda needs a test-harness `Headers.prototype[Symbol.iterator]` polyfill for htmx 4. When Chrome or Chromium is installed, the same task also drives a real browser through CDP to submit the loader and `Download ZIP` forms natively; that check skips when no Chrome is found. `task ui-visual` uses the Playwright CLI for screenshots at the DESIGN.md widths, writes them to `dist/ui-screenshots/`, and skips when Playwright or its browsers are absent. Curl remains for HTTP/header checks; neither browser task replaces the Go suite.
 
 ## Conventions
@@ -81,7 +84,7 @@ Optional browser checks: `task ui-smoke` uses Lightpanda (CDP) to verify app.js/
 - Recently rebuilt the docs site with Fantasy Grounds-themed home sections, branding and art; keep it building and visually consistent.
 - List badges and previews show each class with its level (`Barbarian 4 / Wizard 3`) and fall back to `Level <total>` when a character has no `<classes>` data (SPEC D-39).
 - Goal: polish docs and character-extraction accuracy, then ship through release-please (latest tag `fg-char-extract-v0.2.0`).
-- Before finishing: `task generate-check`, `task test`, `go test -race ./...`, `task test-e2e`, and `task docs-build` must pass; keep cross-platform builds green.
+- Before finishing: `task generate-check`, `task test`, `go test -race ./...`, `task test-e2e`, `task test-scripts`, and `task docs-build` must pass; keep cross-platform builds green.
 
 ## License
 MIT
