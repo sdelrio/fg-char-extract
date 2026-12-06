@@ -1,15 +1,63 @@
 // Package views contains the server-rendered templ components.
 package views
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
 
-// PageData is the input for Layout. Phase 3 extends it with the loader and
-// library states; Phase 2 only renders the server skeleton.
+	"github.com/a-h/templ"
+)
+
+// PageData is the input for Layout, the full-page shell.
 type PageData struct {
-	Title          string
-	Message        string
-	CampaignPath   string
-	CharacterCount int
+	Title     string
+	Eyebrow   string
+	ActiveNav string
+	Content   templ.Component
+}
+
+// LoaderData is the input for the empty-state campaign loader.
+type LoaderData struct {
+	Path  string
+	Error string
+}
+
+// BrowseEntry is one directory or campaign file in the server-side browser.
+type BrowseEntry struct {
+	Name string
+	Path string
+	Href string
+}
+
+// BrowseData is the input for the server-side file browser.
+type BrowseData struct {
+	Path       string
+	ParentHref string
+	Dirs       []BrowseEntry
+	Files      []BrowseEntry
+	Error      string
+}
+
+// CharacterItem is the list representation of a character.
+type CharacterItem struct {
+	ID    string
+	Name  string
+	Level string
+}
+
+// CharacterDetailData is the input for the preview panel.
+type CharacterDetailData struct {
+	Character CharacterItem
+	ProfBonus int
+	XML       string
+}
+
+// LibraryData is the loaded-campaign page: list plus selected preview.
+type LibraryData struct {
+	CampaignPath string
+	Characters   []CharacterItem
+	SelectedID   string
+	Detail       CharacterDetailData
 }
 
 // characterSummary renders a short, plural-aware count.
@@ -18,4 +66,21 @@ func characterSummary(n int) string {
 		return "1 character"
 	}
 	return fmt.Sprintf("%d characters", n)
+}
+
+// displayName falls back to the ID when the character has no name.
+func displayName(c CharacterItem) string {
+	if name := strings.TrimSpace(c.Name); name != "" {
+		return name
+	}
+	return c.ID
+}
+
+// levelLabel renders the list/detail level badge text.
+func levelLabel(level string) string {
+	level = strings.TrimSpace(level)
+	if level == "" {
+		level = "0"
+	}
+	return "Level " + level
 }

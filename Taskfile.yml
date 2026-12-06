@@ -71,6 +71,28 @@ tasks:
           exit 1
         fi
 
+  htmx-update-patch:
+    desc: Update vendored htmx to the latest patch in the current minor
+    cmds:
+      - node scripts/update-htmx.mjs --level patch
+
+  htmx-update-minor:
+    desc: Update vendored htmx to the latest minor in the current major
+    cmds:
+      - node scripts/update-htmx.mjs --level minor
+
+  htmx-update-major:
+    desc: Update vendored htmx to the latest published major version
+    cmds:
+      - node scripts/update-htmx.mjs --level major
+
+  htmx-update-to:
+    desc: Update vendored htmx to one exact version (HTMX_VERSION=x.y.z)
+    requires:
+      vars: [HTMX_VERSION]
+    cmds:
+      - node scripts/update-htmx.mjs --version {{.HTMX_VERSION}}
+
   docs-install:
     desc: Install documentation site dependencies (only when missing or stale)
     dir: docs-site
