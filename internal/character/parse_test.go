@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -103,6 +104,74 @@ func TestParseVisitsEveryCharacter(t *testing.T) {
 			t.Errorf("character %d = {ID:%q Name:%q Level:%q}, want {ID:%q Name:%q Level:%q}",
 				i, got[i].ID, got[i].Name, got[i].Level, w.id, w.name, w.level)
 		}
+	}
+}
+
+func TestParseCapturesClasses(t *testing.T) {
+	tests := []struct {
+		name    string
+		charXML string
+		want    []character.CharacterClass
+	}{
+		{
+			name: "single class in document order",
+			charXML: `<id-1><level>4</level><classes>
+				<id-00001><level>4</level><name>Barbarian</name></id-00001>
+			</classes></id-1>`,
+			want: []character.CharacterClass{{Name: "Barbarian", Level: "4"}},
+		},
+		{
+			name: "name before level",
+			charXML: `<id-1><level>3</level><classes>
+				<id-00001><name>Wizard</name><level>3</level></id-00001>
+			</classes></id-1>`,
+			want: []character.CharacterClass{{Name: "Wizard", Level: "3"}},
+		},
+		{
+			name: "multiclass keeps document order",
+			charXML: `<id-1><level>7</level><classes>
+				<id-00001><level>4</level><name>Barbarian</name></id-00001>
+				<id-00002><level>3</level><name>Wizard</name></id-00002>
+			</classes></id-1>`,
+			want: []character.CharacterClass{
+				{Name: "Barbarian", Level: "4"},
+				{Name: "Wizard", Level: "3"},
+			},
+		},
+		{
+			name: "entity-split class name",
+			charXML: `<id-1><level>2</level><classes>
+				<id-00001><level>2</level><name>Arcane <![CDATA[&]]> Divine</name></id-00001>
+			</classes></id-1>`,
+			want: []character.CharacterClass{{Name: "Arcane & Divine", Level: "2"}},
+		},
+		{
+			name:    "no classes",
+			charXML: `<id-1><name>Alice</name><level>4</level></id-1>`,
+			want:    nil,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			path := writeFixture(t, `<?xml version="1.0"?><root><charsheet>`+tt.charXML+`</charsheet></root>`)
+
+			var got []*character.Character
+			err := character.Parse(path, func(c *character.Character) error {
+				got = append(got, c)
+				return nil
+			})
+			if err != nil {
+				t.Fatalf("Parse() failed: %v", err)
+			}
+			if len(got) != 1 {
+				t.Fatalf("Parse() visited %d characters, want 1", len(got))
+			}
+			if !reflect.DeepEqual(got[0].Classes, tt.want) {
+				t.Errorf("Classes = %#v, want %#v", got[0].Classes, tt.want)
+			}
+		})
 	}
 }
 

@@ -73,9 +73,10 @@ working directory.
 - Locate the first `<charsheet>` or `<charsheets>`; each direct child is one
   character. The child element name is the character ID.
 - Skip `public` and `holder*` elements and their subtrees at any depth.
-- Capture direct child `<name>`, `<level>`, `<profbonus>`, and
-  `<abilities>/<ability>/<bonus>`. Append successive `xml.CharData` chunks for
-  `<name>` so split values are not truncated.
+- Capture direct child `<name>`, `<level>`, `<profbonus>`,
+  `<abilities>/<ability>/<bonus>`, and `<classes>/<id>/<name|level>`. Class
+  entries keep document order, and successive `xml.CharData` chunks are appended
+  for both character and class `<name>` values so split values are not truncated.
 - Inject `<total type="number">ability bonus + (prof × proficiency bonus)</total>`
   after each `</stat>` inside `<skilllist>`.
 - Write `<campaign>_<ID>_<Level>.xml`, where `<campaign>` is the campaign
@@ -143,7 +144,8 @@ behavior or XML output.
 - **US-1:** I run `fg-char-extract --serve` and get a URL to open.
 - **US-2:** If I did not pass a file, I can type a server-side path or browse for
   `db.xml` in the UI.
-- **US-3:** I see all characters with name, level, and ID.
+- **US-3:** I see all characters with name, class summary (or a level
+  fallback), and ID.
 - **US-4:** I click a character and preview its metadata and filtered XML without
   losing my checkbox selection.
 - **US-5:** I choose which characters to write, edit each output filename, and
@@ -174,7 +176,8 @@ behavior or XML output.
 | Auth | none on loopback; random bearer token on non-loopback |
 | Navigation | minimal product nav: Library, Documentation, GitHub |
 | Binary artwork | project logo + CSS gradients only; no raster FG art |
-| Preview | metadata (name, level, ID, proficiency bonus) + raw filtered XML |
+| Preview | metadata (name, class summary or level fallback, ID, proficiency bonus) + raw filtered XML |
+| Class display | List badge and preview row join each class as `<name> <level>` with ` / ` in document order; entries missing a name or level are skipped, and a character with no usable classes falls back to `Level <total>` |
 | UI stack | Go `net/http` + `templ` + embedded htmx 4.x |
 | View tooling | `github.com/a-h/templ` pinned with a `tool` directive; generated files committed |
 | Auto-open browser | no; print the URL |
@@ -229,14 +232,18 @@ Rules:
    footer: the disclaimer and `Version <build version>`.
 2. Two-column layout: character list (left) and preview (right); stacked below
    900px.
-3. List row: checkbox, name (fallback ID), level badge, ID in muted text, an
-   editable filename field prefilled with `<campaign>_<ID>_<Level>.xml`, and a
-   “Browse…” action. `aria-current` marks the active row.
+3. List row: checkbox, name (fallback ID), class badge (class summary or
+   `Level <total>` when no classes exist), ID in muted text, an editable
+   filename field prefilled with `<campaign>_<ID>_<Level>.xml`, and a “Browse…”
+   action. `aria-current` marks the active row. The badge stays on one line with
+   ellipsis and exposes the full text through `title`.
 4. Clicking anywhere in a character row swaps only the preview
    (`hx-target="#detail"`), preserving checkbox state and any edited filenames.
-5. Preview: name, level, ID, proficiency bonus, raw filtered XML in a
-   scrollable `<pre><code>`, “Extract this character”, and a plain **Download
-   XML** link that saves the same document without writing it to disk.
+5. Preview: name, a `Class` row with the same class summary (or `Level` plus
+   `Level <total>` as the fallback), ID, `PROF` with the signed proficiency
+   bonus (`+2`, `+0`, `-1`), raw filtered XML in a scrollable `<pre><code>`,
+   “Extract this character”, and a plain **Download XML** link that saves the
+   same document without writing it to disk.
 6. “Browse…” opens an in-app save dialog for that character: the current output
    directory, parent/directory rows, a filename field prefilled with the current
    value, and “Use this location”. Confirming fills hidden `dir_<ID>` and
@@ -542,6 +549,9 @@ chrome, §7 components, §8 motion, and §9 htmx 4 rules.
 - FG panels (`24px 24px 6px 6px`), Poppins uppercase headings, Lato body.
 - Each list row's filename field is monospace, full-width within the row, and
   prefilled with the default. A small secondary “Browse…” button sits beside it.
+- The preview metadata keeps the `<dt>`/`<dd>` grid. Labels stay short and
+  uppercase; the proficiency row reads `PROF` followed by an explicit-sign
+  value (`+2`, `+0`, `-1`).
 - The save dialog is a native `<dialog>` styled as an FG panel over a dim
   backdrop: title “Save <name>”, directory path, parent/directory rows, filename
   field, “Use this location”, and “Cancel”. It never writes; app.js only copies
@@ -651,7 +661,7 @@ save dialog after an htmx swap.
 | FR-04 | `--serve` without a filename shall start empty and render the loader. | `TestServeEmptyLoader` |
 | FR-05 | `POST /campaign` shall load a server-side path, reject a second load with 409, and keep the server alive on parse errors. | `TestLoadCampaign`, `TestLoadCampaignRoute`, `TestLoadCampaignRouteInvalidPathKeepsServerAlive` |
 | FR-06 | `GET /browse` shall list parent, directories, and `*.xml` files and allow selecting one. | `TestBrowse` |
-| FR-07 | `GET /` with a loaded campaign shall list characters in document order with name, level, and ID. | `TestIndexListsCharacters` |
+| FR-07 | `GET /` with a loaded campaign shall list characters in document order with name, class summary (or `Level <total>` fallback), and ID. | `TestIndexListsCharacters`, `TestIndexListsClassSummaries` |
 | FR-08 | `GET /characters/{id}` shall return the filtered standalone XML or 404. | `TestCharacterDetail` |
 | FR-09 | With `HX-Request: true`, routes shall return fragments; otherwise full pages. | `TestFragmentNegotiation` |
 | FR-10 | `POST /extract` shall write only the selected IDs (or all) to the resolved directories using the resolved filenames. | `TestExtractSelected`, `TestExtractAll`, `TestExtractOnly` |
@@ -674,7 +684,9 @@ save dialog after an htmx swap.
 | FR-27 | `GET /` shall render the FG shell with the absolute campaign path and character count when a campaign is loaded. | `TestRouterIndexEmpty`, `TestRouterIndexLoaded`, `TestLoadCampaign` |
 | FR-28 | Server-rendered full pages shall show the build version in the footer. | `TestServerShowsVersion`, `TestLayoutShowsVersion`, `TestServeWithCampaign` (e2e) |
 | FR-29 | `GET /characters/{id}/download` shall return one character's filtered XML as an attachment without writing files; the preview shall offer a plain download link. | `TestCharacterDownload`, `TestCharacterDownloadCustomFilename`, `TestCharacterDownloadInvalidFilename`, `TestCharacterDownloadUnknownID`, `TestCharacterDownloadWithoutCampaign`, `TestDetailDownloadLink`, `TestDetailDownloadLinkUsesEditedFilename` |
-| FR-30 | Default output filenames shall use the campaign file's basename as the prefix in CLI mode, the UI list, the save dialog, extraction, ZIP entries, and single-character downloads. | `TestCampaignBase`, `TestCharacterFilename`, `TestRunUsesCampaignBasename`, `TestCampaignBasenameDefaults` |
+| FR-30 | The preview shall label the proficiency bonus `PROF` and render it with an explicit sign (`+2`, `+0`, `-1`) without changing skill totals or XML output. | `TestCharacterDetailShowsSignedProfBonus`, `TestSignedBonus`, `TestCharacterDetail` |
+| FR-31 | The parser shall capture every class name and per-class level in document order; the list badge and preview shall show the `Name Level` summary joined by ` / `, skipping incomplete entries and falling back to `Level <total>` when none are usable. | `TestParseCapturesClasses`, `TestClassSummary`, `TestCharacterListShowsClassSummary`, `TestCharacterListFallsBackToLevel`, `TestCharacterDetailShowsClassSummary`, `TestCharacterDetailFallsBackToLevel`, `TestIndexListsClassSummaries` |
+| FR-32 | Default output filenames shall use the campaign file's basename as the prefix in CLI mode, the UI list, the save dialog, extraction, ZIP entries, and single-character downloads. | `TestCampaignBase`, `TestCharacterFilename`, `TestRunUsesCampaignBasename`, `TestCampaignBasenameDefaults` |
 
 ### 5.2 Non-Functional
 
@@ -712,7 +724,7 @@ then `db_id-00001_4.xml` matches the golden file byte for byte.
 Given `testdata/db.xml`,
 when I run `fg-char-extract --serve testdata/db.xml`,
 then the process logs a URL, `GET /` returns 200, and the page lists `id-00001`
-with its name and level.
+with its name and `Barbarian 4` class summary.
 
 **A-3 Serve without a file**
 Given no positional file,
@@ -758,6 +770,21 @@ when I press “Download ZIP”,
 then the browser downloads `fg-characters.zip` containing that one `.xml` entry
 with bytes equal to the CLI output, and no files are written to disk. The button
 note documents that macOS Safari may auto-extract the archive.
+
+**A-30 Signed proficiency label**
+Given a previewed character with proficiency bonus 2, -1, or 0,
+when I open its preview,
+then the metadata row reads `PROF +2`, `PROF -1`, or `PROF +0` respectively, the
+long “Proficiency bonus” label no longer appears, and skill totals and the
+extracted XML are unchanged.
+
+**A-31 Class summary**
+Given a character with classes `Barbarian 4` and `Wizard 3`, and another with no
+`<classes>` block at total level 2,
+when I view the library and each preview,
+then the first row and preview read `Class` / `Barbarian 4 / Wizard 3`, while the
+second row and preview fall back to `Level 2`; long badges stay on one line and
+expose their full text.
 
 **A-10 Deep link**
 Given a loaded campaign,
@@ -876,7 +903,7 @@ with the character count, and SIGINT shuts down within 5 seconds.
 | Parser | Name capture (plain and entity-split), missing name fallback, existing golden fixture |
 | Encoder | `Encode` bytes equal `testdata/expected_character_id-00001_4.xml`; `WriteFile` and `WriteToWorkingDir` write the same bytes; ZIP entry bytes match |
 | Filenames | `TestCampaignBase` (basename, extension, spaces, empty stem); `TestCharacterFilename` (campaign prefix, level trimming/default); `TestNormalizeFilename` (defaults, extension normalization, invalid names, reserved names, 255-byte limit); `TestAssignUniqueNames` (case-insensitive collisions, `_1` suffixes, per-directory namespaces) |
-| Views | Render `Layout`, `Loader`, `Browse`, `CharacterDetail`, `CharacterList`, `ExtractResult`, and `SaveDialog` to a buffer; assert escaped XML/user data, active row, extraction fields, the Download XML `href`/`download`/`aria-label`, the Download ZIP note, htmx targets, the htmx config meta, the footer version, and no inline styles |
+| Views | Render `Layout`, `Loader`, `Browse`, `CharacterDetail`, `CharacterList`, `ExtractResult`, and `SaveDialog` to a buffer; assert escaped XML/user data, active row, extraction fields, the signed `PROF` row (`TestSignedBonus`, `TestCharacterDetailShowsSignedProfBonus`), the Download XML `href`/`download`/`aria-label`, the Download ZIP note, htmx targets, the htmx config meta, the footer version, and no inline styles |
 | Loader | `TestServeEmptyLoader`, `TestLoadCampaignRoute`, `TestLoadCampaignRouteInvalidPathKeepsServerAlive`, `TestBrowse`, `TestBrowseInvalidPath`, `TestBrowseRedirectsWhenLoaded` |
 | Handlers | `TestRouterIndexEmpty`, `TestRouterIndexLoaded`, `TestIndexListsCharacters`, `TestCharacterDetail`, `TestFragmentNegotiation`, static cache/missing, 404, 405 |
 | Extraction | `TestExtractSelected`, `TestExtractDefaultFilename`, `TestCampaignBasenameDefaults`, `TestExtractPerCharacterDirs`, `TestExtractAll`, `TestExtractOnly`, `TestExtractNoSelection`, `TestExtractUnknownID`, `TestExtractBadOutDir`, `TestExtractInvalidFilenameWritesNothing`, `TestExtractCollisions`, `TestExtractFullPagePreservesForm`, `TestExtractWithoutCampaign` (`t.TempDir()` + `t.Chdir()`) |
@@ -1034,10 +1061,36 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
       `docs-site/AGENTS.md`, and the docs-site pages (no stale `main.go` or
       root-build instructions).
 
-### Phase 9 — Campaign basename default filenames `[x]`
+### Phase 9 — Signed `PROF` in the preview `[x]`
+- [x] Replace the preview's “Proficiency bonus” row with `PROF` plus an
+      explicit-sign value: `+2`, `+0`, `-1` (FR-30, A-30, issue #36).
+- [x] Add `signedBonus` as a presentation helper; keep `<dt>`/`<dd>` and the
+      existing grid and accessibility behavior.
+- [x] Add `TestSignedBonus` and `TestCharacterDetailShowsSignedProfBonus`; update
+      `TestCharacterDetailEscapesXML` and the server `TestCharacterDetail`.
+- [x] Keep skill totals and `testdata/expected_character_id-00001_4.xml`
+      byte-identical.
+
+### Phase 10 — Class names and per-class levels `[x]`
+- [x] Add `CharacterClass{Name, Level}` and `Classes []CharacterClass` to the
+      parsed model; capture `<classes>/<id>/<name|level>` in document order,
+      including entity-split names (FR-31).
+- [x] Add `classSummary`, `classBadge`, and `classLabel` in the view layer;
+      join usable classes with ` / ` and skip entries missing a name or level.
+- [x] Show the class summary in the list badge and the preview's `Class` row;
+      fall back to `Level <total>` when no class is usable.
+- [x] Keep the badge on one line with ellipsis and a `title` carrying the full
+      summary at every supported width.
+- [x] Add parser, view, and server tests for single-class, multiclass,
+      entity-split names, and the no-class fallback.
+- [x] Keep the total `<level>`, filenames, skill totals, and
+      `testdata/expected_character_id-00001_4.xml` byte-identical.
+- [x] Update `SPEC.md`, `DESIGN.md`, and the docs-site web UI pages.
+
+### Phase 11 — Campaign basename default filenames `[x]`
 - [x] Add `character.CampaignBase` and thread an explicit campaign base through
       `Filename`, `NormalizeFilename`, `WriteToWorkingDir`, `BuildTargets`, and
-      `BuildDownloadTargets` (FR-30, issue #38).
+      `BuildDownloadTargets` (FR-32, issue #38).
 - [x] Use the prefix in CLI extraction, the UI list, preview/detail fallback,
       save dialog, extraction, ZIP entries, and single-character downloads.
 - [x] Keep explicit `file_<ID>` overrides and the golden XML bytes unchanged.
@@ -1064,7 +1117,7 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
 - [x] Server-rendered full pages show the build version in the footer.
 - [x] The preview downloads one character's filtered XML without writing files.
 - [x] Default output filenames use the campaign file's basename as the prefix in
-      CLI and server modes, including ZIP entries and single downloads (FR-30).
+      CLI and server modes, including ZIP entries and single downloads (FR-32).
 - [x] “Download ZIP” always returns an archive, including a one-character
       selection; the Safari caveat is documented and tested.
 - [ ] Manual screen-reader spot check and keyboard-only pass remain for the
@@ -1115,7 +1168,9 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
 | D-35 | Static asset embedding | Keep `web/static` at the module root and embed it from a `web` package (`web.Static()`): `go:embed` patterns are package-relative and cannot reach a parent directory, so the tree is either co-located with its consumer or kept at the root behind a tiny package. Root placement matches the target layout and keeps the htmx updater and DESIGN/SPEC paths stable |
 | D-36 | End-to-end suite and version check | `test/e2e` builds the binary with `-ldflags "-X main.version=<v>"` and covers CLI extraction, `--version`, `--serve` boot, the loader POST, and the non-loopback token URL, plus a layout guard. It is gated behind `//go:build e2e` so `go test ./...` stays fast, runs as `task test-e2e` in the PR workflow, and the release workflow asserts the built Linux binary reports the release tag |
 | D-37 | CLI and server wiring | `cli.New(version)` returns a `*CLI` whose `Run` reports exit codes and dispatches to injectable `Serve`/`Extract` functions, so orchestration is testable without binding ports or signals; signals are only handled in `--serve` mode. `server.New(Config)` takes the dev flag and build version, `server.Serve(ctx, Config)` owns listener selection and shutdown. The logger and filesystem stay on the `slog`/`os` defaults; #40 owns logging |
-| D-38 | Default filename prefix | Derive the prefix from the campaign path with `filepath.Base` minus the final extension, preserving case and spaces; an empty stem falls back to `character`. The base is passed explicitly as a string instead of being stored on `Character`, and CLI and server derive it the same way (issue #38) |
+| D-38 | Preview proficiency label | Shorten the metadata label to `PROF` and always show the sign via `signedBonus`/`%+d`, including `+0` for zero, so every value reads consistently. This is presentation-only: parsing and skill totals still use the raw integer, and the extracted XML is unchanged (#36) |
+| D-39 | Class display | Parse every `<classes>` entry into `CharacterClass{Name, Level}` in document order and keep the character-level `<level>` as the total used by filenames. The list badge and preview join usable entries as `<name> <level>` with ` / `; entries missing either value are skipped, and no usable entries fall back to the previous `Level <total>` text to avoid blank badges. Badges stay single-line with ellipsis and expose the full summary through `title`. Parsing and extracted XML are otherwise unchanged (#37) |
+| D-40 | Default filename prefix | Derive the prefix from the campaign path with `filepath.Base` minus the final extension, preserving case and spaces; an empty stem falls back to `character`. The base is passed explicitly as a string instead of being stored on `Character`, and CLI and server derive it the same way (issue #38) |
 
 No open questions remain. New questions should be added here with a proposed
 default before implementation changes.

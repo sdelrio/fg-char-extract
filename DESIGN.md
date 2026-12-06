@@ -285,6 +285,18 @@ button needs an `aria-label`.
   rather than hiding it.
 - Pair every input with a visible label; placeholders are examples, not labels.
 
+### Character list and preview
+
+- The list badge and preview metadata show the character's classes as
+  `<name> <level>` joined by ` / ` in document order (`Barbarian 4 / Wizard 3`).
+- A character with no usable `<classes>` entries falls back to `Level <total>`;
+  the preview label is `Class` only when a summary exists, otherwise `Level`.
+- The badge is single-line (`white-space: nowrap`), capped at
+  `min(16rem, 55vw)`, and truncates with ellipsis; its `title` carries the full
+  summary so the value remains available at 360px and on hover.
+- The character-level total still drives filenames and the fallback; class
+  display never rewrites the extracted XML.
+
 ### Filename field and save dialog
 
 - Each character row shows a monospace filename input prefilled with
@@ -514,6 +526,8 @@ only explicitly, and swaps error responses by default.
   secondary; both download paths work without JavaScript. The toolbar note
   explains that the action always saves an archive and mentions the macOS Safari
   “Open safe files after downloading” setting.
+- [ ] Class summaries read `Name Level` in document order, fall back to
+  `Level <total>`, and stay single-line with a full-text `title` at every width.
 - [ ] Buttons, inputs, tables, asides, and disclosures use the specs above.
 - [ ] Loading, success, error, empty, and disabled states designed.
 - [ ] htmx 4 attributes only (`:inherited`, `hx-disable`, `hx-ignore`,
@@ -534,7 +548,10 @@ All visual decisions are settled; the authoritative log is SPEC §11.
 - **Nav:** minimal product nav — Library, Documentation, GitHub (D-07).
 - **Artwork:** project logo + CSS gradients only in the binary; no raster
   Fantasy Grounds art (D-11).
-- **Preview:** metadata + raw filtered XML (D-06).
+- **Preview:** metadata + raw filtered XML (D-06). The proficiency row reads
+  `PROF` followed by an explicit-sign value (`+2`, `+0`, `-1`) (D-38). The class
+  row/badge reads `Barbarian 4 / Wizard 3` and falls back to `Level <total>`
+  (D-39).
 - **Stack:** `net/http` + `templ` components + embedded htmx 4 (D-13).
 - **Loader:** path field + in-app server file browser, no upload (D-08).
 - **Output:** directory field defaulting to CWD; “Download ZIP” is optional and

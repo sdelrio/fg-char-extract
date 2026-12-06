@@ -354,11 +354,24 @@ func characterItems(
 			ID:             characters[i].ID,
 			Name:           characters[i].Name,
 			Level:          characters[i].Level,
+			Classes:        characterClasses(characters[i].Classes),
 			Filename:       filename,
 			SaveDialogHref: saveDialogHref(outputDir, filename, characters[i].ID),
 		}
 	}
 	return items
+}
+
+// characterClasses maps parsed classes into the presentation model.
+func characterClasses(classes []character.CharacterClass) []views.CharacterClass {
+	if len(classes) == 0 {
+		return nil
+	}
+	out := make([]views.CharacterClass, len(classes))
+	for i, class := range classes {
+		out[i] = views.CharacterClass{Name: class.Name, Level: class.Level}
+	}
+	return out
 }
 
 func characterDetail(
@@ -378,6 +391,7 @@ func characterDetail(
 			ID:       c.ID,
 			Name:     c.Name,
 			Level:    c.Level,
+			Classes:  characterClasses(c.Classes),
 			Filename: filename,
 		},
 		ProfBonus:    c.ProfBonus,

@@ -39,11 +39,18 @@ type BrowseData struct {
 	Error      string
 }
 
+// CharacterClass is the list/preview view of one parsed class.
+type CharacterClass struct {
+	Name  string
+	Level string
+}
+
 // CharacterItem is the list representation of a character.
 type CharacterItem struct {
 	ID             string
 	Name           string
 	Level          string
+	Classes        []CharacterClass
 	Selected       bool
 	Filename       string
 	Dir            string
@@ -109,6 +116,12 @@ func displayName(c CharacterItem) string {
 	return c.ID
 }
 
+// signedBonus renders a numeric bonus with an explicit sign, so +2, 0, and -1
+// read as +2, +0, and -1.
+func signedBonus(n int) string {
+	return fmt.Sprintf("%+d", n)
+}
+
 // levelLabel renders the list/detail level badge text.
 func levelLabel(level string) string {
 	level = strings.TrimSpace(level)
@@ -116,4 +129,36 @@ func levelLabel(level string) string {
 		level = "0"
 	}
 	return "Level " + level
+}
+
+// classSummary joins usable classes as "Name Level" in document order. An
+// entry needs both a name and a level to be shown; otherwise it is skipped.
+func classSummary(classes []CharacterClass) string {
+	parts := make([]string, 0, len(classes))
+	for _, class := range classes {
+		name := strings.TrimSpace(class.Name)
+		level := strings.TrimSpace(class.Level)
+		if name == "" || level == "" {
+			continue
+		}
+		parts = append(parts, name+" "+level)
+	}
+	return strings.Join(parts, " / ")
+}
+
+// classBadge renders the class summary, falling back to the total level when
+// the character has no usable class entries.
+func classBadge(classes []CharacterClass, level string) string {
+	if summary := classSummary(classes); summary != "" {
+		return summary
+	}
+	return levelLabel(level)
+}
+
+// classLabel names the preview metadata row for the class summary.
+func classLabel(classes []CharacterClass) string {
+	if classSummary(classes) == "" {
+		return "Level"
+	}
+	return "Class"
 }

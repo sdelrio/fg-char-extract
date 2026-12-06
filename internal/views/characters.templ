@@ -104,7 +104,7 @@ templ CharacterList(characters []CharacterItem, selectedID string) {
 						hx-swap="innerMorph"
 					>
 						<span class="fgce-character-name">{ displayName(character) }</span>
-						<span class="fgce-level-badge">{ levelLabel(character.Level) }</span>
+						<span class="fgce-level-badge" title={ classBadge(character.Classes, character.Level) }>{ classBadge(character.Classes, character.Level) }</span>
 						<span class="fgce-character-id">{ character.ID }</span>
 					</a>
 				</div>
@@ -148,12 +148,12 @@ templ CharacterDetail(data CharacterDetailData) {
 		<article class="fgce-panel fgce-detail-panel" aria-labelledby="detail-title">
 			<h2 id="detail-title" class="fgce-panel-title">{ displayName(data.Character) }</h2>
 			<dl class="fgce-status">
-				<dt>Level</dt>
-				<dd>{ levelLabel(data.Character.Level) }</dd>
+				<dt>{ classLabel(data.Character.Classes) }</dt>
+				<dd>{ classBadge(data.Character.Classes, data.Character.Level) }</dd>
 				<dt>ID</dt>
 				<dd><code>{ data.Character.ID }</code></dd>
-				<dt>Proficiency bonus</dt>
-				<dd>{ data.ProfBonus }</dd>
+				<dt>PROF</dt>
+				<dd>{ signedBonus(data.ProfBonus) }</dd>
 			</dl>
 			<div class="fgce-detail-actions">
 				<button

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"io"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -30,7 +31,7 @@ func TestCharacterDetailEscapesXML(t *testing.T) {
 	for _, want := range []string{
 		"Bob &amp; Sue",
 		"&lt;script&gt;alert(1)&lt;/script&gt;",
-		"Proficiency bonus",
+		"<dt>PROF</dt>",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("detail fragment missing %q", want)
@@ -38,6 +39,53 @@ func TestCharacterDetailEscapesXML(t *testing.T) {
 	}
 	if strings.Contains(body, "<script>alert(1)</script>") {
 		t.Error("detail fragment renders XML as live markup")
+	}
+	if strings.Contains(body, "Proficiency bonus") {
+		t.Error("detail fragment still shows the long proficiency label")
+	}
+}
+
+func TestCharacterDetailShowsSignedProfBonus(t *testing.T) {
+	tests := []struct {
+		name  string
+		bonus int
+		want  string
+	}{
+		{"positive", 2, `<dt>PROF</dt>\s*<dd>\+2</dd>`},
+		{"negative", -1, `<dt>PROF</dt>\s*<dd>-1</dd>`},
+		{"zero", 0, `<dt>PROF</dt>\s*<dd>\+0</dd>`},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			body := render(t, CharacterDetail(CharacterDetailData{
+				Character: CharacterItem{ID: "id-1", Name: "Alice", Level: "3"},
+				ProfBonus: tt.bonus,
+			}))
+
+			if !regexp.MustCompile(tt.want).MatchString(body) {
+				t.Errorf("detail missing %q: %s", tt.want, body)
+			}
+		})
+	}
+}
+
+func TestSignedBonus(t *testing.T) {
+	tests := []struct {
+		bonus int
+		want  string
+	}{
+		{2, "+2"},
+		{10, "+10"},
+		{0, "+0"},
+		{-1, "-1"},
+		{-12, "-12"},
+	}
+
+	for _, tt := range tests {
+		if got := signedBonus(tt.bonus); got != tt.want {
+			t.Errorf("signedBonus(%d) = %q, want %q", tt.bonus, got, tt.want)
+		}
 	}
 }
 
@@ -63,6 +111,117 @@ func TestCharacterListMarksActiveRow(t *testing.T) {
 		if !strings.Contains(linkContaining(t, body, "Bob"), want) {
 			t.Errorf("Bob card link missing %q", want)
 		}
+	}
+}
+
+func TestClassSummary(t *testing.T) {
+	tests := []struct {
+		name    string
+		classes []CharacterClass
+		want    string
+	}{
+		{
+			name:    "single",
+			classes: []CharacterClass{{Name: "Barbarian", Level: "4"}},
+			want:    "Barbarian 4",
+		},
+		{
+			name: "multiclass preserves order",
+			classes: []CharacterClass{
+				{Name: "Barbarian", Level: "4"},
+				{Name: "Wizard", Level: "3"},
+			},
+			want: "Barbarian 4 / Wizard 3",
+		},
+		{
+			name:    "trims values",
+			classes: []CharacterClass{{Name: "  Wizard ", Level: " 3\n"}},
+			want:    "Wizard 3",
+		},
+		{
+			name: "skips incomplete entries",
+			classes: []CharacterClass{
+				{Name: "Barbarian", Level: ""},
+				{Name: "", Level: "2"},
+				{Name: "Wizard", Level: "3"},
+			},
+			want: "Wizard 3",
+		},
+		{
+			name:    "empty",
+			classes: nil,
+			want:    "",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := classSummary(tt.classes); got != tt.want {
+				t.Errorf("classSummary() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestCharacterListShowsClassSummary(t *testing.T) {
+	body := render(t, CharacterList([]CharacterItem{{
+		ID:    "id-1",
+		Name:  "Alice",
+		Level: "7",
+		Classes: []CharacterClass{
+			{Name: "Barbarian", Level: "4"},
+			{Name: "Wizard", Level: "3"},
+		},
+	}}, ""))
+
+	link := linkContaining(t, body, "Alice")
+	if !strings.Contains(link, "Barbarian 4 / Wizard 3") {
+		t.Errorf("class badge missing multiclass summary: %s", link)
+	}
+	if strings.Contains(link, "Level 7") {
+		t.Errorf("class badge still shows the level fallback: %s", link)
+	}
+}
+
+func TestCharacterListFallsBackToLevel(t *testing.T) {
+	body := render(t, CharacterList([]CharacterItem{{
+		ID:    "id-1",
+		Name:  "Alice",
+		Level: "3",
+	}}, ""))
+
+	if !strings.Contains(linkContaining(t, body, "Alice"), "Level 3") {
+		t.Errorf("classless badge missing level fallback: %s", body)
+	}
+}
+
+func TestCharacterDetailShowsClassSummary(t *testing.T) {
+	body := render(t, CharacterDetail(CharacterDetailData{
+		Character: CharacterItem{
+			ID:    "id-1",
+			Name:  "Alice",
+			Level: "7",
+			Classes: []CharacterClass{
+				{Name: "Barbarian", Level: "4"},
+				{Name: "Wizard", Level: "3"},
+			},
+		},
+	}))
+
+	want := `<dt>Class</dt>\s*<dd>Barbarian 4 / Wizard 3</dd>`
+	if !regexp.MustCompile(want).MatchString(body) {
+		t.Errorf("detail missing %q: %s", want, body)
+	}
+}
+
+func TestCharacterDetailFallsBackToLevel(t *testing.T) {
+	body := render(t, CharacterDetail(CharacterDetailData{
+		Character: CharacterItem{ID: "id-1", Name: "Alice", Level: "3"},
+	}))
+
+	want := `<dt>Level</dt>\s*<dd>Level 3</dd>`
+	if !regexp.MustCompile(want).MatchString(body) {
+		t.Errorf("detail missing %q: %s", want, body)
 	}
 }
 
