@@ -63,7 +63,7 @@ The project uses Go 1.25.7+ and is built with standard tooling (Go, Task, option
 
 ## Code Style Guidelines
 
-FG Character Extractor follows the conventions used in `main.go`. Please adhere to these standards:
+FG Character Extractor follows the conventions used in `internal/character` and `internal/cli`. Please adhere to these standards:
 
 ### Naming Conventions
 
@@ -75,7 +75,7 @@ Use `CamelCase` for function names, matching idiomatic Go and the existing code:
 ```go
 // Good
 func skipElement(d *xml.Decoder, start xml.StartElement) error
-func writeCharacter(c *Character) error
+func WriteToWorkingDir(c *Character) error
 
 // Avoid
 func skip_element(d *xml.Decoder, start xml.StartElement) error
@@ -241,8 +241,8 @@ All contributions must include appropriate tests:
    golden files:
 
     ```bash
-    go run main.go tests/db.xml
-    cp character_id-00001_4.xml tests/expected_character_id-00001_4.xml
+    go run ./cmd/fg-char-extract testdata/db.xml
+    cp character_id-00001_4.xml testdata/expected_character_id-00001_4.xml
     task test
     ```
 

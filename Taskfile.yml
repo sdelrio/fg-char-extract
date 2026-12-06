@@ -18,9 +18,9 @@ tasks:
     deps: [generate]
     cmds:
       - mkdir -p dist
-      - go build -ldflags="-X main.version={{.VERSION}}" -o dist/fg-char-extract .
+      - go build -ldflags="-X main.version={{.VERSION}}" -o dist/fg-char-extract ./cmd/fg-char-extract
     sources:
-      - "*.go"
+      - "**/*.go"
     generates:
       - dist/fg-char-extract
 
@@ -41,18 +41,29 @@ tasks:
     cmds:
       - echo "Building for {{.GOOS}}/{{.GOARCH}} (version {{.VERSION}})..."
       - mkdir -p dist
-      - GOOS={{.GOOS}} GOARCH={{.GOARCH}} go build -ldflags="-X main.version={{.VERSION}}" -o {{.BIN}} .
+      - GOOS={{.GOOS}} GOARCH={{.GOARCH}} go build -ldflags="-X main.version={{.VERSION}}" -o {{.BIN}} ./cmd/fg-char-extract
 
   run:
     desc: Run against local db.xml
     cmds:
-      - go run . ./tests/db.xml
+      - go run ./cmd/fg-char-extract ./testdata/db.xml
+
+  run-serve:
+    desc: Run against local db.xml starting web server
+    cmds:
+      - go run ./cmd/fg-char-extract --serve --addr 127.0.0.1:9090 ./testdata/db.xml
 
   test:
     desc: Run unit tests
     deps: [generate]
     cmds:
       - go test -v ./...
+
+  test-e2e:
+    desc: Build the binary and run the end-to-end journeys (build tag e2e)
+    deps: [generate]
+    cmds:
+      - go test -tags e2e ./test/e2e/...
 
   ui-smoke:
     desc: Optional Lightpanda DOM/JS smoke + real-Chrome form POSTs (skips if absent)
@@ -76,7 +87,7 @@ tasks:
     deps: [generate]
     cmds:
       - |
-        changed="$(git status --porcelain -- 'web/views/*_templ.go')"
+        changed="$(git status --porcelain -- 'internal/views/*_templ.go')"
         if [ -n "$changed" ]; then
           echo "Generated templ views are stale or missing:"
           echo "$changed"

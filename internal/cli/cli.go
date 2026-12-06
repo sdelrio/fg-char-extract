@@ -1,4 +1,7 @@
-package main
+// Package cli runs one command line: flag parsing, version and usage output,
+// CLI extraction, and the --serve handoff. Run returns a process exit code
+// instead of exiting, so the orchestration can be tested in process.
+package cli
 
 import (
 	"context"
@@ -10,26 +13,43 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+
+	"github.com/sdelrio/fg-char-extract/internal/character"
+	"github.com/sdelrio/fg-char-extract/internal/server"
 )
 
-var version = "dev"
+// CLI executes one command line and reports the outcome through an exit code.
+type CLI struct {
+	// Version is the build version printed by --version and rendered in the
+	// UI footer. The value "dev" selects the development cache policy.
+	Version string
 
-func main() {
-	os.Exit(mainRun(os.Args[1:], os.Stdout, os.Stderr))
+	// Serve starts the local UI and blocks until ctx is cancelled.
+	Serve func(ctx context.Context, cfg server.Config) error
+
+	// Extract writes every character of a campaign file to the working
+	// directory.
+	Extract func(filename string) error
 }
 
-// cliOptions is the parsed command line.
-type cliOptions struct {
-	filename string
-	fileSet  bool
-	serve    bool
-	addr     string
-	addrSet  bool
-	version  bool
+// New returns a CLI wired to the real server and extraction.
+func New(version string) *CLI {
+	return &CLI{
+		Version: version,
+		Serve:   server.Serve,
+		Extract: extractToWorkingDir,
+	}
 }
 
-// mainRun executes the CLI and returns the process exit code.
-func mainRun(args []string, stdout, stderr io.Writer) int {
+// extractToWorkingDir keeps the CLI behavior: parse the file and write each
+// character to the working directory under its default filename.
+func extractToWorkingDir(filename string) error {
+	return character.Parse(filename, character.WriteToWorkingDir)
+}
+
+// Run executes the CLI and returns the process exit code: 0 on success, 2 for
+// a usage error, and 1 for any other failure.
+func (c *CLI) Run(args []string, stdout, stderr io.Writer) int {
 	opts, err := parseArgs(args)
 	if err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -42,30 +62,42 @@ func mainRun(args []string, stdout, stderr io.Writer) int {
 	}
 
 	if opts.version {
-		fmt.Fprintf(stdout, "fg-char-extract version %s\n", version)
+		fmt.Fprintf(stdout, "fg-char-extract version %s\n", c.Version)
 		return 0
 	}
 
 	if opts.serve {
+		// Signals are only handled in server mode; a CLI extraction keeps
+		// the default interrupt behavior.
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 		defer stop()
 
-		cfg := serverConfig{Addr: opts.addr, Dev: version == "dev"}
+		cfg := server.Config{Addr: opts.addr, Dev: c.Version == "dev", Version: c.Version}
 		if opts.fileSet {
 			cfg.CampaignFile = opts.filename
 		}
-		if err := serveServer(ctx, cfg); err != nil {
+		if err := c.Serve(ctx, cfg); err != nil {
 			slog.Error("Server failed", "error", err)
 			return 1
 		}
 		return 0
 	}
 
-	if err := run(opts.filename); err != nil {
+	if err := c.Extract(opts.filename); err != nil {
 		slog.Error("Execution failed", "error", err)
 		return 1
 	}
 	return 0
+}
+
+// cliOptions is the parsed command line.
+type cliOptions struct {
+	filename string
+	fileSet  bool
+	serve    bool
+	addr     string
+	addrSet  bool
+	version  bool
 }
 
 // parseArgs parses flags and the optional filename. It returns flag.ErrHelp for
@@ -123,8 +155,4 @@ Flags:
   -v, --version         Print version and exit
   -h, --help            Print usage and exit
 `)
-}
-
-func run(filename string) error {
-	return parse(filename, writeCharacter)
 }

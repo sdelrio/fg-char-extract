@@ -103,7 +103,7 @@ test **before** writing production code:
 - Implement the minimum production code needed to make the red tests pass.
 - Run the targeted tests until green, then refactor without changing behavior.
 - No new production behavior without a corresponding test.
-- Keep `tests/expected_character_id-00001_4.xml` byte-identical unless the issue
+- Keep `testdata/expected_character_id-00001_4.xml` byte-identical unless the issue
   explicitly changes output.
 
 ### 3.3 Full verification

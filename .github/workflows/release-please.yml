@@ -56,6 +56,16 @@ jobs:
       - name: Build all
         run: task build-all VERSION=${{ needs.release-please.outputs.tag_name }}
 
+      - name: Verify release version
+        run: |
+          reported="$(./dist/fg-char-extract-linux-amd64 --version)"
+          expected="fg-char-extract version ${{ needs.release-please.outputs.tag_name }}"
+          if [ "$reported" != "$expected" ]; then
+            echo "::error::release binary reported '$reported', expected '$expected'"
+            exit 1
+          fi
+          echo "✅ $reported"
+
       - name: Build Summary
         run: |
           echo "### 🏗️ Build Artifacts" >> $GITHUB_STEP_SUMMARY

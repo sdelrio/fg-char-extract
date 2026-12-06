@@ -1,4 +1,7 @@
-package main
+// Package auth implements the request security rules of SPEC §4.8: the
+// optional non-loopback bearer token, the same-origin check for unsafe
+// methods, the security headers, and the 401 page.
+package auth
 
 import (
 	"crypto/rand"
@@ -20,8 +23,8 @@ const (
 		"frame-ancestors 'none'"
 )
 
-// generateToken returns a 32-byte, base64url-encoded bearer token.
-func generateToken() (string, error) {
+// GenerateToken returns a 32-byte, base64url-encoded bearer token.
+func GenerateToken() (string, error) {
 	buf := make([]byte, tokenBytes)
 	if _, err := rand.Read(buf); err != nil {
 		return "", fmt.Errorf("generating auth token: %w", err)
@@ -29,13 +32,13 @@ func generateToken() (string, error) {
 	return base64.RawURLEncoding.EncodeToString(buf), nil
 }
 
-// tokensEqual compares two tokens in constant time.
-func tokensEqual(a, b string) bool {
+// TokensEqual compares two tokens in constant time.
+func TokensEqual(a, b string) bool {
 	return subtle.ConstantTimeCompare([]byte(a), []byte(b)) == 1
 }
 
-// authenticatedURL adds the startup token to a listening URL.
-func authenticatedURL(base, token string) string {
+// AuthenticatedURL adds the startup token to a listening URL.
+func AuthenticatedURL(base, token string) string {
 	u, err := url.Parse(base)
 	if err != nil {
 		return base + "?token=" + url.QueryEscape(token)
@@ -46,23 +49,23 @@ func authenticatedURL(base, token string) string {
 	return u.String()
 }
 
-// setSecurityHeaders applies the headers required by SPEC §4.8 to every
+// SetSecurityHeaders applies the headers required by SPEC §4.8 to every
 // response, including static files and errors. Referrer-Policy is same-origin,
 // not no-referrer: no-referrer makes Chrome send Origin: null on native form
 // POSTs, which breaks the loader and ZIP download (see D-31).
-func setSecurityHeaders(w http.ResponseWriter) {
+func SetSecurityHeaders(w http.ResponseWriter) {
 	w.Header().Set("Content-Security-Policy", contentSecurityPolicy)
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Referrer-Policy", "same-origin")
 }
 
-// sameOriginRequest reports whether an unsafe request may proceed. Requests
+// SameOriginRequest reports whether an unsafe request may proceed. Requests
 // without Origin (non-browser clients, tests) are allowed; cross-site requests
 // and Origin values that do not match the request host/scheme are rejected.
 // A literal Origin: null is accepted only when the browser also reports
 // Sec-Fetch-Site: same-origin, which is how Chrome labels native form POSTs
 // from a document with a restrictive Referrer-Policy.
-func sameOriginRequest(r *http.Request) bool {
+func SameOriginRequest(r *http.Request) bool {
 	switch r.Method {
 	case http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete:
 	default:
@@ -95,17 +98,17 @@ func sameOriginRequest(r *http.Request) bool {
 	return strings.EqualFold(parsed.Scheme, scheme)
 }
 
-// authorize enforces token auth when the server has one. A valid query token
-// sets the session cookie and redirects to the clean URL; otherwise a valid
-// cookie authorizes the request. It reports false when it wrote a response.
-func (s *server) authorize(w http.ResponseWriter, r *http.Request) bool {
-	token := s.Token()
+// Authorize enforces token auth when token is not empty; an empty token
+// disables auth for loopback binds. A valid query token sets the session
+// cookie and redirects to the clean URL; otherwise a valid cookie authorizes
+// the request. It reports false when it wrote a response.
+func Authorize(w http.ResponseWriter, r *http.Request, token string) bool {
 	if token == "" {
 		return true
 	}
 
 	queryToken := r.URL.Query().Get("token")
-	if queryToken != "" && tokensEqual(queryToken, token) {
+	if queryToken != "" && TokensEqual(queryToken, token) {
 		http.SetCookie(w, &http.Cookie{
 			Name:     tokenCookieName,
 			Value:    token,
@@ -125,16 +128,16 @@ func (s *server) authorize(w http.ResponseWriter, r *http.Request) bool {
 	}
 
 	if cookie, err := r.Cookie(tokenCookieName); err == nil &&
-		tokensEqual(cookie.Value, token) {
+		TokensEqual(cookie.Value, token) {
 		return true
 	}
 
-	renderUnauthorized(w)
+	RenderUnauthorized(w)
 	return false
 }
 
-// renderUnauthorized writes the minimal, self-contained 401 page.
-func renderUnauthorized(w http.ResponseWriter) {
+// RenderUnauthorized writes the minimal, self-contained 401 page.
+func RenderUnauthorized(w http.ResponseWriter) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(http.StatusUnauthorized)

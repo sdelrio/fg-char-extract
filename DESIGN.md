@@ -40,10 +40,10 @@ _Last updated: 2026-12-06_
 | Fonts + site config | `docs-site/astro.config.mjs` |
 | Imagery | `docs-site/public/images/` |
 | Font licensing | `docs-site/FONT-LICENSES.md` |
-| Binary views | `web/views/*.templ` (composition) + `web/static/css/` (tokens/styles) |
+| Binary views | `internal/views/*.templ` (composition) + `web/static/css/` (tokens/styles) |
 
 The binary carries an extracted `tokens.css` plus an `app.css` that ports
-the shared components, rendered through `templ` components in `web/views/`. Do
+the shared components, rendered through `templ` components in `internal/views/`. Do
 not import Astro-scoped styles; Astro compiles and scopes them. If values change
 in `custom.css`, update the binary copy in the same PR (or add a diff check).
 Editing the docs site itself also requires `docs-site/AGENTS.md`.

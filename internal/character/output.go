@@ -1,4 +1,4 @@
-package main
+package character
 
 import (
 	"encoding/xml"
@@ -10,8 +10,8 @@ import (
 	"strings"
 )
 
-// encodeCharacter writes the standalone document for one character.
-func encodeCharacter(w io.Writer, c *Character) error {
+// Encode writes the standalone document for one character.
+func Encode(w io.Writer, c *Character) error {
 	if _, err := io.WriteString(w, "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"); err != nil {
 		return err
 	}
@@ -95,8 +95,8 @@ func encodeCharacter(w io.Writer, c *Character) error {
 	return nil
 }
 
-// characterFilename returns the default character_<ID>_<Level>.xml name.
-func characterFilename(c *Character) string {
+// Filename returns the default character_<ID>_<Level>.xml name.
+func Filename(c *Character) string {
 	level := strings.TrimSpace(c.Level)
 	if level == "" {
 		level = "0"
@@ -120,10 +120,10 @@ var reservedFilenames = map[string]struct{}{
 
 // normalizeFilename validates an override, defaults empty input, and appends
 // .xml when no extension was supplied.
-func normalizeFilename(raw string, c *Character) (string, error) {
+func NormalizeFilename(raw string, c *Character) (string, error) {
 	name := strings.TrimSpace(raw)
 	if name == "" {
-		return characterFilename(c), nil
+		return Filename(c), nil
 	}
 
 	if strings.ContainsRune(name, 0) {
@@ -162,8 +162,8 @@ func normalizeFilename(raw string, c *Character) (string, error) {
 	return name, nil
 }
 
-// writeCharacterFile writes one character into dir under name.
-func writeCharacterFile(dir, name string, c *Character) error {
+// WriteFile writes one character into dir under name.
+func WriteFile(dir, name string, c *Character) error {
 	path := filepath.Join(dir, name)
 	f, err := os.Create(path)
 	if err != nil {
@@ -171,7 +171,7 @@ func writeCharacterFile(dir, name string, c *Character) error {
 	}
 	defer f.Close()
 
-	if err := encodeCharacter(f, c); err != nil {
+	if err := Encode(f, c); err != nil {
 		return err
 	}
 
@@ -179,7 +179,7 @@ func writeCharacterFile(dir, name string, c *Character) error {
 	return nil
 }
 
-// writeCharacter keeps the CLI behavior: CWD + default filename.
-func writeCharacter(c *Character) error {
-	return writeCharacterFile(".", characterFilename(c), c)
+// WriteToWorkingDir keeps the CLI behavior: CWD + default filename.
+func WriteToWorkingDir(c *Character) error {
+	return WriteFile(".", Filename(c), c)
 }

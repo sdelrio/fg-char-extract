@@ -1,8 +1,6 @@
-package main
+package server_test
 
 import (
-	"encoding/base64"
-	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -10,84 +8,15 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/sdelrio/fg-char-extract/internal/server"
 )
-
-const wantCSP = "default-src 'self'; img-src 'self' data:; style-src 'self'; " +
-	"script-src 'self'; connect-src 'self'; frame-ancestors 'none'"
-
-// tokenServer returns a server that requires token authentication.
-func tokenServer(t *testing.T) (*server, string) {
-	t.Helper()
-
-	token, err := generateToken()
-	if err != nil {
-		t.Fatalf("generateToken() failed: %v", err)
-	}
-	s := newServer(false)
-	s.SetToken(token)
-	return s, token
-}
-
-func TestGenerateToken(t *testing.T) {
-	token, err := generateToken()
-	if err != nil {
-		t.Fatalf("generateToken() failed: %v", err)
-	}
-	if len(token) != 43 {
-		t.Errorf("token length = %d, want 43 (32 bytes base64url)", len(token))
-	}
-	decoded, err := base64.RawURLEncoding.DecodeString(token)
-	if err != nil {
-		t.Fatalf("token is not base64url: %v", err)
-	}
-	if len(decoded) != 32 {
-		t.Errorf("decoded token length = %d, want 32 bytes", len(decoded))
-	}
-
-	other, err := generateToken()
-	if err != nil {
-		t.Fatalf("second generateToken() failed: %v", err)
-	}
-	if token == other {
-		t.Error("generateToken() returned the same token twice")
-	}
-}
-
-func TestTokensEqual(t *testing.T) {
-	tests := []struct {
-		name string
-		a    string
-		b    string
-		want bool
-	}{
-		{name: "same", a: "abc123", b: "abc123", want: true},
-		{name: "different", a: "abc123", b: "abc124", want: false},
-		{name: "different length", a: "abc", b: "abcd", want: false},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if got := tokensEqual(tt.a, tt.b); got != tt.want {
-				t.Errorf("tokensEqual(%q, %q) = %v, want %v", tt.a, tt.b, got, tt.want)
-			}
-		})
-	}
-}
-
-func TestAuthenticatedURL(t *testing.T) {
-	got := authenticatedURL("http://192.0.2.10:8080/", "abc")
-	want := "http://192.0.2.10:8080/?token=abc"
-	if got != want {
-		t.Errorf("authenticatedURL() = %q, want %q", got, want)
-	}
-}
 
 func TestTokenAuth(t *testing.T) {
 	s, token := tokenServer(t)
 
 	t.Run("missing token is rejected", func(t *testing.T) {
-		rec := httptest.NewRecorder()
-		s.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+		rec := get(s, "/")
 
 		if rec.Code != http.StatusUnauthorized {
 			t.Fatalf("status = %d, want 401", rec.Code)
@@ -108,17 +37,13 @@ func TestTokenAuth(t *testing.T) {
 	})
 
 	t.Run("static assets require the token", func(t *testing.T) {
-		rec := httptest.NewRecorder()
-		s.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/static/css/app.css", nil))
-
-		if rec.Code != http.StatusUnauthorized {
+		if rec := get(s, "/static/css/app.css"); rec.Code != http.StatusUnauthorized {
 			t.Fatalf("status = %d, want 401", rec.Code)
 		}
 	})
 
 	t.Run("valid query token sets cookie and redirects cleanly", func(t *testing.T) {
-		rec := httptest.NewRecorder()
-		s.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/?token="+token, nil))
+		rec := get(s, "/?token="+token)
 
 		if rec.Code != http.StatusSeeOther {
 			t.Fatalf("status = %d, want 303; body: %s", rec.Code, rec.Body.String())
@@ -131,8 +56,8 @@ func TestTokenAuth(t *testing.T) {
 			t.Fatalf("cookies = %d, want 1", len(cookies))
 		}
 		cookie := cookies[0]
-		if cookie.Name != tokenCookieName {
-			t.Errorf("cookie name = %q, want %q", cookie.Name, tokenCookieName)
+		if cookie.Name != "fgce_token" {
+			t.Errorf("cookie name = %q, want fgce_token", cookie.Name)
 		}
 		if cookie.Value != token {
 			t.Errorf("cookie value = %q, want the auth token", cookie.Value)
@@ -149,9 +74,7 @@ func TestTokenAuth(t *testing.T) {
 	})
 
 	t.Run("query token redirect keeps other parameters", func(t *testing.T) {
-		rec := httptest.NewRecorder()
-		s.ServeHTTP(rec, httptest.NewRequest(
-			http.MethodGet, "/browse?path=%2Ftmp&token="+token, nil))
+		rec := get(s, "/browse?path=%2Ftmp&token="+token)
 
 		if rec.Code != http.StatusSeeOther {
 			t.Fatalf("status = %d, want 303", rec.Code)
@@ -163,7 +86,7 @@ func TestTokenAuth(t *testing.T) {
 
 	t.Run("valid cookie authorizes requests", func(t *testing.T) {
 		req := httptest.NewRequest(http.MethodGet, "/", nil)
-		req.AddCookie(&http.Cookie{Name: tokenCookieName, Value: token})
+		req.AddCookie(&http.Cookie{Name: "fgce_token", Value: token})
 		rec := httptest.NewRecorder()
 		s.ServeHTTP(rec, req)
 
@@ -174,7 +97,7 @@ func TestTokenAuth(t *testing.T) {
 
 	t.Run("tampered cookie is rejected", func(t *testing.T) {
 		req := httptest.NewRequest(http.MethodGet, "/", nil)
-		req.AddCookie(&http.Cookie{Name: tokenCookieName, Value: token + "x"})
+		req.AddCookie(&http.Cookie{Name: "fgce_token", Value: token + "x"})
 		rec := httptest.NewRecorder()
 		s.ServeHTTP(rec, req)
 
@@ -184,8 +107,7 @@ func TestTokenAuth(t *testing.T) {
 	})
 
 	t.Run("invalid query token is rejected", func(t *testing.T) {
-		rec := httptest.NewRecorder()
-		s.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/?token=wrong", nil))
+		rec := get(s, "/?token=wrong")
 
 		if rec.Code != http.StatusUnauthorized {
 			t.Fatalf("status = %d, want 401", rec.Code)
@@ -197,16 +119,14 @@ func TestTokenAuth(t *testing.T) {
 }
 
 func TestLoopbackNoToken(t *testing.T) {
-	rec := httptest.NewRecorder()
-	newServer(false).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
-
-	if rec.Code != http.StatusOK {
+	if rec := get(server.New(server.Config{}), "/"); rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200", rec.Code)
 	}
 }
 
 func TestCSRFOrigin(t *testing.T) {
-	const form = "path=tests%2Fdb.xml"
+	// The loader resolves the path relative to the test's working directory.
+	form := url.Values{"path": {fixturePath}}.Encode()
 
 	newPost := func(origin, fetchSite string) *http.Request {
 		req := httptest.NewRequest(http.MethodPost, "http://example.com/campaign",
@@ -222,7 +142,7 @@ func TestCSRFOrigin(t *testing.T) {
 	}
 
 	t.Run("cross-origin Origin is rejected", func(t *testing.T) {
-		s := newServer(false)
+		s := server.New(server.Config{})
 		rec := httptest.NewRecorder()
 		s.ServeHTTP(rec, newPost("http://evil.example", ""))
 
@@ -239,7 +159,7 @@ func TestCSRFOrigin(t *testing.T) {
 
 	t.Run("scheme mismatch is rejected", func(t *testing.T) {
 		rec := httptest.NewRecorder()
-		newServer(false).ServeHTTP(rec, newPost("https://example.com", ""))
+		server.New(server.Config{}).ServeHTTP(rec, newPost("https://example.com", ""))
 
 		if rec.Code != http.StatusForbidden {
 			t.Fatalf("status = %d, want 403", rec.Code)
@@ -248,7 +168,7 @@ func TestCSRFOrigin(t *testing.T) {
 
 	t.Run("Sec-Fetch-Site cross-site is rejected", func(t *testing.T) {
 		rec := httptest.NewRecorder()
-		newServer(false).ServeHTTP(rec, newPost("", "cross-site"))
+		server.New(server.Config{}).ServeHTTP(rec, newPost("", "cross-site"))
 
 		if rec.Code != http.StatusForbidden {
 			t.Fatalf("status = %d, want 403", rec.Code)
@@ -256,7 +176,7 @@ func TestCSRFOrigin(t *testing.T) {
 	})
 
 	t.Run("same-origin POST is allowed", func(t *testing.T) {
-		s := newServer(false)
+		s := server.New(server.Config{})
 		rec := httptest.NewRecorder()
 		s.ServeHTTP(rec, newPost("http://example.com", "same-origin"))
 
@@ -270,7 +190,7 @@ func TestCSRFOrigin(t *testing.T) {
 
 	t.Run("missing Origin is allowed", func(t *testing.T) {
 		rec := httptest.NewRecorder()
-		newServer(false).ServeHTTP(rec, newPost("", ""))
+		server.New(server.Config{}).ServeHTTP(rec, newPost("", ""))
 
 		if rec.Code != http.StatusSeeOther {
 			t.Fatalf("status = %d, want 303", rec.Code)
@@ -282,7 +202,7 @@ func TestCSRFOrigin(t *testing.T) {
 		req.Header.Set("Origin", "http://evil.example")
 		req.Header.Set("Sec-Fetch-Site", "cross-site")
 		rec := httptest.NewRecorder()
-		newServer(false).ServeHTTP(rec, req)
+		server.New(server.Config{}).ServeHTTP(rec, req)
 
 		if rec.Code != http.StatusOK {
 			t.Fatalf("status = %d, want 200", rec.Code)
@@ -304,9 +224,9 @@ func TestNativeFormPostOriginNull(t *testing.T) {
 	}
 
 	t.Run("loader load succeeds", func(t *testing.T) {
-		s := newServer(false)
+		s := server.New(server.Config{})
 		rec := httptest.NewRecorder()
-		s.ServeHTTP(rec, newNativeForm("/campaign", url.Values{"path": {"tests/db.xml"}}))
+		s.ServeHTTP(rec, newNativeForm("/campaign", url.Values{"path": {fixturePath}}))
 
 		if rec.Code != http.StatusSeeOther {
 			t.Fatalf("status = %d, want 303; body: %s", rec.Code, rec.Body.String())
@@ -361,13 +281,13 @@ func TestNativeFormPostOriginNull(t *testing.T) {
 	})
 
 	t.Run("null origin without same-origin signal is rejected", func(t *testing.T) {
-		form := url.Values{"path": {"tests/db.xml"}}
+		form := url.Values{"path": {fixturePath}}
 		req := httptest.NewRequest(http.MethodPost, "/campaign",
 			strings.NewReader(form.Encode()))
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		req.Header.Set("Origin", "null")
 		rec := httptest.NewRecorder()
-		newServer(false).ServeHTTP(rec, req)
+		server.New(server.Config{}).ServeHTTP(rec, req)
 
 		if rec.Code != http.StatusForbidden {
 			t.Fatalf("status = %d, want 403", rec.Code)
@@ -375,127 +295,35 @@ func TestNativeFormPostOriginNull(t *testing.T) {
 	})
 }
 
-func TestSameOriginRequest(t *testing.T) {
-	tests := []struct {
-		name    string
-		method  string
-		origin  string
-		fetSite string
-		want    bool
-	}{
-		{name: "get without origin", method: http.MethodGet, want: true},
-		{name: "post without origin", method: http.MethodPost, want: true},
-		{name: "post same origin", method: http.MethodPost, origin: "http://example.com", want: true},
-		{name: "post other origin", method: http.MethodPost, origin: "http://evil.example", want: false},
-		{name: "post null origin", method: http.MethodPost, origin: "null", want: false},
-		{name: "post null origin same-origin header", method: http.MethodPost, origin: "null", fetSite: "same-origin", want: true},
-		{name: "post null origin same-site header", method: http.MethodPost, origin: "null", fetSite: "same-site", want: false},
-		{name: "post null origin cross-site header", method: http.MethodPost, origin: "null", fetSite: "cross-site", want: false},
-		{name: "post cross-site header", method: http.MethodPost, fetSite: "cross-site", want: false},
-		{name: "post same-site header", method: http.MethodPost, fetSite: "same-site", want: true},
-		{name: "put other origin", method: http.MethodPut, origin: "http://evil.example", want: false},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			req := httptest.NewRequest(tt.method, "http://example.com/", nil)
-			if tt.origin != "" {
-				req.Header.Set("Origin", tt.origin)
-			}
-			if tt.fetSite != "" {
-				req.Header.Set("Sec-Fetch-Site", tt.fetSite)
-			}
-			if got := sameOriginRequest(req); got != tt.want {
-				t.Errorf("sameOriginRequest() = %v, want %v", got, tt.want)
-			}
-		})
-	}
-}
-
-func TestStartupAuth(t *testing.T) {
-	loopback := fakeListener{addr: &net.TCPAddr{IP: net.ParseIP("127.0.0.1"), Port: 8080}}
-	s := newServer(false)
-	url, err := configureAuth(s, loopback)
-	if err != nil {
-		t.Fatalf("configureAuth(loopback) failed: %v", err)
-	}
-	if s.Token() != "" {
-		t.Error("loopback listener enabled token auth")
-	}
-	if strings.Contains(url, "token=") {
-		t.Errorf("loopback URL contains a token: %q", url)
-	}
-
-	external := fakeListener{addr: &net.TCPAddr{IP: net.ParseIP("192.0.2.10"), Port: 8080}}
-	s = newServer(false)
-	url, err = configureAuth(s, external)
-	if err != nil {
-		t.Fatalf("configureAuth(non-loopback) failed: %v", err)
-	}
-	token := s.Token()
-	if token == "" {
-		t.Fatal("non-loopback listener did not enable token auth")
-	}
-	if !strings.Contains(url, "?token="+token) {
-		t.Errorf("non-loopback URL = %q, want token query", url)
-	}
-}
-
-type fakeListener struct {
-	addr net.Addr
-}
-
-func (f fakeListener) Accept() (net.Conn, error) { return nil, http.ErrServerClosed }
-func (f fakeListener) Close() error              { return nil }
-func (f fakeListener) Addr() net.Addr            { return f.addr }
-
 func TestSecurityHeaders(t *testing.T) {
 	s, token := tokenServer(t)
 	authorized := func(path string) *httptest.ResponseRecorder {
 		req := httptest.NewRequest(http.MethodGet, path, nil)
-		req.AddCookie(&http.Cookie{Name: tokenCookieName, Value: token})
+		req.AddCookie(&http.Cookie{Name: "fgce_token", Value: token})
 		rec := httptest.NewRecorder()
 		s.ServeHTTP(rec, req)
 		return rec
 	}
 
-	for _, tt := range []struct {
+	tests := []struct {
 		name string
 		rec  *httptest.ResponseRecorder
 	}{
 		{name: "page", rec: authorized("/")},
 		{name: "static", rec: authorized("/static/css/app.css")},
 		{name: "404", rec: authorized("/missing")},
-		{name: "401", rec: httptest.NewRecorder()},
-	} {
-		if tt.name == "401" {
-			s.ServeHTTP(tt.rec, httptest.NewRequest(http.MethodGet, "/", nil))
-		}
+		{name: "401", rec: get(s, "/")},
+	}
+	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			assertSecurityHeaders(t, tt.rec)
 		})
 	}
 }
 
-func assertSecurityHeaders(t *testing.T, rec *httptest.ResponseRecorder) {
-	t.Helper()
-
-	if got := rec.Header().Get("Content-Security-Policy"); got != wantCSP {
-		t.Errorf("Content-Security-Policy = %q, want %q", got, wantCSP)
-	}
-	if got := rec.Header().Get("X-Content-Type-Options"); got != "nosniff" {
-		t.Errorf("X-Content-Type-Options = %q, want nosniff", got)
-	}
-	if got := rec.Header().Get("Referrer-Policy"); got != "same-origin" {
-		t.Errorf("Referrer-Policy = %q, want same-origin", got)
-	}
-}
-
 func TestNoInlineStyles(t *testing.T) {
-	rec := httptest.NewRecorder()
-	newServer(false).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+	body := get(server.New(server.Config{}), "/").Body.String()
 
-	body := rec.Body.String()
 	if strings.Contains(body, "style=") || strings.Contains(body, "<style") {
 		t.Error("page contains inline styles; CSP allows style-src 'self' only")
 	}
@@ -508,33 +336,25 @@ func TestNoInlineStyles(t *testing.T) {
 }
 
 func TestPathValidation(t *testing.T) {
-	workDir := t.TempDir()
-	if _, err := resolveDir("bad\x00dir", workDir); err == nil {
-		t.Error("resolveDir() accepted a NUL byte")
-	}
-
-	s := loadedServer(t, "tests/db.xml")
+	s := loadedServer(t, fixturePath)
 
 	t.Run("browse", func(t *testing.T) {
-		rec := httptest.NewRecorder()
-		newServer(false).ServeHTTP(rec, httptest.NewRequest(
-			http.MethodGet, "/browse?path="+url.QueryEscape("bad\x00dir"), nil))
+		rec := get(server.New(server.Config{}), "/browse?path="+url.QueryEscape("bad\x00dir"))
 
 		if rec.Code != http.StatusBadRequest {
 			t.Fatalf("status = %d, want 400", rec.Code)
 		}
 	})
 
-	rec := httptest.NewRecorder()
-	s.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/save-dialog?"+url.Values{
+	rec := get(s, "/save-dialog?"+url.Values{
 		"dir": {"bad\x00dir"},
 		"id":  {"id-00001"},
-	}.Encode(), nil))
+	}.Encode())
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("save dialog NUL path status = %d, want 400", rec.Code)
 	}
 
-	rec = postForm(t, newServer(false), "/campaign", url.Values{"path": {"bad\x00.xml"}})
+	rec = postForm(t, server.New(server.Config{}), "/campaign", url.Values{"path": {"bad\x00.xml"}})
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("campaign NUL path status = %d, want 400", rec.Code)
 	}

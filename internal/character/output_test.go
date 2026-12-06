@@ -1,0 +1,190 @@
+package character_test
+
+import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/sdelrio/fg-char-extract/internal/character"
+)
+
+const (
+	fixturePath = "../../testdata/db.xml"
+	goldenPath  = "../../testdata/expected_character_id-00001_4.xml"
+)
+
+// firstCharacter parses the fixture and returns its first character.
+func firstCharacter(t *testing.T) *character.Character {
+	t.Helper()
+
+	var first *character.Character
+	err := character.Parse(fixturePath, func(c *character.Character) error {
+		if first == nil {
+			first = c
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("Parse(%q) failed: %v", fixturePath, err)
+	}
+	if first == nil {
+		t.Fatalf("Parse(%q) returned no characters", fixturePath)
+	}
+	return first
+}
+
+func readGolden(t *testing.T) []byte {
+	t.Helper()
+
+	want, err := os.ReadFile(goldenPath)
+	if err != nil {
+		t.Fatalf("reading golden file: %v", err)
+	}
+	return want
+}
+
+func TestEncodeCharacterMatchesGolden(t *testing.T) {
+	c := firstCharacter(t)
+
+	var got bytes.Buffer
+	if err := character.Encode(&got, c); err != nil {
+		t.Fatalf("Encode() failed: %v", err)
+	}
+
+	want := readGolden(t)
+	if !bytes.Equal(want, got.Bytes()) {
+		t.Errorf("Encode() bytes do not match %s (want %d bytes, got %d)",
+			goldenPath, len(want), got.Len())
+	}
+}
+
+func TestCharacterFilename(t *testing.T) {
+	tests := []struct {
+		name string
+		c    *character.Character
+		want string
+	}{
+		{
+			name: "default",
+			c:    &character.Character{ID: "id-00001", Level: "4"},
+			want: "character_id-00001_4.xml",
+		},
+		{
+			name: "trims level",
+			c:    &character.Character{ID: "id-00001", Level: " 4\n"},
+			want: "character_id-00001_4.xml",
+		},
+		{
+			name: "empty level",
+			c:    &character.Character{ID: "id-00001", Level: ""},
+			want: "character_id-00001_0.xml",
+		},
+		{
+			name: "whitespace level",
+			c:    &character.Character{ID: "id-00001", Level: " \t "},
+			want: "character_id-00001_0.xml",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if got := character.Filename(tt.c); got != tt.want {
+				t.Errorf("Filename() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestNormalizeFilename(t *testing.T) {
+	c := &character.Character{ID: "id-1", Level: "4"}
+	longOK := strings.Repeat("a", 251) + ".xml"
+	longTooLong := strings.Repeat("a", 252) + ".xml"
+
+	tests := []struct {
+		name    string
+		raw     string
+		want    string
+		wantErr bool
+	}{
+		{name: "empty uses default", raw: "", want: "character_id-1_4.xml"},
+		{name: "whitespace uses default", raw: "   ", want: "character_id-1_4.xml"},
+		{name: "trims surrounding space", raw: "  Alice.xml  ", want: "Alice.xml"},
+		{name: "adds xml extension", raw: "Alice", want: "Alice.xml"},
+		{name: "keeps extension case", raw: "Alice.XML", want: "Alice.XML"},
+		{name: "rejects parent traversal", raw: "../Alice.xml", wantErr: true},
+		{name: "rejects slash", raw: "dir/Alice.xml", wantErr: true},
+		{name: "rejects backslash", raw: `dir\Alice.xml`, wantErr: true},
+		{name: "rejects nul", raw: "Alice\x00.xml", wantErr: true},
+		{name: "rejects hidden", raw: ".Alice.xml", wantErr: true},
+		{name: "rejects trailing dot", raw: "Alice.", wantErr: true},
+		{name: "rejects other extension", raw: "Alice.txt", wantErr: true},
+		{name: "rejects CON", raw: "CON", wantErr: true},
+		{name: "rejects con.xml", raw: "con.xml", wantErr: true},
+		{name: "rejects LPT9.xml", raw: "LPT9.xml", wantErr: true},
+		{name: "accepts COM0.xml", raw: "COM0.xml", want: "COM0.xml"},
+		{name: "accepts long name", raw: longOK, want: longOK},
+		{name: "rejects oversized name", raw: longTooLong, wantErr: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			got, err := character.NormalizeFilename(tt.raw, c)
+			if tt.wantErr {
+				if err == nil {
+					t.Fatalf("NormalizeFilename(%q) = %q, want error", tt.raw, got)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("NormalizeFilename(%q) failed: %v", tt.raw, err)
+			}
+			if got != tt.want {
+				t.Errorf("NormalizeFilename(%q) = %q, want %q", tt.raw, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestWriteCharacterFile(t *testing.T) {
+	c := firstCharacter(t)
+	dir := t.TempDir()
+
+	if err := character.WriteFile(dir, "custom.xml", c); err != nil {
+		t.Fatalf("WriteFile() failed: %v", err)
+	}
+
+	got, err := os.ReadFile(filepath.Join(dir, "custom.xml"))
+	if err != nil {
+		t.Fatalf("reading output: %v", err)
+	}
+	want := readGolden(t)
+	if !bytes.Equal(want, got) {
+		t.Errorf("written bytes do not match %s (want %d bytes, got %d)",
+			goldenPath, len(want), len(got))
+	}
+}
+
+func TestWriteCharacterUsesDefaultFilename(t *testing.T) {
+	c := firstCharacter(t)
+	want := readGolden(t)
+
+	dir := t.TempDir()
+	t.Chdir(dir)
+
+	if err := character.WriteToWorkingDir(c); err != nil {
+		t.Fatalf("WriteToWorkingDir() failed: %v", err)
+	}
+
+	got, err := os.ReadFile(filepath.Join(dir, "character_id-00001_4.xml"))
+	if err != nil {
+		t.Fatalf("reading default output: %v", err)
+	}
+	if !bytes.Equal(want, got) {
+		t.Errorf("written bytes do not match %s (want %d bytes, got %d)",
+			goldenPath, len(want), len(got))
+	}
+}

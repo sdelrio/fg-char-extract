@@ -116,7 +116,7 @@ visit [go.dev/dl](https://go.dev/dl/).
 
 ```bash title="Go Install (Recommended)"
 # Install directly from source using Go
-go install github.com/sdelrio/fg-char-extract@latest
+go install github.com/sdelrio/fg-char-extract/cmd/fg-char-extract@latest
 
 # Verify installation by running without arguments (uses db.xml in current dir)
 fg-char-extract
@@ -132,7 +132,7 @@ git clone https://github.com/sdelrio/fg-char-extract.git
 cd fg-char-extract
 
 # Build for your current platform
-go build -o fg-char-extract main.go
+go build -o fg-char-extract ./cmd/fg-char-extract
 
 # Move to your PATH (optional)
 sudo mv fg-char-extract /usr/local/bin/

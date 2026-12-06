@@ -111,7 +111,7 @@ Quick test run against the test database:
 task run
 ```
 
-Equivalent to: `go run main.go ./tests/db.xml`
+Equivalent to: `go run ./cmd/fg-char-extract ./testdata/db.xml`
 
 </details>
 
@@ -125,6 +125,21 @@ task test
 ```
 
 See [Testing](/fg-char-extract/testing-guide/) for more details.
+
+</details>
+
+<details>
+<summary><code>task test-e2e</code></summary>
+
+Build the binary and run the end-to-end journeys against it (CLI extraction, `--version`
+injection, `--serve` boot, the loader POST, and the non-loopback token URL):
+
+```bash
+task test-e2e
+```
+
+Equivalent to: `go test -tags e2e ./test/e2e/...`. These tests are excluded from `task test`
+so the default suite stays fast.
 
 </details>
 
@@ -154,7 +169,7 @@ cross-compilation:
 <TabItem label="macOS Intel">
 
 ```bash
-GOOS=darwin GOARCH=amd64 go build -o dist/fg-char-extract-darwin-amd64 main.go
+GOOS=darwin GOARCH=amd64 go build -o dist/fg-char-extract-darwin-amd64 ./cmd/fg-char-extract
 ```
 
 </TabItem>
@@ -162,7 +177,7 @@ GOOS=darwin GOARCH=amd64 go build -o dist/fg-char-extract-darwin-amd64 main.go
 <TabItem label="macOS Apple Silicon">
 
 ```bash
-GOOS=darwin GOARCH=arm64 go build -o dist/fg-char-extract-darwin-arm64 main.go
+GOOS=darwin GOARCH=arm64 go build -o dist/fg-char-extract-darwin-arm64 ./cmd/fg-char-extract
 ```
 
 </TabItem>
@@ -170,7 +185,7 @@ GOOS=darwin GOARCH=arm64 go build -o dist/fg-char-extract-darwin-arm64 main.go
 <TabItem label="Windows">
 
 ```bash
-GOOS=windows GOARCH=amd64 go build -o dist/fg-char-extract-windows-amd64.exe main.go
+GOOS=windows GOARCH=amd64 go build -o dist/fg-char-extract-windows-amd64.exe ./cmd/fg-char-extract
 ```
 
 </TabItem>
@@ -178,7 +193,7 @@ GOOS=windows GOARCH=amd64 go build -o dist/fg-char-extract-windows-amd64.exe mai
 <TabItem label="Linux">
 
 ```bash
-GOOS=linux GOARCH=amd64 go build -o dist/fg-char-extract-linux-amd64 main.go
+GOOS=linux GOARCH=amd64 go build -o dist/fg-char-extract-linux-amd64 ./cmd/fg-char-extract
 ```
 
 </TabItem>
@@ -221,8 +236,8 @@ fg-char-extract/
 │   ├── fg-char-extract-darwin-arm64       # macOS Apple Silicon
 │   ├── fg-char-extract-linux-amd64        # Linux
 │   └── fg-char-extract-windows-amd64.exe  # Windows
-├── main.go
-├── main_test.go
+├── cmd/fg-char-extract/main.go
+├── internal/
 └── Taskfile.yml
 ```
 

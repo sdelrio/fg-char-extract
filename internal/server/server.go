@@ -1,63 +1,55 @@
-package main
+// Package server serves the local web UI. It holds the one-time campaign
+// state, routes requests to the handlers, selects the listener, and shuts
+// down gracefully.
+package server
 
 import (
 	"bytes"
-	"context"
-	"embed"
-	"errors"
 	"fmt"
-	"io/fs"
 	"log/slog"
-	"net"
 	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"sync"
-	"time"
 
 	"github.com/a-h/templ"
-	"github.com/sdelrio/fg-char-extract/web/views"
+	"github.com/sdelrio/fg-char-extract/internal/auth"
+	"github.com/sdelrio/fg-char-extract/internal/character"
+	"github.com/sdelrio/fg-char-extract/internal/views"
+	"github.com/sdelrio/fg-char-extract/web"
 )
 
-const (
-	defaultStartPort = 8080
-	defaultEndPort   = 9090
-	shutdownTimeout  = 5 * time.Second
-)
-
-// Campaign is the one-time campaign state loaded by the server. It is
-// populated before listening when a CLI filename is supplied, or by
-// POST /campaign from the loader.
-type Campaign struct {
-	Path       string
-	Characters []Character
-}
-
-// serverConfig controls listener selection and startup state.
-type serverConfig struct {
+// Config configures Serve: listener selection, the optional startup campaign,
+// and build metadata. New reads only Dev and Version.
+type Config struct {
 	Addr         string
 	StartPort    int
 	EndPort      int
 	CampaignFile string
 	Dev          bool
+	Version      string
 }
 
-// server is the HTTP handler: campaign state, optional auth token, build
+// Server is the HTTP handler: campaign state, optional auth token, build
 // version, and the static tree.
-type server struct {
+type Server struct {
 	mu        sync.RWMutex
-	campaign  *Campaign
+	campaign  *character.Campaign
 	authToken string
 	version   string
 	static    http.Handler
 	mux       *http.ServeMux
 }
 
-func newServer(dev bool) *server {
-	s := &server{version: version, static: staticHandler(staticFS, dev)}
+// New returns a server with no campaign. cfg.Dev selects the development
+// cache policy for static assets and cfg.Version is rendered in the footer.
+func New(cfg Config) *Server {
+	s := &Server{
+		version: cfg.Version,
+		static:  staticHandler(web.Static(), cfg.Dev),
+	}
 	mux := http.NewServeMux()
 	mux.Handle("GET /static/", s.static)
 	mux.Handle("POST /campaign", http.HandlerFunc(s.handleCampaign))
@@ -72,13 +64,15 @@ func newServer(dev bool) *server {
 	return s
 }
 
-func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	setSecurityHeaders(w)
+// ServeHTTP applies the security headers, token auth, and same-origin check
+// to every request before routing it.
+func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	auth.SetSecurityHeaders(w)
 
-	if !s.authorize(w, r) {
+	if !auth.Authorize(w, r, s.Token()) {
 		return
 	}
-	if !sameOriginRequest(r) {
+	if !auth.SameOriginRequest(r) {
 		s.renderErrorPage(w, r, http.StatusForbidden,
 			"Cross-origin request blocked",
 			"This form can only be submitted from the server's own origin.")
@@ -90,14 +84,14 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 // SetCampaign replaces the campaign state. The server never reloads after a
 // successful load; the hook exists for startup and for the loader.
-func (s *server) SetCampaign(c *Campaign) {
+func (s *Server) SetCampaign(c *character.Campaign) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.campaign = c
 }
 
 // Campaign returns the current campaign, or nil when none is loaded.
-func (s *server) Campaign() *Campaign {
+func (s *Server) Campaign() *character.Campaign {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	return s.campaign
@@ -105,35 +99,32 @@ func (s *server) Campaign() *Campaign {
 
 // SetToken enables token auth for non-loopback binds. It is set once before
 // serving; an empty token disables auth.
-func (s *server) SetToken(token string) {
+func (s *Server) SetToken(token string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.authToken = token
 }
 
 // Token returns the configured auth token, or "" when auth is disabled.
-func (s *server) Token() string {
+func (s *Server) Token() string {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	return s.authToken
 }
 
-// SetVersion overrides the build version rendered in the UI.
-func (s *server) SetVersion(v string) {
+// setCampaignIfEmpty installs a campaign only when none is loaded.
+func (s *Server) setCampaignIfEmpty(c *character.Campaign) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.version = v
-}
-
-// Version returns the build version rendered in the UI.
-func (s *server) Version() string {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	return s.version
+	if s.campaign != nil {
+		return false
+	}
+	s.campaign = c
+	return true
 }
 
 // pageData builds the full-page shell data for this server.
-func (s *server) pageData(
+func (s *Server) pageData(
 	title, eyebrow, activeNav string,
 	content templ.Component,
 ) views.PageData {
@@ -141,12 +132,12 @@ func (s *server) pageData(
 		Title:     title,
 		Eyebrow:   eyebrow,
 		ActiveNav: activeNav,
-		Version:   s.Version(),
+		Version:   s.version,
 		Content:   content,
 	}
 }
 
-func (s *server) handleIndex(w http.ResponseWriter, r *http.Request) {
+func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path != "/" {
 		s.renderErrorPage(w, r, http.StatusNotFound,
 			"Page not found", "The requested page does not exist.")
@@ -166,7 +157,7 @@ func (s *server) handleIndex(w http.ResponseWriter, r *http.Request) {
 
 // handleCampaign loads one campaign from a server-side path. Loading succeeds
 // at most once per process; later requests keep the existing campaign.
-func (s *server) handleCampaign(w http.ResponseWriter, r *http.Request) {
+func (s *Server) handleCampaign(w http.ResponseWriter, r *http.Request) {
 	if s.Campaign() != nil {
 		s.renderErrorPage(w, r, http.StatusConflict,
 			"Campaign already loaded",
@@ -187,7 +178,7 @@ func (s *server) handleCampaign(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	campaign, err := loadCampaign(raw)
+	campaign, err := character.LoadCampaign(raw)
 	if err != nil {
 		slog.Warn("Campaign load failed", "path", raw, "error", err)
 		s.renderLoaderError(w, r, http.StatusBadRequest, raw,
@@ -210,7 +201,7 @@ func (s *server) handleCampaign(w http.ResponseWriter, r *http.Request) {
 
 // handleBrowse lists the parent, directories, and XML files under a
 // server-side path. Once a campaign is loaded the browser is no longer useful.
-func (s *server) handleBrowse(w http.ResponseWriter, r *http.Request) {
+func (s *Server) handleBrowse(w http.ResponseWriter, r *http.Request) {
 	if s.Campaign() != nil {
 		http.Redirect(w, r, "/", http.StatusSeeOther)
 		return
@@ -288,7 +279,7 @@ func (s *server) handleBrowse(w http.ResponseWriter, r *http.Request) {
 
 // handleCharacter renders a character preview, either as an htmx fragment or
 // as the full library shell with that character selected.
-func (s *server) handleCharacter(w http.ResponseWriter, r *http.Request) {
+func (s *Server) handleCharacter(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 
 	campaign := s.Campaign()
@@ -299,7 +290,7 @@ func (s *server) handleCharacter(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	character := campaign.characterByID(id)
+	character := campaign.ByID(id)
 	if character == nil {
 		s.renderErrorPage(w, r, http.StatusNotFound,
 			"Character not found",
@@ -324,19 +315,8 @@ func (s *server) handleCharacter(w http.ResponseWriter, r *http.Request) {
 	s.renderLibrary(w, r, http.StatusOK, newLibraryData(campaign, id, detail))
 }
 
-// setCampaignIfEmpty installs a campaign only when none is loaded.
-func (s *server) setCampaignIfEmpty(c *Campaign) bool {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.campaign != nil {
-		return false
-	}
-	s.campaign = c
-	return true
-}
-
 // newLibraryData builds the default loaded-campaign view model.
-func newLibraryData(campaign *Campaign, selectedID string, detail views.CharacterDetailData) views.LibraryData {
+func newLibraryData(campaign *character.Campaign, selectedID string, detail views.CharacterDetailData) views.LibraryData {
 	outputDir := "."
 	if cwd, err := os.Getwd(); err == nil {
 		outputDir = cwd
@@ -352,7 +332,7 @@ func newLibraryData(campaign *Campaign, selectedID string, detail views.Characte
 }
 
 // renderLibrary writes the loaded-campaign page.
-func (s *server) renderLibrary(
+func (s *Server) renderLibrary(
 	w http.ResponseWriter,
 	r *http.Request,
 	status int,
@@ -362,10 +342,10 @@ func (s *server) renderLibrary(
 		"Character Sheets", "Extract", "library", views.Library(data))))
 }
 
-func characterItems(characters []Character, outputDir string) []views.CharacterItem {
+func characterItems(characters []character.Character, outputDir string) []views.CharacterItem {
 	items := make([]views.CharacterItem, len(characters))
 	for i := range characters {
-		filename := characterFilename(&characters[i])
+		filename := character.Filename(&characters[i])
 		items[i] = views.CharacterItem{
 			ID:             characters[i].ID,
 			Name:           characters[i].Name,
@@ -377,15 +357,15 @@ func characterItems(characters []Character, outputDir string) []views.CharacterI
 	return items
 }
 
-func characterDetail(c *Character, requestedName string) (views.CharacterDetailData, error) {
+func characterDetail(c *character.Character, requestedName string) (views.CharacterDetailData, error) {
 	var buf bytes.Buffer
-	if err := encodeCharacter(&buf, c); err != nil {
+	if err := character.Encode(&buf, c); err != nil {
 		return views.CharacterDetailData{}, fmt.Errorf("encoding %s: %w", c.ID, err)
 	}
-	filename, err := normalizeFilename(requestedName, c)
+	filename, err := character.NormalizeFilename(requestedName, c)
 	if err != nil {
 		// The preview must still render; an invalid suggestion falls back.
-		filename = characterFilename(c)
+		filename = character.Filename(c)
 	}
 	return views.CharacterDetailData{
 		Character: views.CharacterItem{
@@ -413,7 +393,7 @@ func browseHref(dir string) string {
 	return "/browse?" + url.Values{"path": {dir}}.Encode()
 }
 
-func (s *server) renderLoaderError(
+func (s *Server) renderLoaderError(
 	w http.ResponseWriter,
 	r *http.Request,
 	status int,
@@ -424,7 +404,7 @@ func (s *server) renderLoaderError(
 		views.Loader(views.LoaderData{Path: path, Error: message}))))
 }
 
-func (s *server) renderBrowseError(
+func (s *Server) renderBrowseError(
 	w http.ResponseWriter,
 	r *http.Request,
 	status int,
@@ -435,7 +415,7 @@ func (s *server) renderBrowseError(
 		views.Browse(views.BrowseData{Path: path, Error: message}))))
 }
 
-func (s *server) renderErrorPage(
+func (s *Server) renderErrorPage(
 	w http.ResponseWriter,
 	r *http.Request,
 	status int,
@@ -453,199 +433,5 @@ func renderHTML(w http.ResponseWriter, r *http.Request, status int, c templ.Comp
 	w.WriteHeader(status)
 	if err := c.Render(r.Context(), w); err != nil {
 		slog.Error("Rendering view", "error", err)
-	}
-}
-
-//go:embed web/static
-var embeddedStatic embed.FS
-
-var staticFS = mustSubFS(embeddedStatic, "web/static")
-
-func mustSubFS(fsys fs.FS, dir string) fs.FS {
-	sub, err := fs.Sub(fsys, dir)
-	if err != nil {
-		panic(fmt.Sprintf("embedding %s: %v", dir, err))
-	}
-	return sub
-}
-
-// staticHandler serves embedded assets with the cache policy from SPEC §4.6.
-func staticHandler(fsys fs.FS, dev bool) http.Handler {
-	files := http.FileServer(http.FS(fsys))
-	cacheControl := "public, max-age=86400"
-	if dev {
-		cacheControl = "no-cache"
-	}
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Cache-Control", cacheControl)
-		http.StripPrefix("/static/", files).ServeHTTP(w, r)
-	})
-}
-
-// loadCampaign parses filename into an in-memory campaign and rejects
-// duplicate character IDs.
-func loadCampaign(filename string) (*Campaign, error) {
-	abs, err := filepath.Abs(filename)
-	if err != nil {
-		return nil, fmt.Errorf("resolving %s: %w", filename, err)
-	}
-
-	var characters []Character
-	seen := make(map[string]struct{})
-	err = parse(abs, func(c *Character) error {
-		if _, ok := seen[c.ID]; ok {
-			return fmt.Errorf("duplicate character ID %q", c.ID)
-		}
-		seen[c.ID] = struct{}{}
-		characters = append(characters, *c)
-		return nil
-	})
-	if err != nil {
-		return nil, fmt.Errorf("loading campaign %s: %w", abs, err)
-	}
-
-	return &Campaign{Path: abs, Characters: characters}, nil
-}
-
-// listen binds the explicit address, or scans the configured loopback range.
-func (cfg serverConfig) listen() (net.Listener, error) {
-	if cfg.Addr != "" {
-		ln, err := net.Listen("tcp", cfg.Addr)
-		if err != nil {
-			return nil, fmt.Errorf("listening on %s: %w", cfg.Addr, err)
-		}
-		return ln, nil
-	}
-
-	start, end := cfg.portRange()
-	var lastErr error
-	for port := start; port <= end; port++ {
-		addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
-		ln, err := net.Listen("tcp", addr)
-		if err == nil {
-			return ln, nil
-		}
-		lastErr = err
-	}
-
-	return nil, fmt.Errorf(
-		"no free port in 127.0.0.1:%d-%d; pass --addr with a free port: %w",
-		start, end, lastErr)
-}
-
-func (cfg serverConfig) portRange() (start, end int) {
-	start, end = cfg.StartPort, cfg.EndPort
-	if start == 0 {
-		start = defaultStartPort
-	}
-	if end == 0 {
-		end = defaultEndPort
-	}
-	if end < start {
-		end = start
-	}
-	return start, end
-}
-
-// listenURL renders the startup URL for a bound listener.
-func listenURL(ln net.Listener) string {
-	addr, ok := ln.Addr().(*net.TCPAddr)
-	if !ok {
-		return "http://" + ln.Addr().String() + "/"
-	}
-	host := addr.IP.String()
-	if addr.IP == nil || addr.IP.IsUnspecified() {
-		host = "127.0.0.1"
-	}
-	return "http://" + net.JoinHostPort(host, strconv.Itoa(addr.Port)) + "/"
-}
-
-func isNonLoopback(ln net.Listener) bool {
-	addr, ok := ln.Addr().(*net.TCPAddr)
-	if !ok {
-		return false
-	}
-	return !addr.IP.IsLoopback()
-}
-
-// configureAuth enables token auth for a non-loopback listener and returns the
-// startup URL to log. Loopback listeners stay token-free.
-func configureAuth(s *server, ln net.Listener) (string, error) {
-	base := listenURL(ln)
-	if !isNonLoopback(ln) {
-		return base, nil
-	}
-	token, err := generateToken()
-	if err != nil {
-		return "", err
-	}
-	s.SetToken(token)
-	return authenticatedURL(base, token), nil
-}
-
-// serveServer loads optional campaign state, binds, and serves until ctx ends.
-func serveServer(ctx context.Context, cfg serverConfig) error {
-	s := newServer(cfg.Dev)
-
-	if cfg.CampaignFile != "" {
-		campaign, err := loadCampaign(cfg.CampaignFile)
-		if err != nil {
-			return err
-		}
-		s.SetCampaign(campaign)
-		slog.Info("Campaign loaded",
-			"path", campaign.Path,
-			"characters", len(campaign.Characters))
-	} else {
-		slog.Info("No campaign loaded; start with a db.xml path or load one in the UI")
-	}
-
-	ln, err := cfg.listen()
-	if err != nil {
-		return err
-	}
-	defer ln.Close()
-
-	startupURL, err := configureAuth(s, ln)
-	if err != nil {
-		return err
-	}
-	slog.Info("Server listening", "url", startupURL)
-
-	if err := serveHTTP(ctx, newHTTPServer(s), ln); err != nil {
-		return err
-	}
-	slog.Info("Server stopped")
-	return nil
-}
-
-func newHTTPServer(h http.Handler) *http.Server {
-	return &http.Server{
-		Handler:           h,
-		ReadHeaderTimeout: 5 * time.Second,
-		ReadTimeout:       15 * time.Second,
-		WriteTimeout:      30 * time.Second,
-		IdleTimeout:       60 * time.Second,
-	}
-}
-
-// serveHTTP serves until ctx is cancelled, then shuts down within 5 seconds.
-func serveHTTP(ctx context.Context, srv *http.Server, ln net.Listener) error {
-	errCh := make(chan error, 1)
-	go func() { errCh <- srv.Serve(ln) }()
-
-	select {
-	case err := <-errCh:
-		if errors.Is(err, http.ErrServerClosed) {
-			return nil
-		}
-		return err
-	case <-ctx.Done():
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
-		defer cancel()
-		if err := srv.Shutdown(shutdownCtx); err != nil {
-			return fmt.Errorf("shutting down: %w", err)
-		}
-		return nil
 	}
 }

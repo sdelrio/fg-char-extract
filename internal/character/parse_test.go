@@ -1,11 +1,14 @@
-package main
+package character_test
 
 import (
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+
+	"github.com/sdelrio/fg-char-extract/internal/character"
 )
 
 func writeFixture(t *testing.T, body string) string {
@@ -48,18 +51,19 @@ func TestParseCapturesName(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			path := writeFixture(t, `<?xml version="1.0"?><root><charsheet>`+tt.charXML+`</charsheet></root>`)
 
-			var got []*Character
-			err := parse(path, func(c *Character) error {
+			var got []*character.Character
+			err := character.Parse(path, func(c *character.Character) error {
 				got = append(got, c)
 				return nil
 			})
 			if err != nil {
-				t.Fatalf("parse() failed: %v", err)
+				t.Fatalf("Parse() failed: %v", err)
 			}
 			if len(got) != 1 {
-				t.Fatalf("parse() visited %d characters, want 1", len(got))
+				t.Fatalf("Parse() visited %d characters, want 1", len(got))
 			}
 			if got[0].Name != tt.wantName {
 				t.Errorf("Name = %q, want %q", got[0].Name, tt.wantName)
@@ -74,13 +78,13 @@ func TestParseVisitsEveryCharacter(t *testing.T) {
 		<id-2><name>Bob</name><level>5</level></id-2>
 	</charsheet></root>`)
 
-	var got []*Character
-	err := parse(path, func(c *Character) error {
+	var got []*character.Character
+	err := character.Parse(path, func(c *character.Character) error {
 		got = append(got, c)
 		return nil
 	})
 	if err != nil {
-		t.Fatalf("parse() failed: %v", err)
+		t.Fatalf("Parse() failed: %v", err)
 	}
 
 	want := []struct {
@@ -92,7 +96,7 @@ func TestParseVisitsEveryCharacter(t *testing.T) {
 		{id: "id-2", name: "Bob", level: "5"},
 	}
 	if len(got) != len(want) {
-		t.Fatalf("parse() visited %d characters, want %d", len(got), len(want))
+		t.Fatalf("Parse() visited %d characters, want %d", len(got), len(want))
 	}
 	for i, w := range want {
 		if got[i].ID != w.id || got[i].Name != w.name || got[i].Level != w.level {
@@ -110,7 +114,7 @@ func TestParsePropagatesVisitError(t *testing.T) {
 	</charsheet></root>`)
 
 	sentinel := errors.New("stop")
-	err := parse(path, func(c *Character) error {
+	err := character.Parse(path, func(c *character.Character) error {
 		visited++
 		if c.ID == "id-1" {
 			return sentinel
@@ -119,14 +123,28 @@ func TestParsePropagatesVisitError(t *testing.T) {
 	})
 
 	if !errors.Is(err, sentinel) {
-		t.Errorf("parse() error = %v, want wrapped %v", err, sentinel)
+		t.Errorf("Parse() error = %v, want wrapped %v", err, sentinel)
 	}
 	if visited != 1 {
-		t.Errorf("parse() visited %d characters after error, want 1", visited)
+		t.Errorf("Parse() visited %d characters after error, want 1", visited)
 	}
 }
 
-func ExampleCharacter() {
-	fmt.Println(characterFilename(&Character{ID: "id-00001", Level: "4"}))
+func TestParseMissingFile(t *testing.T) {
+	t.Parallel()
+
+	err := character.Parse(filepath.Join(t.TempDir(), "missing.xml"), func(*character.Character) error {
+		return nil
+	})
+	if err == nil {
+		t.Fatal("Parse() succeeded for a missing file")
+	}
+	if !strings.Contains(err.Error(), "opening") {
+		t.Errorf("Parse() error = %v, want an opening error", err)
+	}
+}
+
+func ExampleFilename() {
+	fmt.Println(character.Filename(&character.Character{ID: "id-00001", Level: "4"}))
 	// Output: character_id-00001_4.xml
 }

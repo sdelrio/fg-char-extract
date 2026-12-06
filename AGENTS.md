@@ -9,44 +9,47 @@ Go CLI + local web UI (`github.com/sdelrio/fg-char-extract`, Go 1.25.7) that rea
 
 ## Layout
 ```
-main.go              # main/mainRun/run, flag parsing, usage, version
-parse.go             # Character, parse, skipElement, name capture
-output.go            # encodeCharacter, characterFilename, normalizeFilename, writeCharacterFile, writeCharacter
-extract.go           # selection, dir/filename validation, collisions, writes, single-XML + ZIP selection downloads, extract/download/save-dialog handlers
-auth.go              # token generation/auth cookie, Origin checks, CSP/security headers, 401 page
-server.go            # Campaign state, loader/browse/preview handlers, router, static tree, port scan, shutdown
-web/views/           # templ sources + committed *_templ.go (Layout, Loader, Browse, list/detail, save dialog, result, errors)
-web/static/          # embedded tokens.css, app.css, app.js, htmx 4.0.2 + version/license, logo
-scripts/             # update-htmx.mjs plus optional ui-smoke/ui-visual browser harnesses
-main_test.go         # TestRun, golden-file comparison
-main_flags_test.go   # parseArgs, exit codes, version/help/usage
-parse_test.go        # parse, name-capture, and visit-error tests
-output_test.go       # encodeCharacter, filename, and file-write tests
-extract_test.go      # filename rules, collisions, extraction, ZIP, one-selection ZIP download, single-XML download, save dialog, form markup
-server_test.go       # listeners, campaign loading, router, static cache, shutdown
-server_phase3_test.go # loader, campaign route, browse, list, detail, fragment negotiation
-auth_test.go         # token auth, CSRF/Origin, security headers, path validation
-tests/               # db.xml input + expected_character_*.xml golden files
-docs-site/           # Astro 7 + Starlight docs -> GitHub Pages (see docs-site/AGENTS.md)
-.github/workflows/   # PR lint/test/docs, release-please, pages, action-pin check
-Taskfile.yml         # canonical task runner
+cmd/fg-char-extract/main.go # main + var version (release builds inject it with -X main.version)
+internal/cli/               # CLI, Run/parseArgs/usage, exit codes, serve/extract dispatch
+internal/character/         # Character, Parse, skipElement, Campaign/LoadCampaign/ByID, Encode, Filename, NormalizeFilename, WriteFile, WriteToWorkingDir
+internal/extract/           # Target, Select, ResolveDir, BuildTargets/BuildDownloadTargets, collision suffixes, Write, Zip, Paths
+internal/auth/              # GenerateToken, Authorize, SameOriginRequest, SetSecurityHeaders, RenderUnauthorized
+internal/server/            # Config, New, Serve, campaign state, router, handlers (loader, browse, preview, extract, download, save dialog), static handler, port scan, shutdown
+internal/views/             # templ sources + committed *_templ.go (Layout, Loader, Browse, list/detail, save dialog, result, errors)
+web/                        # embed.go (web.Static()) + embedded static tree: tokens.css, app.css, app.js, htmx 4.0.2 + version/license, logo
+scripts/                    # update-htmx.mjs plus optional ui-smoke/ui-visual browser harnesses
+test/e2e/                   # compiled-binary journeys behind the e2e build tag
+testdata/                   # db.xml input + expected_character_*.xml golden files
+docs-site/                  # Astro 7 + Starlight docs -> GitHub Pages (see docs-site/AGENTS.md)
+.github/workflows/          # PR lint/test/docs, release-please, pages, action-pin check
+Taskfile.yml                # canonical task runner
+```
+Tests live next to the code they cover:
+```
+internal/character/*_test.go # parse + name capture, encoder golden, filename rules, file writes, campaign load
+internal/extract/*_test.go   # collision suffixes (white-box), directory resolution
+internal/auth/*_test.go      # token, authorize, same-origin, security headers, 401 page
+internal/server/*_test.go    # router, loader/browse/detail, extraction, ZIP + single-XML download, save dialog, auth wiring; server_internal_test.go is the white-box suite (listener, timeouts, shutdown, startup auth)
+internal/views/*_test.go     # rendered components
+internal/cli/*_test.go       # parseArgs (white-box), Run exit codes, CLI golden regression
+test/e2e/e2e_test.go         # layout guard, version injection, CLI golden, --serve boot, loader POST, token URL
 ```
 
 ## Commands
 ```
-task generate      # regenerate web/views/*_templ.go (templ v0.3.1020)
+task generate      # regenerate internal/views/*_templ.go (templ v0.3.1020)
 task generate-check # fail if generated views are stale or missing
 task htmx-update-patch # update vendored htmx to latest patch in the current minor
 task htmx-update-minor # update vendored htmx to latest minor in the current major
-task htmx-update-major # update vendored htmx to the latest published major
+task htmx-update-major # update vendored htmx to latest major in the current major
 task htmx-update-to HTMX_VERSION=x.y.z # pin an exact htmx version
 task build         # generate + dist/fg-char-extract (version via -X main.version)
 task build-all     # clean + darwin/amd64, darwin/arm64, windows/amd64, linux/amd64
 task test          # generate + go test -v ./...
-go test -race ./... # race detector for server/auth state (also run in CI)
+task test-e2e      # build the binary and run test/e2e (go test -tags e2e ./test/e2e/...)
 task ui-smoke      # optional Lightpanda DOM/JS smoke + real-Chrome form POSTs (skips if absent)
 task ui-visual     # optional Playwright screenshots at 360/768/1024/1440 (skips if absent)
-task run           # go run . ./tests/db.xml
+task run           # go run ./cmd/fg-char-extract ./testdata/db.xml
 task clean         # remove dist/ and character_*.xml
 task docs-dev      # docs server at :4321/fg-char-extract/
 task docs-build    # docs build + internal-link validation
@@ -54,16 +57,19 @@ task docs-build    # docs build + internal-link validation
 Use `devbox shell` when Go 1.25.7 or Task is missing. Run `gofmt` before committing. Node ≥22.23.4 for docs. Do not upgrade templ past v0.3.1020 without raising the Go toolchain (v0.3.1070+ requires Go 1.26).
 
 ## Testing
-Golden-file pattern: run extraction, then compare byte-for-byte with `tests/expected_<output>.xml`; clean up with `defer os.Remove`.
-After an intentional output change: regenerate, inspect, copy to `tests/expected_...`, rerun `task test`. Add a test for every behavior change.
+Golden-file pattern: encode a character and compare byte-for-byte with `testdata/expected_<output>.xml`; fixtures are addressed relative to the package directory (for example `../../testdata/db.xml`), and CLI tests run in `t.TempDir()` via `t.Chdir()` so nothing is written into the repository.
+After an intentional output change: regenerate, inspect, copy to `testdata/expected_...`, rerun `task test`. Add a test for every behavior change.
+Tests for a package's public surface use `package <name>_test`; white-box tests (`package <name>`) are only for genuinely unexported helpers. Tests that change the working directory must not call `t.Parallel()`.
 Server tests use `httptest` plus injected listeners/port ranges; never assume 8080 is free. After editing a `.templ` file, run `task generate` and commit the regenerated `*_templ.go`; `task generate-check` fails on drift.
-Extraction tests use `t.TempDir()`/`t.Chdir()` and check exact bytes, final collision names, ZIP entries, the one-selection ZIP response, and that validation failures write nothing.
+Extraction tests use `t.TempDir()`/`t.Chdir()` and check exact bytes, final collision names, ZIP entries, the one-selection ZIP response, single-XML download, and that validation failures write nothing.
+`task test-e2e` builds the binary with `-X main.version` and exercises it end to end; the suite is tag-gated so `task test` stays fast, and CI runs both.
 Optional browser checks: `task ui-smoke` uses Lightpanda (CDP) to verify app.js/htmx boot, accessibility labels, the save dialog, and an extraction write; it skips when `lightpanda` is absent. Lightpanda needs a test-harness `Headers.prototype[Symbol.iterator]` polyfill for htmx 4. When Chrome or Chromium is installed, the same task also drives a real browser through CDP to submit the loader and `Download ZIP` forms natively; that check skips when no Chrome is found. `task ui-visual` uses the Playwright CLI for screenshots at the DESIGN.md widths, writes them to `dist/ui-screenshots/`, and skips when Playwright or its browsers are absent. Curl remains for HTTP/header checks; neither browser task replaces the Go suite.
 
 ## Conventions
 - Idiomatic stdlib Go, tabs, ~80–100 cols. Wrap errors with `%w`; log with `slog`; exit 1 on failure.
 - Use `xml.CopyToken` (decoder buffers are reused); manually escape `&`, `<`, `>` in char data; normalize `\r` → `\n`.
 - Preserve XML structure, whitespace and indentation — golden files depend on it.
+- Keep library code under `internal/`, grouped by domain; there is no `pkg/`. Export only what another package needs, and keep unexported helpers unexported.
 - Conventional Commits (`feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert|deps(scope): …`); PR titles are linted too.
 - Merge commits are disabled for this repository. Merge PRs with a squash merge (`gh pr merge --squash`); never use a merge commit.
 - Pin GitHub Actions to a full 40-char SHA with `# vX.Y.Z`; dependency PRs run `.github/scripts/check-action-pins.sh`.
@@ -71,9 +77,10 @@ Optional browser checks: `task ui-smoke` uses Lightpanda (CDP) to verify app.js/
 
 ## Current focus
 - Phase 5 (token auth, CSRF/origin checks, security headers, CI, docs) is implemented; keep the docs and spec in sync.
+- Phase 8 (`cmd/` + `internal/` layout, `testdata/` fixtures, `test/e2e`) is implemented; keep SPEC §9, the layout map above, and the docs-site command examples consistent with it.
 - Recently rebuilt the docs site with Fantasy Grounds-themed home sections, branding and art; keep it building and visually consistent.
 - Goal: polish docs and character-extraction accuracy, then ship through release-please (latest tag `fg-char-extract-v0.2.0`).
-- Before finishing: `task generate-check`, `task test`, `go test -race ./...`, and `task docs-build` must pass; keep cross-platform builds green.
+- Before finishing: `task generate-check`, `task test`, `go test -race ./...`, `task test-e2e`, and `task docs-build` must pass; keep cross-platform builds green.
 
 ## License
 MIT
