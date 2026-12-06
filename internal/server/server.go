@@ -290,17 +290,18 @@ func (s *Server) handleCharacter(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	character := campaign.ByID(id)
-	if character == nil {
+	c := campaign.ByID(id)
+	if c == nil {
 		s.renderErrorPage(w, r, http.StatusNotFound,
 			"Character not found",
 			"That character is not in the loaded campaign.")
 		return
 	}
 
-	detail, err := characterDetail(character, r.URL.Query().Get("name"))
+	detail, err := characterDetail(c,
+		character.CampaignStem(campaign.Path), r.URL.Query().Get("name"))
 	if err != nil {
-		slog.Error("Encoding character preview", "id", character.ID, "error", err)
+		slog.Error("Encoding character preview", "id", c.ID, "error", err)
 		s.renderErrorPage(w, r, http.StatusInternalServerError,
 			"Could not render character",
 			"The character could not be rendered. Check the server log for details.")
@@ -322,9 +323,10 @@ func newLibraryData(campaign *character.Campaign, selectedID string, detail view
 		outputDir = cwd
 	}
 
+	campaignBase := character.CampaignStem(campaign.Path)
 	return views.LibraryData{
 		CampaignPath: campaign.Path,
-		Characters:   characterItems(campaign.Characters, outputDir),
+		Characters:   characterItems(campaign.Characters, campaignBase, outputDir),
 		SelectedID:   selectedID,
 		Detail:       detail,
 		OutputDir:    outputDir,
@@ -343,10 +345,12 @@ func (s *Server) renderLibrary(
 		"Character Sheets", "Extract", "library", views.Library(data))))
 }
 
-func characterItems(characters []character.Character, outputDir string) []views.CharacterItem {
+func characterItems(
+	characters []character.Character, campaignBase, outputDir string,
+) []views.CharacterItem {
 	items := make([]views.CharacterItem, len(characters))
 	for i := range characters {
-		filename := character.Filename(&characters[i])
+		filename := character.Filename(campaignBase, &characters[i])
 		items[i] = views.CharacterItem{
 			ID:             characters[i].ID,
 			Name:           characters[i].Name,
@@ -371,15 +375,17 @@ func characterClasses(classes []character.CharacterClass) []views.CharacterClass
 	return out
 }
 
-func characterDetail(c *character.Character, requestedName string) (views.CharacterDetailData, error) {
+func characterDetail(
+	c *character.Character, campaignBase, requestedName string,
+) (views.CharacterDetailData, error) {
 	var buf bytes.Buffer
 	if err := character.Encode(&buf, c); err != nil {
 		return views.CharacterDetailData{}, fmt.Errorf("encoding %s: %w", c.ID, err)
 	}
-	filename, err := character.NormalizeFilename(requestedName, c)
+	filename, err := character.NormalizeFilename(requestedName, campaignBase, c)
 	if err != nil {
 		// The preview must still render; an invalid suggestion falls back.
-		filename = character.Filename(c)
+		filename = character.Filename(campaignBase, c)
 	}
 	return views.CharacterDetailData{
 		Character: views.CharacterItem{

@@ -38,7 +38,44 @@ func TestRun(t *testing.T) {
 		t.Fatalf("Run() = %d, want 0; stderr: %s", code, stderr.String())
 	}
 
-	got, err := os.ReadFile("character_id-00001_4.xml")
+	got, err := os.ReadFile("db_id-00001_4.xml")
+	if err != nil {
+		t.Fatalf("reading generated file: %v", err)
+	}
+	if !bytes.Equal(want, got) {
+		t.Errorf("generated content does not match %s (want %d bytes, got %d)",
+			goldenPath, len(want), len(got))
+	}
+}
+
+// TestRunUsesCampaignBasename covers A-1: the default output name uses the
+// campaign file's stem, preserving case and spaces.
+func TestRunUsesCampaignBasename(t *testing.T) {
+	fixture, err := os.ReadFile(fixturePath)
+	if err != nil {
+		t.Fatalf("reading fixture: %v", err)
+	}
+	campaign := filepath.Join(t.TempDir(), "Campaigns", "Curse of Strahd.xml")
+	if err := os.MkdirAll(filepath.Dir(campaign), 0o755); err != nil {
+		t.Fatalf("creating campaign directory: %v", err)
+	}
+	if err := os.WriteFile(campaign, fixture, 0o644); err != nil {
+		t.Fatalf("writing campaign: %v", err)
+	}
+
+	want, err := os.ReadFile(goldenPath)
+	if err != nil {
+		t.Fatalf("reading golden file: %v", err)
+	}
+
+	t.Chdir(t.TempDir())
+
+	var stdout, stderr bytes.Buffer
+	if code := cli.New("dev").Run([]string{campaign}, &stdout, &stderr); code != 0 {
+		t.Fatalf("Run() = %d, want 0; stderr: %s", code, stderr.String())
+	}
+
+	got, err := os.ReadFile("Curse of Strahd_id-00001_4.xml")
 	if err != nil {
 		t.Fatalf("reading generated file: %v", err)
 	}

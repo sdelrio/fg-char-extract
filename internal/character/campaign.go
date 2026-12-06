@@ -41,7 +41,8 @@ func LoadCampaign(filename string) (*Campaign, error) {
 // CampaignStem returns the case-preserving basename of a campaign file without
 // its final extension: /campaigns/Curse of Strahd.xml -> "Curse of Strahd". It
 // returns "" when no usable stem remains, so callers can apply their own
-// fallback. (#38 will reuse this for default character filenames.)
+// fallback: the ZIP name uses "characters.zip" and default character filenames
+// use "character".
 func CampaignStem(path string) string {
 	base := filepath.Base(path)
 	stem := strings.TrimSuffix(base, filepath.Ext(base))

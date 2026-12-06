@@ -49,7 +49,8 @@ func (s *Server) handleExtract(w http.ResponseWriter, r *http.Request) {
 		s.renderExtractError(w, r, campaign, state, http.StatusBadRequest, err.Error())
 		return
 	}
-	targets, err := extract.BuildTargets(characters, state.Out, state.Files, state.Dirs)
+	targets, err := extract.BuildTargets(characters,
+		character.CampaignStem(campaign.Path), state.Out, state.Files, state.Dirs)
 	if err != nil {
 		s.renderExtractError(w, r, campaign, state, http.StatusBadRequest, err.Error())
 		return
@@ -122,7 +123,8 @@ func (s *Server) handleDownload(w http.ResponseWriter, r *http.Request) {
 		s.renderExtractError(w, r, campaign, state, http.StatusBadRequest, err.Error())
 		return
 	}
-	targets, err := extract.BuildDownloadTargets(characters, state.Files)
+	targets, err := extract.BuildDownloadTargets(characters,
+		character.CampaignStem(campaign.Path), state.Files)
 	if err != nil {
 		s.renderExtractError(w, r, campaign, state, http.StatusBadRequest, err.Error())
 		return
@@ -166,7 +168,8 @@ func (s *Server) handleCharacterDownload(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	name, err := character.NormalizeFilename(r.URL.Query().Get("name"), c)
+	name, err := character.NormalizeFilename(r.URL.Query().Get("name"),
+		character.CampaignStem(campaign.Path), c)
 	if err != nil {
 		s.renderErrorPage(w, r, http.StatusBadRequest,
 			"Could not download character",
@@ -220,7 +223,7 @@ func (s *Server) handleSaveDialog(w http.ResponseWriter, r *http.Request) {
 
 	name := strings.TrimSpace(query.Get("name"))
 	if name == "" {
-		name = character.Filename(c)
+		name = character.Filename(character.CampaignStem(campaign.Path), c)
 	}
 
 	workDir, err := os.Getwd()

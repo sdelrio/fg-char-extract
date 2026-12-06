@@ -21,6 +21,7 @@ tasks:
       - go build -ldflags="-X main.version={{.VERSION}}" -o dist/fg-char-extract ./cmd/fg-char-extract
     sources:
       - "**/*.go"
+      - "web/**/*"
     generates:
       - dist/fg-char-extract
 
@@ -142,4 +143,4 @@ tasks:
     desc: Remove binary and generated XML files
     cmds:
       - rm -rf dist/
-      - rm -f character_*.xml
+      - rm -f db_*.xml character_*.xml

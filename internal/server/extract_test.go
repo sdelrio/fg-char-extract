@@ -85,8 +85,76 @@ func TestExtractDefaultFilename(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200; body: %s", rec.Code, rec.Body.String())
 	}
-	assertFileBytes(t, filepath.Join(out, "character_id-a_3.xml"),
+	assertFileBytes(t, filepath.Join(out, "db_id-a_3.xml"),
 		fixtureCharacterBytes(t, fixture)["id-a"])
+}
+
+// TestCampaignBasenameDefaults covers A-1 and A-19: the server derives the
+// default prefix from the campaign path everywhere a name is suggested or
+// generated, preserving spaces and case.
+func TestCampaignBasenameDefaults(t *testing.T) {
+	source := twoCharacterFixture(t)
+	body, err := os.ReadFile(source)
+	if err != nil {
+		t.Fatalf("reading fixture: %v", err)
+	}
+	campaign := filepath.Join(t.TempDir(), "Curse of Strahd.xml")
+	if err := os.WriteFile(campaign, body, 0o644); err != nil {
+		t.Fatalf("writing campaign: %v", err)
+	}
+
+	fixture := campaign
+	s := loadedServer(t, fixture)
+	out := t.TempDir()
+	const defaultName = "Curse of Strahd_id-a_3.xml"
+
+	rec := get(s, "/")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET / = %d, want 200", rec.Code)
+	}
+	if !strings.Contains(rec.Body.String(), `value="`+defaultName+`"`) {
+		t.Errorf("library list missing default filename %q", defaultName)
+	}
+
+	dialog := get(s, "/save-dialog?"+url.Values{"dir": {out}, "id": {"id-a"}}.Encode())
+	if dialog.Code != http.StatusOK {
+		t.Fatalf("GET /save-dialog = %d, want 200", dialog.Code)
+	}
+	if !strings.Contains(dialog.Body.String(), `value="`+defaultName+`"`) {
+		t.Errorf("save dialog missing default filename %q", defaultName)
+	}
+
+	extracted := postFormHTMX(t, s, "/extract", url.Values{
+		"id":  {"id-a"},
+		"out": {out},
+	})
+	if extracted.Code != http.StatusOK {
+		t.Fatalf("POST /extract = %d, want 200; body: %s",
+			extracted.Code, extracted.Body.String())
+	}
+	assertFileBytes(t, filepath.Join(out, defaultName),
+		fixtureCharacterBytes(t, fixture)["id-a"])
+
+	download := postForm(t, s, "/download", url.Values{"id": {"id-a"}})
+	if download.Code != http.StatusOK {
+		t.Fatalf("POST /download = %d, want 200; body: %s",
+			download.Code, download.Body.String())
+	}
+	if _, ok := readZipEntries(t, download.Body.Bytes())[defaultName]; !ok {
+		t.Errorf("ZIP missing default entry %q", defaultName)
+	}
+
+	xmlDownload := get(s, "/characters/id-a/download")
+	if xmlDownload.Code != http.StatusOK {
+		t.Fatalf("GET /characters/id-a/download = %d, want 200", xmlDownload.Code)
+	}
+	_, params, err := mime.ParseMediaType(xmlDownload.Header().Get("Content-Disposition"))
+	if err != nil {
+		t.Fatalf("Content-Disposition is not a valid media type: %v", err)
+	}
+	if name := params["filename"]; name != defaultName {
+		t.Errorf("Content-Disposition filename = %q, want %q", name, defaultName)
+	}
 }
 
 func TestExtractPerCharacterDirs(t *testing.T) {
@@ -124,9 +192,9 @@ func TestExtractAll(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200; body: %s", rec.Code, rec.Body.String())
 	}
-	assertFileBytes(t, filepath.Join(out, "character_id-a_3.xml"),
+	assertFileBytes(t, filepath.Join(out, "db_id-a_3.xml"),
 		fixtureCharacterBytes(t, fixture)["id-a"])
-	assertFileBytes(t, filepath.Join(out, "character_id-b_5.xml"),
+	assertFileBytes(t, filepath.Join(out, "db_id-b_5.xml"),
 		fixtureCharacterBytes(t, fixture)["id-b"])
 }
 
@@ -147,7 +215,7 @@ func TestExtractOnly(t *testing.T) {
 	}
 	assertFileBytes(t, filepath.Join(out, "bob.xml"),
 		fixtureCharacterBytes(t, fixture)["id-b"])
-	if _, err := os.Stat(filepath.Join(out, "character_id-a_3.xml")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(out, "db_id-a_3.xml")); !os.IsNotExist(err) {
 		t.Errorf("only extraction wrote the unselected character")
 	}
 }
@@ -462,7 +530,7 @@ func TestDownloadSingleCharacterZip(t *testing.T) {
 		{
 			name:      "default filename",
 			form:      url.Values{"id": {"id-a"}},
-			entryName: "character_id-a_3.xml",
+			entryName: "db_id-a_3.xml",
 		},
 		{
 			name: "edited filename",
@@ -603,8 +671,8 @@ func TestCharacterDownload(t *testing.T) {
 	if mediaType != "attachment" {
 		t.Errorf("Content-Disposition type = %q, want attachment", mediaType)
 	}
-	if name := params["filename"]; name != "character_id-a_3.xml" {
-		t.Errorf("Content-Disposition filename = %q, want character_id-a_3.xml", name)
+	if name := params["filename"]; name != "db_id-a_3.xml" {
+		t.Errorf("Content-Disposition filename = %q, want db_id-a_3.xml", name)
 	}
 	if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
 		t.Errorf("Cache-Control = %q, want no-store", cc)
@@ -695,9 +763,9 @@ func TestDetailDownloadLink(t *testing.T) {
 	body := rec.Body.String()
 	for _, want := range []string{
 		"Download XML",
-		`<a class="fgce-button fgce-button--green" href="/characters/id-a/download?name=character_id-a_3.xml"`,
-		`href="/characters/id-a/download?name=character_id-a_3.xml"`,
-		`download="character_id-a_3.xml"`,
+		`<a class="fgce-button fgce-button--green" href="/characters/id-a/download?name=db_id-a_3.xml"`,
+		`href="/characters/id-a/download?name=db_id-a_3.xml"`,
+		`download="db_id-a_3.xml"`,
 		`aria-label="Download Alice XML"`,
 	} {
 		if !strings.Contains(body, want) {
@@ -744,7 +812,7 @@ func TestDetailDownloadLinkInvalidFilenameFallsBack(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200", rec.Code)
 	}
-	if !strings.Contains(rec.Body.String(), `download="character_id-a_3.xml"`) {
+	if !strings.Contains(rec.Body.String(), `download="db_id-a_3.xml"`) {
 		t.Error("invalid preview filename did not fall back to the default")
 	}
 }
@@ -831,7 +899,7 @@ func TestLibraryExtractionForm(t *testing.T) {
 		`name="id"`,
 		`value="id-a"`,
 		`name="file_id-a"`,
-		`value="character_id-a_3.xml"`,
+		`value="db_id-a_3.xml"`,
 		`name="dir_id-a"`,
 		"Extract selected",
 		"Extract all",

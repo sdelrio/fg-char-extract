@@ -79,7 +79,9 @@ working directory.
   for both character and class `<name>` values so split values are not truncated.
 - Inject `<total type="number">ability bonus + (prof × proficiency bonus)</total>`
   after each `</stat>` inside `<skilllist>`.
-- Write `character_<ID>_<Level>.xml`; trim level and default it to `0`.
+- Write `<campaign-stem>_<ID>_<Level>.xml`, where `<campaign-stem>` is the
+  campaign file's basename without its extension; trim level and default it to
+  `0`.
 - Wrap content exactly as:
 
   ```xml
@@ -107,7 +109,7 @@ The project follows the Standard Go Project Layout with domain boundaries
 | --- | --- |
 | `cmd/fg-char-extract/main.go` | entry point: `var version` and `main`; wiring only |
 | `internal/cli/` | `CLI`, `New`, `Run`, `parseArgs`, usage, exit codes, CLI/server dispatch |
-| `internal/character/` | `Character`, `Parse`, `skipElement`, `Campaign`/`LoadCampaign`/`ByID`, `Encode`, `Filename`, `NormalizeFilename`, `WriteFile`, `WriteToWorkingDir` |
+| `internal/character/` | `Character`, `Parse`, `skipElement`, `Campaign`/`LoadCampaign`/`ByID`, `Encode`, `CampaignStem`, `Filename`, `NormalizeFilename`, `WriteFile`, `WriteToWorkingDir` |
 | `internal/extract/` | `Target`, `Select`, `ResolveDir`, `BuildTargets`, `BuildDownloadTargets`, collision suffixes, `Write`, `Zip`, `Paths` |
 | `internal/auth/` | `GenerateToken`, `TokensEqual`, `AuthenticatedURL`, `Authorize`, `SameOriginRequest`, `SetSecurityHeaders`, `RenderUnauthorized` |
 | `internal/server/` | `Config`, `New`, `Serve`, router, campaign state, loader/browse/preview/extract/download/save-dialog handlers, static handler, listener/port selection, shutdown |
@@ -168,7 +170,7 @@ behavior or XML output.
 | Input selection | server-side path field + in-app file browser; no upload |
 | Campaign switching | restart the process; no reload button or file watching |
 | Extraction target | UI field, default current working directory; per-character override via save dialog; must already exist |
-| Output filenames | per-character editable, default `character_<ID>_<Level>.xml`; duplicates auto-suffixed |
+| Output filenames | per-character editable, default `<campaign-stem>_<ID>_<Level>.xml`; duplicates auto-suffixed |
 | Selection state | checkboxes in the form; no server-side session or persistence |
 | Single-character download | optional GET from the preview; returns the filtered XML with no disk write |
 | Selection download | optional, user-triggered `POST /download`; always a ZIP, including one-character selections; never automatic |
@@ -233,7 +235,7 @@ Rules:
    900px.
 3. List row: checkbox, name (fallback ID), class badge (class summary or
    `Level <total>` when no classes exist), ID in muted text, an editable
-   filename field prefilled with `character_<ID>_<Level>.xml`, and a “Browse…”
+   filename field prefilled with `<campaign-stem>_<ID>_<Level>.xml`, and a “Browse…”
    action. `aria-current` marks the active row. The badge stays on one line with
    ellipsis and exposes the full text through `title`.
 4. Clicking anywhere in a character row swaps only the preview
@@ -323,7 +325,7 @@ Request/response details:
   and optional `dir_<ID>` overrides.
 - `POST /download` accepts the same `id`/`all`/`only` and `file_<ID>` fields but
   no `out` or `dir_<ID>`; it never writes files.
-- Filename resolution: empty `file_<ID>` → `character_<ID>_<Level>.xml`;
+- Filename resolution: empty `file_<ID>` → `<campaign-stem>_<ID>_<Level>.xml`;
   otherwise normalize as described in §4.7. Directory resolution: empty
   `dir_<ID>` → `out`; empty `out` → the working directory.
 - Validation order for extraction: resolve every destination directory, require
@@ -334,10 +336,11 @@ Request/response details:
 - `POST /download` validates IDs and filenames before assembling the archive,
   buffers the archive so validation errors can still return HTML, then sends
   `<campaign-stem>-characters.zip` containing the final
-  `character_<ID>_<Level>.xml`-style entries, including any auto-suffix. The
-  stem is the loaded campaign file's basename without its final extension, for
-  example `campaigns/db.xml` → `db-characters.zip`; a path with no usable stem
-  falls back to `characters.zip`. A one-character selection is still a ZIP
+  `<campaign-stem>_<ID>_<Level>.xml`-style entries, including any auto-suffix.
+  The stem is the loaded campaign file's basename without its final extension,
+  for example `campaigns/db.xml` → `db-characters.zip`; a path with no usable
+  stem falls back to `characters.zip` for the archive and `character` for
+  character filenames. A one-character selection is still a ZIP
   with one entry; the UI note documents macOS Safari's automatic extraction.
   The endpoint never writes files.
 - `GET /save-dialog` accepts `dir` (starting directory; defaults to the working
@@ -345,7 +348,7 @@ Request/response details:
   directory navigation and a filename field. It lists directories only, does not
   read or write the selected file, and only helps the client fill the form.
 - `GET /characters/{id}/download` accepts an optional `name` (validated with the
-  §4.7 filename rules; empty uses `character_<ID>_<Level>.xml`) and returns the
+  §4.7 filename rules; empty uses `<campaign-stem>_<ID>_<Level>.xml`) and returns the
   same filtered document as the preview/CLI. It sets
   `Content-Type: application/xml; charset=utf-8`,
   `Content-Disposition: attachment; filename=…` (escaped with
@@ -392,30 +395,36 @@ func Parse(filename string, visit func(*Character) error) error
 // Encode writes the standalone document for one character.
 func Encode(w io.Writer, c *Character) error
 
-// Filename returns the default character_<ID>_<Level>.xml name.
-func Filename(c *Character) string
+// CampaignStem returns the campaign path's basename without its final
+// extension, or "" when no usable stem remains.
+func CampaignStem(path string) string
+
+// Filename returns the default <campaign-stem>_<ID>_<Level>.xml name; a blank
+// stem falls back to "character".
+func Filename(campaignBase string, c *Character) string
 
 // NormalizeFilename validates an override, defaults empty input, and appends
 // .xml when no extension was supplied.
-func NormalizeFilename(raw string, c *Character) (string, error)
+func NormalizeFilename(raw, campaignBase string, c *Character) (string, error)
 
 // WriteFile writes one character into dir under name.
 func WriteFile(dir, name string, c *Character) error
 
 // WriteToWorkingDir keeps the CLI behavior: CWD + default filename.
-func WriteToWorkingDir(c *Character) error
+func WriteToWorkingDir(campaignBase string, c *Character) error
 
 // internal/extract
 
 func Select(campaign *character.Campaign, ids []string, all bool, only string) ([]*character.Character, error)
-func BuildTargets(characters []*character.Character, out string, files, dirs map[string]string) ([]Target, error)
-func BuildDownloadTargets(characters []*character.Character, files map[string]string) ([]Target, error)
+func BuildTargets(characters []*character.Character, campaignBase, out string, files, dirs map[string]string) ([]Target, error)
+func BuildDownloadTargets(characters []*character.Character, campaignBase string, files map[string]string) ([]Target, error)
 func Write(targets []Target) error
 func Zip(targets []Target) ([]byte, error)
 ```
 
-- CLI extraction is `character.Parse(filename, character.WriteToWorkingDir)`,
-  driven by `cli.Run` (D-37).
+- CLI extraction parses with `character.Parse` and writes each character with
+  `character.WriteToWorkingDir(base, c)`, where `base` is
+  `character.CampaignStem(filename)`; `cli.Run` drives it (D-37).
 - Extraction orchestration lives in `internal/extract`: `Select` resolves
   `id`/`all`/`only`, `BuildTargets` validates directories and filenames,
   `assignUniqueNames` applies deterministic suffixes, `Write` encodes then
@@ -441,7 +450,15 @@ func Zip(targets []Target) ([]byte, error)
 
 **Filename rules**
 
-- Empty, missing, or whitespace-only `file_<ID>` → `character.Filename(c)`.
+- The default prefix is `character.CampaignStem(campaign.Path)`: the campaign
+  path's basename without its final extension, preserving case and spaces
+  (`tests/db.xml` → `db`, `campaigns/Curse of Strahd.xml` →
+  `Curse of Strahd`, `my.campaign.xml` → `my.campaign`). A path whose stem is
+  empty (for example `.xml`) makes `Filename` fall back to `character`.
+- The CLI derives the prefix from its input filename and the server from
+  `Campaign.Path`, so both modes produce the same default for the same file.
+- Empty, missing, or whitespace-only `file_<ID>` → `character.Filename(campaignBase, c)`,
+  where the default is `<campaign-stem>_<ID>_<Level>.xml`.
 - Trim surrounding whitespace. Reject empty results after a non-empty override.
 - Accept a base name only: reject `/`, `\`, NUL, `.`, `..`, and any value where
   `filepath.Base(raw) != raw`.
@@ -458,8 +475,8 @@ func Zip(targets []Target) ([]byte, error)
 - Collisions are computed per destination directory using case-insensitive
   comparison (portable across macOS, Windows, and Linux).
 - The first name is unchanged; later duplicates get `_1`, `_2`, … inserted
-  before `.xml`. Example: `character_id-00001_4.xml` →
-  `character_id-00001_4_1.xml`.
+  before `.xml`. Example: `db_id-00001_4.xml` →
+  `db_id-00001_4_1.xml`.
 - Existing files on disk are **not** considered; extraction overwrites them,
   matching CLI behavior. Auto-suffix only prevents collisions within the same
   request.
@@ -668,7 +685,7 @@ save dialog after an htmx swap.
 | FR-18 | Loopback binds shall not require a token. | `TestLoopbackNoToken` |
 | FR-19 | SIGINT/SIGTERM shall stop the server within 5 seconds. | `TestServeGracefulShutdown` |
 | FR-20 | `GET` requests shall never create or modify files. | `TestGetIsReadOnly` |
-| FR-21 | Empty filename overrides shall fall back to `character_<ID>_<Level>.xml`. | `TestExtractDefaultFilename`, `TestNormalizeFilename` |
+| FR-21 | Empty filename overrides shall fall back to `<campaign-stem>_<ID>_<Level>.xml`, using the campaign file's basename. | `TestExtractDefaultFilename`, `TestNormalizeFilename`, `TestCampaignBasenameDefaults` |
 | FR-22 | Filename overrides shall be validated per §4.7 and rejected with 400 before writing. | `TestNormalizeFilename`, `TestExtractInvalidFilenameWritesNothing` |
 | FR-23 | Duplicate final names in the same directory shall get `_1`, `_2`, … suffixes. | `TestAssignUniqueNames`, `TestExtractCollisions` |
 | FR-24 | `GET /save-dialog` shall return a directory/filename picker fragment for one character. | `TestSaveDialog` |
@@ -680,6 +697,7 @@ save dialog after an htmx swap.
 | FR-30 | The preview shall label the proficiency bonus `PROF` and render it with an explicit sign (`+2`, `+0`, `-1`) without changing skill totals or XML output. | `TestCharacterDetailShowsSignedProfBonus`, `TestSignedBonus`, `TestCharacterDetail` |
 | FR-31 | The parser shall capture every class name and per-class level in document order; the list badge and preview shall show the `Name Level` summary joined by ` / `, skipping incomplete entries and falling back to `Level <total>` when none are usable. | `TestParseCapturesClasses`, `TestClassSummary`, `TestCharacterListShowsClassSummary`, `TestCharacterListFallsBackToLevel`, `TestCharacterDetailShowsClassSummary`, `TestCharacterDetailFallsBackToLevel`, `TestIndexListsClassSummaries` |
 | FR-32 | `POST /download` shall name the archive `<campaign-stem>-characters.zip` from the loaded campaign file's extension-stripped basename (fallback `characters.zip`), set the header with `mime.FormatMediaType`, and show the same name in the toolbar note for both startup and loader paths. | `TestCampaignStem`, `TestCampaignZipFilename`, `TestAttachmentDisposition`, `TestDownloadZip`, `TestDownloadSingleCharacterZip`, `TestDownloadZipNameFromCampaignFile`, `TestDownloadZipNameMatchesLoaderAndStartup`, `TestLibraryShowsCampaignZipFilename` |
+| FR-33 | Default output filenames shall use the campaign file's basename as the prefix in CLI mode, the UI list, the save dialog, extraction, ZIP entries, and single-character downloads. | `TestCampaignStem`, `TestCharacterFilename`, `TestRunUsesCampaignBasename`, `TestCampaignBasenameDefaults` |
 
 ### 5.2 Non-Functional
 
@@ -711,7 +729,7 @@ save dialog after an htmx swap.
 **A-1 CLI regression**
 Given a valid `db.xml`,
 when I run `fg-char-extract testdata/db.xml`,
-then `character_id-00001_4.xml` matches the golden file byte for byte.
+then `db_id-00001_4.xml` matches the golden file byte for byte.
 
 **A-2 Serve with a file**
 Given `testdata/db.xml`,
@@ -861,7 +879,8 @@ then the page shows literal XML text and creates no extra elements.
 **A-19 Default filename**
 Given a selected character whose filename field is left empty,
 when I extract,
-then the file is written as `character_<ID>_<Level>.xml`.
+then the file is written as `<campaign-stem>_<ID>_<Level>.xml`; for a campaign
+loaded from `testdata/db.xml` that is `db_<ID>_<Level>.xml`.
 
 **A-20 Collision auto-suffix**
 Given two selected characters with the same edited filename and directory,
@@ -900,14 +919,14 @@ with the character count, and SIGINT shuts down within 5 seconds.
 
 | Layer | Tests |
 | --- | --- |
-| CLI | `TestParseArgs` table (defaults, `-s`/`--serve`, `--addr`, version precedence, help, usage errors); `TestRun` (golden CLI regression); `TestRunVersion`; `TestRunVersionWinsOverUsageError`; `TestRunUsageError`; `TestRunHelp`; `TestRunServe` (config handed to the server, dev cache policy); `TestRunExtractUsesDefaultFilename` |
+| CLI | `TestParseArgs` table (defaults, `-s`/`--serve`, `--addr`, version precedence, help, usage errors); `TestRun` (golden CLI regression); `TestRunUsesCampaignBasename`; `TestRunVersion`; `TestRunVersionWinsOverUsageError`; `TestRunUsageError`; `TestRunHelp`; `TestRunServe` (config handed to the server, dev cache policy); `TestRunExtractUsesDefaultFilename` |
 | Parser | Name capture (plain and entity-split), missing name fallback, existing golden fixture |
 | Encoder | `Encode` bytes equal `testdata/expected_character_id-00001_4.xml`; `WriteFile` and `WriteToWorkingDir` write the same bytes; ZIP entry bytes match |
-| Filenames | `TestNormalizeFilename` (defaults, extension normalization, invalid names, reserved names, 255-byte limit); `TestCampaignStem` (extension stripping, spaces, multiple dots, empty stem); `TestAssignUniqueNames` (case-insensitive collisions, `_1` suffixes, per-directory namespaces) |
+| Filenames | `TestCampaignStem` (extension stripping, spaces, multiple dots, empty stem); `TestCharacterFilename` (campaign prefix, level trimming/default); `TestNormalizeFilename` (defaults, extension normalization, invalid names, reserved names, 255-byte limit); `TestAssignUniqueNames` (case-insensitive collisions, `_1` suffixes, per-directory namespaces) |
 | Views | Render `Layout`, `Loader`, `Browse`, `CharacterDetail`, `CharacterList`, `ExtractResult`, `Library`, and `SaveDialog` to a buffer; assert escaped XML/user data, active row, extraction fields, the signed `PROF` row (`TestSignedBonus`, `TestCharacterDetailShowsSignedProfBonus`), the Download XML `href`/`download`/`aria-label`, the campaign-named Download ZIP note (`TestLibraryShowsCampaignZipFilename`), htmx targets, the htmx config meta, the footer version, and no inline styles |
 | Loader | `TestServeEmptyLoader`, `TestLoadCampaignRoute`, `TestLoadCampaignRouteInvalidPathKeepsServerAlive`, `TestBrowse`, `TestBrowseInvalidPath`, `TestBrowseRedirectsWhenLoaded` |
 | Handlers | `TestRouterIndexEmpty`, `TestRouterIndexLoaded`, `TestIndexListsCharacters`, `TestCharacterDetail`, `TestFragmentNegotiation`, static cache/missing, 404, 405 |
-| Extraction | `TestExtractSelected`, `TestExtractDefaultFilename`, `TestExtractPerCharacterDirs`, `TestExtractAll`, `TestExtractOnly`, `TestExtractNoSelection`, `TestExtractUnknownID`, `TestExtractBadOutDir`, `TestExtractInvalidFilenameWritesNothing`, `TestExtractCollisions`, `TestExtractFullPagePreservesForm`, `TestExtractWithoutCampaign` (`t.TempDir()` + `t.Chdir()`) |
+| Extraction | `TestExtractSelected`, `TestExtractDefaultFilename`, `TestCampaignBasenameDefaults`, `TestExtractPerCharacterDirs`, `TestExtractAll`, `TestExtractOnly`, `TestExtractNoSelection`, `TestExtractUnknownID`, `TestExtractBadOutDir`, `TestExtractInvalidFilenameWritesNothing`, `TestExtractCollisions`, `TestExtractFullPagePreservesForm`, `TestExtractWithoutCampaign` (`t.TempDir()` + `t.Chdir()`) |
 | Download | `TestDownloadSingleCharacterZip` (one selection: ZIP headers, edited/default entry name, CLI bytes, no disk writes), `TestDownloadZip`, `TestDownloadZipNameFromCampaignFile` (naming table for plain, spaced, quoted, non-ASCII, extensionless, and empty-stem paths), `TestDownloadZipNameMatchesLoaderAndStartup`, `TestDownloadZipCollisions`, `TestDownloadZipEntryNamesAreSafe`, `TestCampaignZipFilename`, `TestAttachmentDisposition`, `TestDownloadInvalidFilename` (ZIP bytes, edited names, suffixes, plain entry names, RFC 2231-safe headers); `TestCharacterDownload`, `TestCharacterDownloadCustomFilename`, `TestCharacterDownloadInvalidFilename`, `TestCharacterDownloadUnknownID`, `TestCharacterDownloadWithoutCampaign`, `TestDetailDownloadLink`, `TestDetailDownloadLinkUsesEditedFilename` (single XML bytes, headers, filename validation, 404, plain GET link) |
 | Save dialog | `TestSaveDialog`, `TestSaveDialogInvalidDir`, `TestSaveDialogUnknownID`, plus `TestLibraryExtractionForm` and `TestDetailExtractButton` for markup |
 | Paths | Campaign path resolved to absolute; duplicate IDs rejected; `TestPathValidation` covers NUL paths for browse, save dialog, and campaign loading |
@@ -1103,6 +1122,18 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
 - [x] Update `SPEC.md`, `DESIGN.md`, `AGENTS.md`, `docs-site/AGENTS.md`, and the
       user-facing docs pages.
 
+### Phase 12 — Campaign basename default filenames `[x]`
+- [x] Reuse `character.CampaignStem` and thread the stem through `Filename`,
+      `NormalizeFilename`, `WriteToWorkingDir`, `BuildTargets`, and
+      `BuildDownloadTargets` (FR-33, issue #38).
+- [x] Use the prefix in CLI extraction, the UI list, preview/detail fallback,
+      save dialog, extraction, ZIP entries, and single-character downloads;
+      `Filename` falls back to `character` when the stem is empty.
+- [x] Keep explicit `file_<ID>` overrides and the golden XML bytes unchanged.
+- [x] Add domain, CLI, and server tests for basename derivation, spaces, dots,
+      the empty-stem fallback, and every default-producing path.
+- [x] Update `SPEC.md`, `AGENTS.md`, `README.md`, and the docs-site pages.
+
 ## 10. Definition of Done
 
 - [x] All FR/NFR rows have passing automated verification; the remaining manual
@@ -1121,6 +1152,8 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
   screenshots.
 - [x] Server-rendered full pages show the build version in the footer.
 - [x] The preview downloads one character's filtered XML without writing files.
+- [x] Default output filenames use the campaign file's basename as the prefix in
+      CLI and server modes, including ZIP entries and single downloads (FR-33).
 - [x] “Download ZIP” always returns an archive named after the loaded campaign
       file, including a one-character selection; the Safari caveat is documented
       and tested.
@@ -1149,7 +1182,7 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
 | D-12 | Browser launch | No auto-open; print the URL |
 | D-13 | View engine | `templ` with generated code committed and CI drift check |
 | D-14 | Static caching | `/static/*` = `public, max-age=86400`; HTML = `no-store` |
-| D-15 | Output filenames | Per-character editable field prefilled with `character_<ID>_<Level>.xml`, plus an in-app save dialog |
+| D-15 | Output filenames | Per-character editable field prefilled with `<campaign-stem>_<ID>_<Level>.xml` (the campaign file stem), plus an in-app save dialog |
 | D-16 | Filename scope | Edited names apply to disk writes and ZIP entries |
 | D-17 | Name collisions | Auto-suffix `_1`, `_2`, … before `.xml` within the request |
 | D-18 | templ pin | v0.3.1020, the newest release compatible with Go 1.25.7; pinned with a `tool` directive and committed generated views |
@@ -1166,7 +1199,7 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
 | D-29 | Phase 5 headers | Every response sets the §4.8 CSP, `nosniff`, and `same-origin`; `Layout` carries the htmx config meta with `includeIndicatorCSS: false` so no inline styles are needed |
 | D-30 | Version display | Server full pages show `Version <main.version>` in the footer; the value defaults to `dev` and uses the same build injection as the CLI |
 | D-31 | Native form referrer policy | `Referrer-Policy: same-origin` instead of `no-referrer`: Chrome serializes `Origin: null` on native form POSTs from a `no-referrer` document, which broke loader load and ZIP download (#30). Defense in depth accepts `null` only with `Sec-Fetch-Site: same-origin`. `task ui-smoke` verifies native POSTs in real Chrome when available |
-| D-32 | Single-character download | The preview uses a plain `GET /characters/{id}/download?name=…` link with `download` and no `hx-get`. `name` is validated with the extraction rules and empty input uses `character_<ID>_<Level>.xml`; the preview falls back to the default if the suggested name is invalid, while the endpoint returns `400`. The body is the same `encodeCharacter` document as the CLI/preview, so the action never writes to disk. `app.js` forwards the row's current filename to the detail request (#31) |
+| D-32 | Single-character download | The preview uses a plain `GET /characters/{id}/download?name=…` link with `download` and no `hx-get`. `name` is validated with the extraction rules and empty input uses `<campaign-stem>_<ID>_<Level>.xml`; the preview falls back to the default if the suggested name is invalid, while the endpoint returns `400`. The body is the same `encodeCharacter` document as the CLI/preview, so the action never writes to disk. `app.js` forwards the row's current filename to the detail request (#31) |
 | D-33 | One-character selection download | Keep `POST /download` ZIP-only for every selection size and keep the “Download ZIP” label. macOS Safari's “Open safe files” auto-extracts one-entry ZIPs and can discard the archive, so the toolbar adds an accessible note that names the actual archive and points to the Safari setting (#32; the name became campaign-based in D-40). A one-character test covers the ZIP headers and entry bytes. |
 | D-34 | Project layout | Adopt `cmd/` + `internal/` grouped by domain (`character`, `extract`, `auth`, `server`, `views`, `cli`), fixtures in `testdata/`, tests beside their sources. No `pkg/`: nothing is imported by external modules. The move is behavior-preserving; only identifiers that cross a package boundary are exported, and package-local helpers stay unexported. Tests use `package x_test` at public boundaries and white-box only for genuinely unexported helpers (issue #39) |
 | D-35 | Static asset embedding | Keep `web/static` at the module root and embed it from a `web` package (`web.Static()`): `go:embed` patterns are package-relative and cannot reach a parent directory, so the tree is either co-located with its consumer or kept at the root behind a tiny package. Root placement matches the target layout and keeps the htmx updater and DESIGN/SPEC paths stable |
@@ -1175,6 +1208,7 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
 | D-38 | Preview proficiency label | Shorten the metadata label to `PROF` and always show the sign via `signedBonus`/`%+d`, including `+0` for zero, so every value reads consistently. This is presentation-only: parsing and skill totals still use the raw integer, and the extracted XML is unchanged (#36) |
 | D-39 | Class display | Parse every `<classes>` entry into `CharacterClass{Name, Level}` in document order and keep the character-level `<level>` as the total used by filenames. The list badge and preview join usable entries as `<name> <level>` with ` / `; entries missing either value are skipped, and no usable entries fall back to the previous `Level <total>` text to avoid blank badges. Badges stay single-line with ellipsis and expose the full summary through `title`. Parsing and extracted XML are otherwise unchanged (#37) |
 | D-40 | Campaign-named ZIP | Name the selection archive after the loaded campaign file's extension-stripped basename (`db.xml` → `db-characters.zip`, `Curse of Strahd.xml` → `Curse of Strahd-characters.zip`), keeping case and inner dots. A blank stem (`.xml`) falls back to `characters.zip`; names are not truncated, since real campaign paths are short and browsers handle the browser-side length. `character.CampaignStem` owns the rule so #38 can reuse it, and `POST /download` builds the header with `mime.FormatMediaType` (RFC 2231) instead of interpolation, preventing header injection. `LibraryData.ZipFilename` renders the same name in the toolbar note, so the header and note cannot drift (#41) |
+| D-41 | Default filename prefix | Reuse `character.CampaignStem` for the default output filename prefix, keeping case, spaces, and inner dots. `Filename` falls back to `character` when the stem is empty (`.xml`), while the archive falls back to `characters.zip`. The stem is passed explicitly as a string instead of being stored on `Character`, and CLI and server derive it the same way (issue #38) |
 
 No open questions remain. New questions should be added here with a proposed
 default before implementation changes.

@@ -301,10 +301,14 @@ button needs an `aria-label`.
 ### Filename field and save dialog
 
 - Each character row shows a monospace filename input prefilled with
-  `character_<ID>_<Level>.xml`, plus a small secondary “Browse…” button.
+  `<campaign>_<ID>_<Level>.xml` (the campaign file stem), plus a small secondary
+  “Browse…” button.
 - The input uses the standard field surface, 8px radius, and `text-overflow:
   ellipsis`; it must remain readable at 360px (full width beneath the row
   metadata).
+- Text fields set an explicit `line-height` (1.5) so the low underscore glyph
+  in the monospace stack stays inside the input box in Chromium; without it,
+  some platforms render `_` as a space at certain font sizes.
 - The save dialog is a native `<dialog>`: dim backdrop
   (`rgba(10, 12, 18, 0.72)`), FG panel surface
   (`24px 24px 6px 6px`), gold 1px border, 560px max width, 24px padding.

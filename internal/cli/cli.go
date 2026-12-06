@@ -42,9 +42,13 @@ func New(version string) *CLI {
 }
 
 // extractToWorkingDir keeps the CLI behavior: parse the file and write each
-// character to the working directory under its default filename.
+// character to the working directory under its default filename. The default
+// prefix is the campaign file's stem, matching server mode.
 func extractToWorkingDir(filename string) error {
-	return character.Parse(filename, character.WriteToWorkingDir)
+	base := character.CampaignStem(filename)
+	return character.Parse(filename, func(c *character.Character) error {
+		return character.WriteToWorkingDir(base, c)
+	})
 }
 
 // Run executes the CLI and returns the process exit code: 0 on success, 2 for

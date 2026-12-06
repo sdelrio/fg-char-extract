@@ -72,23 +72,24 @@ Before starting, make sure you have [installed FG Character Extractor](/fg-char-
    messages:
 
     ```bash
-    INFO Character extracted successfully filename=character_id-00001_5.xml
-    INFO Character extracted successfully filename=character_id-00002_3.xml
-    INFO Character extracted successfully filename=character_id-00003_7.xml
+    INFO Character extracted successfully filename=db_id-00001_5.xml
+    INFO Character extracted successfully filename=db_id-00002_3.xml
+    INFO Character extracted successfully filename=db_id-00003_7.xml
     ```
 
-    Each character is saved as `character_<ID>_<Level>.xml` in your current directory.
+    Each character is saved as `<campaign>_<ID>_<Level>.xml` in your current directory, where
+    `<campaign>` is the campaign file's basename without its extension (usually `db`).
 
     **File naming convention**:
 
-    - `character_id-00001_5.xml` - Character with ID "id-00001" at level 5
-    - `character_id-00002_3.xml` - Character with ID "id-00002" at level 3
-    - `character_id-00003_0.xml` - Character with no level specified (defaults to 0)
+    - `db_id-00001_5.xml` - Character with ID "id-00001" at level 5
+    - `db_id-00002_3.xml` - Character with ID "id-00002" at level 3
+    - `db_id-00003_0.xml` - Character with no level specified (defaults to 0)
 
 4. **Examine the extracted XML.** Open one of the extracted files to see the character data:
 
     ```bash
-    cat character_id-00001_5.xml
+    cat db_id-00001_5.xml
     ```
 
     The file structure looks like this:
@@ -160,9 +161,10 @@ itself.
 ### Filename Format
 
 ```text
-character_<ID>_<Level>.xml
+<campaign>_<ID>_<Level>.xml
 ```
 
+- **Campaign**: The campaign file's basename without its extension (usually `db`)
 - **ID**: The Fantasy Grounds internal ID for the character (e.g., `id-00001`)
 - **Level**: The character's current level (defaults to `0` if not set)
 
@@ -301,16 +303,16 @@ Here's what a successful extraction looks like:
 
 ```bash
 $ fg-char-extract "$HOME/SmiteWorks/Fantasy Grounds/campaigns/LostMineOfPhandelver/db.xml"
-INFO Character extracted successfully filename=character_id-00001_4.xml
-INFO Character extracted successfully filename=character_id-00002_3.xml
-INFO Character extracted successfully filename=character_id-00003_4.xml
-INFO Character extracted successfully filename=character_id-00004_4.xml
+INFO Character extracted successfully filename=db_id-00001_4.xml
+INFO Character extracted successfully filename=db_id-00002_3.xml
+INFO Character extracted successfully filename=db_id-00003_4.xml
+INFO Character extracted successfully filename=db_id-00004_4.xml
 
-$ ls -lh character_*.xml
--rw-r--r--  1 user  staff    48K Mar  8 14:23 character_id-00001_4.xml
--rw-r--r--  1 user  staff    52K Mar  8 14:23 character_id-00002_3.xml
--rw-r--r--  1 user  staff    45K Mar  8 14:23 character_id-00003_4.xml
--rw-r--r--  1 user  staff    51K Mar  8 14:23 character_id-00004_4.xml
+$ ls -lh db_*.xml
+-rw-r--r--  1 user  staff    48K Mar  8 14:23 db_id-00001_4.xml
+-rw-r--r--  1 user  staff    52K Mar  8 14:23 db_id-00002_3.xml
+-rw-r--r--  1 user  staff    45K Mar  8 14:23 db_id-00003_4.xml
+-rw-r--r--  1 user  staff    51K Mar  8 14:23 db_id-00004_4.xml
 ```
 
 :::tip
