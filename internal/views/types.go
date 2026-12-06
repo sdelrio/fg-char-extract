@@ -109,6 +109,12 @@ func displayName(c CharacterItem) string {
 	return c.ID
 }
 
+// signedBonus renders a numeric bonus with an explicit sign, so +2, 0, and -1
+// read as +2, +0, and -1.
+func signedBonus(n int) string {
+	return fmt.Sprintf("%+d", n)
+}
+
 // levelLabel renders the list/detail level badge text.
 func levelLabel(level string) string {
 	level = strings.TrimSpace(level)

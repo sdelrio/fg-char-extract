@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"io"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -30,7 +31,7 @@ func TestCharacterDetailEscapesXML(t *testing.T) {
 	for _, want := range []string{
 		"Bob &amp; Sue",
 		"&lt;script&gt;alert(1)&lt;/script&gt;",
-		"Proficiency bonus",
+		"<dt>PROF</dt>",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("detail fragment missing %q", want)
@@ -38,6 +39,53 @@ func TestCharacterDetailEscapesXML(t *testing.T) {
 	}
 	if strings.Contains(body, "<script>alert(1)</script>") {
 		t.Error("detail fragment renders XML as live markup")
+	}
+	if strings.Contains(body, "Proficiency bonus") {
+		t.Error("detail fragment still shows the long proficiency label")
+	}
+}
+
+func TestCharacterDetailShowsSignedProfBonus(t *testing.T) {
+	tests := []struct {
+		name  string
+		bonus int
+		want  string
+	}{
+		{"positive", 2, `<dt>PROF</dt>\s*<dd>\+2</dd>`},
+		{"negative", -1, `<dt>PROF</dt>\s*<dd>-1</dd>`},
+		{"zero", 0, `<dt>PROF</dt>\s*<dd>\+0</dd>`},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			body := render(t, CharacterDetail(CharacterDetailData{
+				Character: CharacterItem{ID: "id-1", Name: "Alice", Level: "3"},
+				ProfBonus: tt.bonus,
+			}))
+
+			if !regexp.MustCompile(tt.want).MatchString(body) {
+				t.Errorf("detail missing %q: %s", tt.want, body)
+			}
+		})
+	}
+}
+
+func TestSignedBonus(t *testing.T) {
+	tests := []struct {
+		bonus int
+		want  string
+	}{
+		{2, "+2"},
+		{10, "+10"},
+		{0, "+0"},
+		{-1, "-1"},
+		{-12, "-12"},
+	}
+
+	for _, tt := range tests {
+		if got := signedBonus(tt.bonus); got != tt.want {
+			t.Errorf("signedBonus(%d) = %q, want %q", tt.bonus, got, tt.want)
+		}
 	}
 }
 

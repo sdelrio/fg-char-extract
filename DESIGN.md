@@ -530,7 +530,8 @@ All visual decisions are settled; the authoritative log is SPEC §11.
 - **Nav:** minimal product nav — Library, Documentation, GitHub (D-07).
 - **Artwork:** project logo + CSS gradients only in the binary; no raster
   Fantasy Grounds art (D-11).
-- **Preview:** metadata + raw filtered XML (D-06).
+- **Preview:** metadata + raw filtered XML (D-06). The proficiency row reads
+  `PROF` followed by an explicit-sign value (`+2`, `+0`, `-1`) (D-38).
 - **Stack:** `net/http` + `templ` components + embedded htmx 4 (D-13).
 - **Loader:** path field + in-app server file browser, no upload (D-08).
 - **Output:** directory field defaulting to CWD; “Download ZIP” is optional and
