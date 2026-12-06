@@ -6,7 +6,7 @@
  *   - body:     Lato
  *   - gold:     #daa520 / #ffc229
  *   - teal:     #006a74 / #7ac5cc
- *   - page:     #171a21 over gradient #5a5954 (0-80%) -> #101010
+ *   - page:     #171a21 over gradient #5a5954 (0-80%) -> #202020
  *
  * The original site only ships a dark palette, so both Starlight themes
  * resolve to the same values.
@@ -16,7 +16,7 @@
   color-scheme: dark;
 
   /* Fantasy Grounds palette */
-  --fgce-black: #101010;
+  --fgce-black: #202020;
   --fgce-body: #171a21;
   --fgce-slate: #3d4566;
   --fgce-gold: #daa520;
@@ -47,7 +47,7 @@
 
   --sl-color-text: #e9e9e9;
   --sl-color-text-accent: var(--fgce-teal-light);
-  --sl-color-text-invert: #101010;
+  --sl-color-text-invert: #202020;
   --sl-color-bg: var(--fgce-body);
   --sl-color-bg-nav: #000000;
   --sl-color-bg-sidebar: var(--fgce-black);
@@ -113,7 +113,7 @@
 
   --sl-color-text: #e9e9e9;
   --sl-color-text-accent: var(--fgce-teal-light);
-  --sl-color-text-invert: #101010;
+  --sl-color-text-invert: #202020;
   --sl-color-bg: var(--fgce-body);
   --sl-color-bg-nav: #000000;
   --sl-color-bg-sidebar: var(--fgce-black);
@@ -156,7 +156,7 @@ body::before {
   pointer-events: none;
   background-image:
     url('/fg-char-extract/images/fgce-body-bg-moon-book-sheet.webp'),
-    linear-gradient(180deg, #5a5954 0%, #5a5954 80%, #101010 100%);
+    linear-gradient(180deg, #5a5954 0%, #5a5954 80%, #202020 100%);
   background-position:
     top 0 center,
     top center;
@@ -424,7 +424,7 @@ h1#_top {
 }
 
 .sl-markdown-content th {
-  background: #101010;
+  background: #202020;
   color: #fff;
   font-family: var(--fgce-font-heading);
   font-size: 0.8rem;
@@ -555,14 +555,14 @@ main:has(.fgce-home) footer.sl-flex {
 .sl-menu-button {
   border: 1px solid rgba(131, 131, 131, 0.55);
   border-radius: 6px;
-  background-color: #101010;
+  background-color: #202020;
   color: #fff;
   box-shadow: none;
 }
 
 .sl-menu-button:has(~ :popover-open) {
   border-color: var(--fgce-gold);
-  background-color: #101010;
+  background-color: #202020;
   color: var(--fgce-gold);
 }
 
