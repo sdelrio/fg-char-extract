@@ -55,7 +55,7 @@ Editing the docs site itself also requires `docs-site/AGENTS.md`.
 ```css
 :root {
   color-scheme: dark;
-  --fgce-black: #101010;        /* nav, footer, deep bands */
+  --fgce-black: #202020;        /* sidebar, deep bands */
   --fgce-body: #171a21;         /* page base */
   --fgce-slate: #3d4566;        /* gradient end, feature band */
   --fgce-gold: #daa520;         /* headings, active nav, accents */
@@ -96,11 +96,12 @@ vertical gradient:
 ```css
 background-image:
   url('/images/fgce-body-bg-moon-book-sheet.webp'),
-  linear-gradient(180deg, #5a5954 0%, #5a5954 80%, #101010 100%);
+  linear-gradient(180deg, #5a5954 0%, #5a5954 80%, #202020 100%);
 ```
 
 `#5a5954` holds flat for the first 80% so it meets the artwork's grey bottom
-edge without a seam, then fades to `#101010` to match the FAQ band and footer.
+edge without a seam, then fades to `#202020` to match the deep surfaces. The
+FAQ section has no background of its own, so this gradient shows through it.
 Use `body::before { position: fixed; inset: 0; z-index: -1; }` — never
 `background-attachment: fixed`, which re-rasterises the full artwork on scroll.
 On dense/app pages, wash the content pane with `rgba(13, 15, 21, 0.9)`.
@@ -111,7 +112,7 @@ hardcode the docs base path into embedded UI URLs.
 
 The docs site also paints `fgce-body-bg-moon-book-sheet.webp`; the binary does
 **not** bundle that raster art, so `.fgce-bg` keeps the token gradient
-(`#101010 → #171a21 → #3d4566`) plus a subtle radial vignette. The art-matched
+(`#202020 → #171a21 → #3d4566`) plus a subtle radial vignette. The art-matched
 `#5a5954` stop is docs-only; downloaded builds stay logo-and-gradient only
 (SPEC D-11).
 
@@ -365,7 +366,7 @@ a 0.15s ease transition. Active presses without moving layout; disabled is 45% o
 
 ### Tables
 
-Black `#101010` header, Poppins 0.8rem uppercase white, 1px
+Black `#202020` header, Poppins 0.8rem uppercase white, 1px
 `rgba(131,131,131,.28)` row rules, 10px radius with `overflow: hidden`.
 Numeric columns right-align; use tabular figures if available. On narrow
 screens, allow horizontal scroll inside a bordered container rather than
