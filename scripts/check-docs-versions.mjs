@@ -23,11 +23,13 @@ const DOCS_DIR = 'docs-site';
 const REPO_ROOT = path.resolve(import.meta.dirname, '..');
 const DIST_DIR = path.join(REPO_ROOT, DOCS_DIR, 'dist');
 const VERSIONS_DIR = path.join(REPO_ROOT, DOCS_DIR, 'src', 'content', 'versions');
+const DOCS_VERSIONS_FILE = path.join(REPO_ROOT, DOCS_DIR, 'src', 'lib', 'docs-versions.json');
 
 /** Directories whose committed contents a build must never rewrite. */
 export const VERSION_DIRS = [
 	path.posix.join(DOCS_DIR, 'src', 'content', 'docs'),
 	path.posix.join(DOCS_DIR, 'src', 'content', 'versions'),
+	path.posix.join(DOCS_DIR, 'src', 'lib', 'docs-versions.json'),
 	path.posix.join(DOCS_DIR, 'public'),
 ];
 
@@ -93,16 +95,23 @@ function hasHref(html, href) {
 	return new RegExp(`href=(?:"${href}"|${href})(?=[\\s>])`).test(html);
 }
 
+/** Matches a version-selector `<option value="…">`. */
+function hasOptionValue(html, value) {
+	return new RegExp(`value=(?:"${value}"|${value})(?=[\\s>])`).test(html);
+}
+
 /** Checks the rendered HTML for the version switcher and its cross-links. */
-export function checkDistHtml({ canaryHtml, archivedHtml, slug }) {
+export function checkDistHtml({ canaryHtml, archivedHtml, slug, latestSlug = slug }) {
 	const problems = [];
 	const archivedUrl = `${BASE}/${slug}/`;
 
 	if (!canaryHtml.includes('starlight-version-select')) {
 		problems.push(`canary page is missing the version selector`);
+	} else if (!hasOptionValue(canaryHtml, archivedUrl)) {
+		problems.push(`canary version selector is missing ${archivedUrl}`);
 	}
 
-	if (!hasHref(canaryHtml, archivedUrl)) {
+	if (slug === latestSlug && !hasHref(canaryHtml, archivedUrl)) {
 		problems.push(`canary page is missing the "Latest release" indicator to ${archivedUrl}`);
 	}
 
@@ -144,6 +153,17 @@ function archivedSlugs() {
 		.sort();
 }
 
+/** Newest archive from the single docs version list, if available. */
+function latestArchivedSlug() {
+	try {
+		const versions = JSON.parse(readFileSync(DOCS_VERSIONS_FILE, 'utf8'));
+
+		return Array.isArray(versions) ? versions[0]?.slug : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
 function listFiles(directory, prefix = '') {
 	const entries = readdirSync(directory, { withFileTypes: true });
 	const files = [];
@@ -173,6 +193,7 @@ function distProblems() {
 	const problems = [];
 	const canaryHtml = readFileSync(canaryPath, 'utf8');
 	const slugs = archivedSlugs();
+	const latestSlug = latestArchivedSlug();
 
 	for (const slug of slugs) {
 		const archivedPath = path.join(DIST_DIR, slug, 'index.html');
@@ -187,6 +208,7 @@ function distProblems() {
 				canaryHtml,
 				archivedHtml: readFileSync(archivedPath, 'utf8'),
 				slug,
+				latestSlug,
 			}),
 		);
 	}

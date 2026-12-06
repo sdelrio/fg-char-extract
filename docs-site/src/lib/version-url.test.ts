@@ -9,6 +9,8 @@ import { describe, test } from 'node:test';
 import {
 	activeVersion,
 	archivedHref,
+	DOCS_VERSIONS,
+	LATEST_RELEASE_VERSION,
 	normalizeBase,
 	versionHref,
 	type DocsVersion,
@@ -18,6 +20,13 @@ const BASE = '/fg-char-extract/';
 const CANARY = '/fg-char-extract/';
 const ARCHIVED = '/fg-char-extract/0.2/'; // #54: v0.2 archive
 const VERSIONS: readonly DocsVersion[] = [{ slug: '0.2', label: 'v0.2' }];
+
+describe('docs version list', () => {
+	test('exposes the newest release as the latest release', () => {
+		assert.ok(DOCS_VERSIONS.length > 0);
+		assert.equal(LATEST_RELEASE_VERSION, DOCS_VERSIONS[0]);
+	});
+});
 
 describe('normalizeBase', () => {
 	test('adds the leading and trailing slash', () => {

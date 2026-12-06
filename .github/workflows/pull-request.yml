@@ -106,7 +106,14 @@ jobs:
           node-version: 24
 
       - name: Run Script Tests
-        run: node --test scripts/finish-issue.test.mjs scripts/check-docs-versions.test.mjs docs-site/src/lib/version-url.test.ts
+        run: >-
+          node --test
+          scripts/finish-issue.test.mjs
+          scripts/docs-screenshots.test.mjs
+          scripts/docs-base-surface.test.mjs
+          scripts/check-docs-versions.test.mjs
+          scripts/archive-release-docs.test.mjs
+          docs-site/src/lib/version-url.test.ts
 
   docs:
     runs-on: ubuntu-latest

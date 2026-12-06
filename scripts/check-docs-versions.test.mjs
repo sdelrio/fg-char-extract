@@ -68,7 +68,9 @@ describe('versionedImageCopies', () => {
 
 describe('checkDistHtml', () => {
 	const goodCanary = `
-		<header><starlight-version-select></starlight-version-select>
+		<header><starlight-version-select>
+			<option value="/fg-char-extract/0.2/">v0.2</option>
+		</starlight-version-select>
 		<a href="/fg-char-extract/0.2/">Latest release: v0.2</a></header>
 		<site-search data-version="current"></site-search>`;
 	const goodArchived = `
@@ -95,11 +97,52 @@ describe('checkDistHtml', () => {
 		);
 	});
 
+	test('accepts older archives that are only in the selector', () => {
+		const canaryHtml = `
+			<starlight-version-select>
+				<option value="/fg-char-extract/0.3/">v0.3</option>
+				<option value="/fg-char-extract/0.2/">v0.2</option>
+			</starlight-version-select>
+			<a href="/fg-char-extract/0.3/">Latest release: v0.3</a>
+			<site-search data-version="current"></site-search>`;
+
+		assert.deepEqual(
+			checkDistHtml({
+				canaryHtml,
+				archivedHtml: goodArchived,
+				slug: '0.2',
+				latestSlug: '0.3',
+			}),
+			[],
+		);
+	});
+
+	test('requires the selector option for an older archive', () => {
+		const canaryHtml = `
+			<starlight-version-select>
+				<option value="/fg-char-extract/0.3/">v0.3</option>
+			</starlight-version-select>
+			<a href="/fg-char-extract/0.3/">Latest release: v0.3</a>
+			<site-search data-version="current"></site-search>`;
+
+		const problems = checkDistHtml({
+			canaryHtml,
+			archivedHtml: goodArchived,
+			slug: '0.2',
+			latestSlug: '0.3',
+		});
+
+		assert.equal(problems.length, 1);
+		assert.match(problems[0], /version selector/);
+	});
+
 	test('accepts unquoted attributes emitted by set:html', () => {
 		assert.deepEqual(
 			checkDistHtml({
 				canaryHtml:
-					'<starlight-version-select></starlight-version-select>' +
+					'<starlight-version-select>' +
+					'<option value=/fg-char-extract/0.2/>v0.2</option>' +
+					'</starlight-version-select>' +
 					'<a href=/fg-char-extract/0.2/>Latest release: v0.2</a>' +
 					'<site-search data-version="current"></site-search>',
 				archivedHtml:
@@ -114,6 +157,7 @@ describe('checkDistHtml', () => {
 	test('requires the version selector on canary', () => {
 		const problems = checkDistHtml({
 			canaryHtml:
+				'<option value="/fg-char-extract/0.2/">v0.2</option>' +
 				'<a href="/fg-char-extract/0.2/">Latest release: v0.2</a>' +
 				'<site-search data-version="current"></site-search>',
 			archivedHtml: goodArchived,
@@ -127,7 +171,9 @@ describe('checkDistHtml', () => {
 	test('requires the canary release indicator', () => {
 		const problems = checkDistHtml({
 			canaryHtml:
-				'<starlight-version-select></starlight-version-select>' +
+				'<starlight-version-select>' +
+				'<option value="/fg-char-extract/0.2/">v0.2</option>' +
+				'</starlight-version-select>' +
 				'<site-search data-version="current"></site-search>',
 			archivedHtml: goodArchived,
 			slug: '0.2',
@@ -155,6 +201,7 @@ describe('VERSION_DIRS', () => {
 	test('covers the committed version sources', () => {
 		assert.ok(VERSION_DIRS.includes('docs-site/src/content/docs'));
 		assert.ok(VERSION_DIRS.includes('docs-site/src/content/versions'));
+		assert.ok(VERSION_DIRS.includes('docs-site/src/lib/docs-versions.json'));
 		assert.ok(VERSION_DIRS.includes('docs-site/public'));
 	});
 });

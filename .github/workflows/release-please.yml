@@ -34,6 +34,88 @@ jobs:
             echo "Release Please is monitoring the branch for conventional commits to prepare the next release." >> $GITHUB_STEP_SUMMARY
           fi
 
+  release-docs:
+    name: Open release docs PR
+    runs-on: ubuntu-latest
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          # A PAT makes the docs PR trigger the normal pull-request checks.
+          # Without it, the release job still runs the docs build and tests,
+          # but GitHub suppresses workflows for GITHUB_TOKEN events.
+          token: ${{ secrets.RELEASE_DOCS_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: docs-site/package-lock.json
+
+      - name: Generate release docs archive
+        id: archive
+        run: node scripts/archive-release-docs.mjs --tag "${{ needs.release-please.outputs.tag_name }}"
+
+      - name: Test release docs helpers
+        if: steps.archive.outputs.changed == 'true'
+        run: node --test scripts/archive-release-docs.test.mjs docs-site/src/lib/version-url.test.ts
+
+      - name: Create docs PR
+        if: steps.archive.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_DOCS_TOKEN || secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          branch="${{ steps.archive.outputs.branch }}"
+          existing="$(gh pr list --state open --head "$branch" --json number --jq '.[0].number // empty')"
+          if [ -n "$existing" ]; then
+            echo "Open docs PR #$existing already exists for $branch; skipping."
+            exit 0
+          fi
+
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
+            branch="${branch}-${GITHUB_RUN_ID}"
+          fi
+
+          git switch -c "$branch"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs-site/src/lib/docs-versions.json \
+                  "docs-site/src/content/docs/${{ steps.archive.outputs.slug }}" \
+                  "docs-site/src/content/versions/${{ steps.archive.outputs.slug }}.json"
+
+          if git diff --cached --quiet; then
+            echo "No docs changes to commit."
+            exit 0
+          fi
+
+          git commit -m "docs(versions): archive ${{ steps.archive.outputs.label }} documentation"
+          git push -u origin "$branch"
+
+          cat > /tmp/release-docs-pr.md <<'EOF'
+          Automated docs archive for release ${{ needs.release-please.outputs.tag_name }}.
+
+          - Generated from the release tag in a temporary worktree.
+          - Adds `docs-site/src/content/docs/${{ steps.archive.outputs.slug }}/` and its version config.
+          - Updates `docs-site/src/lib/docs-versions.json`.
+
+          Merging this PR triggers the normal Pages deploy and updates the "Latest release" chip to ${{ steps.archive.outputs.label }}.
+
+          The release job ran the archive build (links validator) and the release/version helper tests.
+          EOF
+
+          gh pr create \
+            --base main \
+            --head "$branch" \
+            --title "docs(versions): archive ${{ steps.archive.outputs.label }} documentation" \
+            --body-file /tmp/release-docs-pr.md
+
   upload-artifacts:
     runs-on: ubuntu-latest
     needs: release-please
