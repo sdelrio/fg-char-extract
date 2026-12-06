@@ -97,10 +97,10 @@ vertical gradient:
 background-image:
   linear-gradient(
     90deg,
-    rgba(16, 16, 16, 0.7) 0%,
+    rgba(16, 16, 16, 0.75) 0%,
     rgba(16, 16, 16, 0) 14%,
     rgba(16, 16, 16, 0) 86%,
-    rgba(16, 16, 16, 0.7) 100%
+    rgba(16, 16, 16, 0.75) 100%
   ),
   url('/images/fgce-body-bg-moon-book-sheet.webp'),
   linear-gradient(180deg, #5a5954 0%, #5a5954 80%, #202020 100%);
