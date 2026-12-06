@@ -1,0 +1,802 @@
+# SPEC.md — FG Character Extractor
+
+**Status:** Living specification (Spec-Driven Development)
+**Baseline:** CLI implemented (v0.2.0) · **Pending:** local web UI (`--serve`)
+**Last updated:** 2026-12-06
+**Design contract:** [DESIGN.md](DESIGN.md) · **Agent rules:** [AGENTS.md](AGENTS.md) · [docs-site/AGENTS.md](docs-site/AGENTS.md)
+**View engine:** [`templ`](https://templ.guide/) (pending)
+
+## 1. Purpose
+
+FG Character Extractor is a single-binary Go CLI that reads a Fantasy Grounds
+`db.xml` campaign file and writes one standalone XML file per character. It
+filters campaign/session metadata and enriches 5e-style skills with computed
+totals. It has no external runtime dependencies; the pending web UI compiles its
+views ahead of time with `templ`.
+
+This spec covers:
+
+1. The **implemented CLI baseline**, which must not regress.
+2. The **pending `--serve` feature**: the binary serves a loopback web UI to
+   load a campaign, browse characters, preview a sheet, choose which characters
+   to write, and optionally download the selection as a ZIP.
+3. The **SDD contract** for implementing and verifying that feature.
+
+## 2. How to Use This Spec (SDD)
+
+- Requirement IDs (`FR-*`, `NFR-*`, `API-*`) are normative. **Shall** marks a
+  testable obligation.
+- Change this spec before changing behavior. Update the requirement, its
+  acceptance scenario, and its test in the same change.
+- Every functional requirement maps to at least one automated test (see §7).
+  Manual-only checks are listed separately.
+- Implementation tasks in §9 are ordered; keep the build green after each phase.
+- Status markers: `[x]` implemented, `[ ]` pending. The web UI remains `[ ]`
+  until merged and released.
+- When this spec and the code disagree, the code is wrong unless the spec is
+  explicitly amended.
+- Resolved design questions live in the decision log (§11). Do not reopen them
+  without updating the log.
+
+## 3. Implemented Baseline
+
+### 3.1 CLI
+
+```text
+fg-char-extract [filename]
+fg-char-extract --version | -v
+```
+
+| Input | Behavior |
+| --- | --- |
+| no argument | Reads `db.xml` in the current directory |
+| `filename` | Reads the given path |
+| `--version`, `-v` | Prints `fg-char-extract version <version>`; exits 0 |
+| any failure | Logs to stderr with `slog`; exits 1 |
+
+Version defaults to `dev`; release builds inject it with
+`-ldflags="-X main.version=<tag>"`. Output files are written to the current
+working directory.
+
+### 3.2 Extraction and Output Contract
+
+- Stream-decode the input with `encoding/xml`.
+- Locate the first `<charsheet>` or `<charsheets>`; each direct child is one
+  character. The child element name is the character ID.
+- Skip `public` and `holder*` elements and their subtrees at any depth.
+- Capture direct child `<level>`, `<profbonus>`, and
+  `<abilities>/<ability>/<bonus>`.
+- Inject `<total type="number">ability bonus + (prof × proficiency bonus)</total>`
+  after each `</stat>` inside `<skilllist>`.
+- Write `character_<ID>_<Level>.xml`; trim level and default it to `0`.
+- Wrap content exactly as:
+
+  ```xml
+  <?xml version="1.0" encoding="UTF-8"?>
+  <root version="3.1" release="7|CoreRPG:3">
+  	<character>
+  		<!-- filtered, enriched character content -->
+  	</character>
+  </root>
+  ```
+
+- Preserve token order, whitespace, and attributes. Escape `&`, `<`, `>` in
+  character data and normalize `\r` to `\n`.
+- Output is deterministic for identical input. Re-extraction overwrites.
+- Assumptions: valid 5e/CoreRPG data, unique IDs, and skill `<stat>` values
+  matching ability element names.
+
+### 3.3 Repository Map
+
+Current CLI code is concentrated in `main.go`. The feature refactor targets:
+
+| Path | Responsibility |
+| --- | --- |
+| `main.go` | entry point, flag parsing, CLI/server dispatch |
+| `parse.go` | `Character`, `parse`, `skipElement` |
+| `output.go` | `encodeCharacter`, `writeCharacter`, ZIP writing |
+| `server.go` | router, handlers, campaign state, port selection, shutdown |
+| `web/views/*.templ` | typed components (loader, list, detail, result, browser) |
+| `web/views/*_templ.go` | generated Go views (committed) |
+| `web/static/` | embedded CSS, JS, fonts, logo |
+| `main_test.go`, `server_test.go` | golden CLI test + handler/server tests |
+| `tests/` | `db.xml` fixture and expected output |
+| `Taskfile.yml` | build, generate, cross-build, test, docs, clean |
+| `docs-site/` | Astro/Starlight documentation (own rules) |
+| `.github/workflows/` | PR checks, Pages, release-please |
+
+### 3.4 Baseline Limitations
+
+These remain true and are **not** in scope for `--serve`: 5e-specific skill
+enrichment, fixed Fantasy Grounds release string, a single golden test, and no
+CLI output-path option.
+
+## 4. Feature: Local Web UI (`--serve`)
+
+### 4.1 Goal
+
+A game master starts one binary, opens a local page, loads a campaign, sees
+every character, clicks one to inspect its sheet, chooses which characters to
+write, and optionally downloads that selection as a ZIP — without changing the
+existing CLI behavior or XML output.
+
+### 4.2 User Stories
+
+- **US-1:** I run `fg-char-extract --serve` and get a URL to open.
+- **US-2:** If I did not pass a file, I can type a server-side path or browse for
+  `db.xml` in the UI.
+- **US-3:** I see all characters with name, level, and ID.
+- **US-4:** I click a character and preview its metadata and filtered XML without
+  losing my checkbox selection.
+- **US-5:** I choose which characters to write, edit each output filename, and
+  choose the destination directory.
+- **US-6:** I can optionally download the selected characters as a ZIP using the
+  same edited filenames; this is never automatic.
+- **US-7:** If I bind to a non-loopback address, the UI requires a token.
+- **US-8:** I can still use the CLI exactly as before.
+
+### 4.3 Decided Behavior
+
+| Decision | Value |
+| --- | --- |
+| Server flag | `--serve` (short `-s`) |
+| Address | `--addr`, default scan `127.0.0.1:8080–9090`; explicit address binds exactly |
+| CLI file | positional `filename`; loads at startup and fails fast if invalid |
+| No CLI file | server starts empty and shows a loader screen |
+| Input selection | server-side path field + in-app file browser; no upload |
+| Campaign switching | restart the process; no reload button or file watching |
+| Extraction target | UI field, default current working directory; per-character override via save dialog; must already exist |
+| Output filenames | per-character editable, default `character_<ID>_<Level>.xml`; duplicates auto-suffixed |
+| Selection state | checkboxes in the form; no server-side session or persistence |
+| ZIP download | optional, user-triggered via `POST /download`; not automatic |
+| Auth | none on loopback; random bearer token on non-loopback |
+| Navigation | minimal product nav: Library, Documentation, GitHub |
+| Binary artwork | project logo + CSS gradients only; no raster FG art |
+| Preview | metadata (name, level, ID, proficiency bonus) + raw filtered XML |
+| UI stack | Go `net/http` + `templ` + embedded htmx 4.x |
+| View tooling | `github.com/a-h/templ` pinned with a `tool` directive; generated files committed |
+| Auto-open browser | no; print the URL |
+
+### 4.4 CLI Contract
+
+```text
+fg-char-extract [flags] [filename]
+
+Flags:
+  -s, --serve           Start the local web UI instead of CLI extraction
+      --addr string     Listen address (default: scan 127.0.0.1:8080-9090)
+  -v, --version         Print version and exit
+  -h, --help            Print usage and exit
+```
+
+Rules:
+
+- `--version`/`-v` takes precedence and exits before loading input or serving.
+- Without `--serve`, behavior is exactly the CLI baseline; a missing filename
+  means `db.xml`.
+- With `--serve` and a filename, the file is parsed before listening; any read,
+  parse, or duplicate-ID error exits 1.
+- With `--serve` and no filename, the server starts empty; no implicit
+  `db.xml` lookup. `GET /` shows the loader.
+- `--addr` omitted: try `127.0.0.1:8080` through `127.0.0.1:9090`, in order,
+  until one binds. If all are taken, exit 1 with a message to pass a free
+  `--addr`.
+- `--addr` present: bind exactly that address; fail if it is busy. Port `0`
+  remains valid for tests and logs the actual port.
+- `--addr` without `--serve` is a usage error (exit 2).
+- Binding a non-loopback host enables token auth (§4.8) and logs a warning about
+  plain HTTP.
+- SIGINT/SIGTERM triggers graceful shutdown with a 5-second deadline.
+
+### 4.5 UX Flow
+
+#### Empty state (no campaign)
+
+1. Start with `--serve` and no file; log the URL.
+2. Loader page: title “Load a Campaign”, path field, “Load” button, and
+   “Browse…” button.
+3. “Browse…” opens the in-app server file browser at the working directory.
+4. Browser lists parent, directories, and `*.xml` files. Directories navigate;
+   a file row has a “Use this file” action that loads it.
+5. A successful load redirects to the library. A failed load re-renders the
+   loader with an error and keeps the server alive.
+
+#### Library state (campaign loaded)
+
+1. Header: logo, “Library”, “Documentation” (published docs site), “GitHub”.
+2. Two-column layout: character list (left) and preview (right); stacked below
+   900px.
+3. List row: checkbox, name (fallback ID), level badge, ID in muted text, an
+   editable filename field prefilled with `character_<ID>_<Level>.xml`, and a
+   “Browse…” action. `aria-current` marks the active row.
+4. Clicking a name swaps only the preview (`hx-target="#detail"`), preserving
+   checkbox state and any edited filenames.
+5. Preview: name, level, ID, proficiency bonus, raw filtered XML in a
+   scrollable `<pre><code>`, and “Extract this character”.
+6. “Browse…” opens an in-app save dialog for that character: the current output
+   directory, parent/directory rows, a filename field prefilled with the current
+   value, and “Use this location”. Confirming fills hidden `dir_<ID>` and
+   `file_<ID>` fields. Without JavaScript the Browse action is hidden and the
+   inline filename field remains usable with the global output directory.
+7. Toolbar: global output directory field, “Extract selected”, “Extract all”,
+   and “Download ZIP”. The ZIP action is explicit and never runs as part of
+   extraction.
+8. The global output directory defaults to the absolute working directory. It
+   and any per-character directory must already exist and be writable.
+9. Result panel: success/error, count, resolved directory and final filename for
+   each written character (after auto-suffixing). No navigation away.
+10. Empty preview: “Select a character to preview the sheet.”
+
+### 4.6 HTTP Contract
+
+All dynamic responses are `text/html; charset=utf-8` with
+`Cache-Control: no-store` and `Vary: HX-Request`. Static assets are the only
+cacheable responses: `/static/*` uses `Cache-Control: public, max-age=86400`;
+`dev` builds use `no-cache`. Fragment responses are selected with
+`HX-Request: true`; without it, the server renders the full page. Fragments are
+`templ` components; full pages wrap them in `Layout`.
+
+| ID | Method / Path | HX-Request | Response |
+| --- | --- | --- | --- |
+| API-01 | `GET /` | no | Loader (empty) or full library shell |
+| API-02 | `POST /campaign` | no | Load path; `303` to `/` or `400` loader with error |
+| API-03 | `GET /browse?path=` | no | Server-side file browser page |
+| API-04 | `GET /characters/{id}` | yes | `CharacterDetail` fragment |
+| API-05 | `GET /characters/{id}` | no | Full library with selected preview |
+| API-06 | `POST /extract` | yes | `ExtractResult` fragment |
+| API-07 | `POST /extract` | no | Full page with result panel |
+| API-08 | `POST /download` | — | `application/zip` attachment |
+| API-09 | `GET /static/{path...}` | — | Embedded CSS/JS/fonts/logo |
+| API-10 | `GET /save-dialog?dir=&name=&id=` | yes | Save-dialog fragment for one character |
+| API-11 | any other path | — | 404 HTML page |
+
+Request/response details:
+
+- `POST /campaign` accepts `application/x-www-form-urlencoded` field `path`.
+  Values may be absolute or relative to the process working directory; resolve
+  with `filepath.Abs` and display the resolved path. Loading succeeds only once
+  per process: if a campaign is already loaded, return `409` and keep the
+  current one. Once loaded, `GET /browse` redirects to `/`.
+- `GET /browse` accepts `path` (directory; defaults to the working directory).
+  It lists the parent directory, child directories, and `*.xml` files. A file
+  row is a `POST /campaign` form with the file path. Invalid or unreadable
+  directories return `400` with an error.
+- `POST /extract` accepts repeated `id` fields (selected characters) or
+  `all=1`, plus `out` (existing output directory; empty/omitted means the
+  working directory), optional `file_<ID>` overrides, and optional `dir_<ID>`
+  overrides.
+- `POST /download` accepts the same `id`/`all` and `file_<ID>` fields but no
+  `out` or `dir_<ID>`; it never writes files.
+- Filename resolution: empty `file_<ID>` → `character_<ID>_<Level>.xml`;
+  otherwise normalize as described in §4.7. Directory resolution: empty
+  `dir_<ID>` → `out`; empty `out` → the working directory.
+- Validation order for extraction: resolve every destination directory, require
+  existing writable directories, resolve every filename, apply auto-suffix,
+  then write. A failure in any step writes nothing.
+- `POST /download` validates IDs and filenames before assembling the archive and
+  streams (or buffers) `fg-characters.zip` containing the final
+  `character_<ID>_<Level>.xml`-style entries, including any auto-suffix.
+- `GET /save-dialog` accepts `dir` (starting directory; defaults to the global
+  output directory), `name` (current filename), and `id`. It returns a fragment
+  with directory navigation and a filename field. It does not read or write the
+  selected file; it only helps the client fill the form.
+- Status codes:
+  - `200` success; `303` after a successful campaign load.
+  - `400` missing/invalid path, missing output directory, invalid filename,
+    no selection, malformed form, or unknown ID.
+  - `401` missing/invalid token on non-loopback.
+  - `404` unknown character, or detail route with no campaign loaded.
+  - `405` wrong method.
+  - `409` campaign already loaded.
+  - `500` view rendering or write failure.
+- `GET` requests are side-effect free. Extraction and loading are `POST`.
+- Cache policy: HTML (full pages, fragments, errors) is `no-store`; only
+  `/static/*` is cacheable. Do not add `immutable` without versioned URLs.
+- ZIP responses set `Content-Disposition: attachment; filename="fg-characters.zip"`
+  and `Cache-Control: no-store`.
+
+### 4.7 Domain and Refactor Requirements
+
+```go
+// parse streams characters from filename and calls visit once per character.
+func parse(filename string, visit func(*Character) error) error
+
+// encodeCharacter writes the standalone document for one character.
+func encodeCharacter(w io.Writer, c *Character) error
+
+// characterFilename returns the default character_<ID>_<Level>.xml name.
+func characterFilename(c *Character) string
+
+// normalizeFilename validates an override, defaults empty input, and appends
+// .xml when no extension was supplied.
+func normalizeFilename(raw string, c *Character) (string, error)
+
+// writeCharacterFile writes one character into dir under name.
+func writeCharacterFile(dir, name string, c *Character) error
+
+// writeCharacter keeps the CLI behavior: CWD + default filename.
+func writeCharacter(c *Character) error
+```
+
+- CLI `run` becomes `parse(filename, writeCharacter)`.
+- The server holds one optional `Campaign`:
+
+  ```go
+  type Campaign struct {
+      Path       string
+      Characters []Character
+  }
+  ```
+
+  A `sync.RWMutex` (or atomic pointer) guards reads versus the one-time load.
+  No reload or swap after a successful load.
+- `Character` gains `Name string`, captured from a direct child `<name>`.
+  Display name falls back to `ID` when empty.
+- Name capture appends successive `xml.CharData` chunks until `</name>` so
+  entity-split values (`Bob &amp; Sue`) are not truncated.
+- Duplicate character IDs are a load error in server mode.
+- `encodeCharacter` must produce bytes identical to the current golden file for
+  `tests/db.xml`.
+
+**Filename rules**
+
+- Empty, missing, or whitespace-only `file_<ID>` → `characterFilename(c)`.
+- Trim surrounding whitespace. Reject empty results after a non-empty override.
+- Accept a base name only: reject `/`, `\`, NUL, `.`, `..`, and any value where
+  `filepath.Base(raw) != raw`.
+- Reject names starting with `.`, ending with `.` or a space, and Windows
+  reserved device names (`CON`, `PRN`, `AUX`, `NUL`, `COM1–9`, `LPT1–9`).
+- Enforce a 255-byte limit.
+- If the name has no extension, append `.xml`. If it has an extension, it must
+  be `.xml` case-insensitively; otherwise return a validation error.
+- Preserve the user's case and basename; do not rewrite other characters.
+
+**Collision rules**
+
+- Resolve all destinations first, then apply auto-suffixes.
+- Collisions are computed per destination directory using case-insensitive
+  comparison (portable across macOS, Windows, and Linux).
+- The first name is unchanged; later duplicates get `_1`, `_2`, … inserted
+  before `.xml`. Example: `character_id-00001_4.xml` →
+  `character_id-00001_4_1.xml`.
+- Existing files on disk are **not** considered; extraction overwrites them,
+  matching CLI behavior. Auto-suffix only prevents collisions within the same
+  request.
+- ZIP entries use the same final names and a single namespace (no directories),
+  so the same suffix algorithm applies.
+- Results show the final names, not the pre-suffix input.
+
+**Directory rules**
+
+- Empty `out` → process working directory. Empty `dir_<ID>` → `out`.
+- Resolve with `filepath.Abs` + `filepath.Clean`; require an existing directory
+  and a write probe (create/remove a temp file) before writing anything.
+- Validate every destination directory before the first write.
+- ZIP assembly uses `archive/zip` and the same `encodeCharacter` bytes; no
+  filesystem read of prior outputs and no directory overrides.
+
+### 4.8 Security and Operations
+
+- Default bind is loopback. This is a single-user, local tool.
+- **Token auth:** when the bind host is not loopback, generate 32 random bytes
+  (`crypto/rand`), encode with base64url, and require it on every route
+  including `/static/*`.
+  - Print the authenticated URL once: `http://<host>:<port>/?token=<token>`.
+  - A valid `token` query parameter sets an `HttpOnly`, `SameSite=Strict`,
+    `Path=/` cookie and redirects to the same path without the query.
+  - A valid cookie authorizes the request. Compare tokens with
+    `crypto/subtle.ConstantTimeCompare`.
+  - Missing/invalid credentials return `401` with a minimal HTML page.
+  - The token is per process and never logged again after startup.
+- Loopback binds do not require a token.
+- No authentication database, cookies, or persistence on loopback.
+- Reject `POST` when `Origin` is present and does not match the request
+  host/scheme; also reject `Sec-Fetch-Site: cross-site`. This blocks drive-by
+  form posts.
+- Server-side paths are user-controlled by design: the file browser and output
+  field can read/write any path the process can access. Restrict operations to
+  regular files/directories, resolve to absolute paths, reject NUL bytes, and
+  show resolved paths in the UI.
+- Output filenames are user-editable and must pass the §4.7 rules: base names
+  only, no `/`, `\`, `..`, NUL, hidden names, or reserved device names. ZIP
+  entries are final base names only. Character IDs never become path segments.
+- HTML is rendered with `templ`; expressions are escaped by default.
+  `templ.Raw` is forbidden for character XML or user data.
+- Set `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, and:
+  `Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'`.
+- No inline `style` attributes or `<style>` blocks. Put rules in `/static/css/`;
+  set `includeIndicatorCSS: false` and style `.htmx-indicator` in `app.css`.
+- Serve htmx, CSS, fonts, and the logo from embedded assets only. No CDN or
+  runtime network calls.
+- `http.Server` timeouts: `ReadHeaderTimeout 5s`, `ReadTimeout 15s`,
+  `WriteTimeout 30s`, `IdleTimeout 60s`.
+- Log startup URL (including the one-time token when required), campaign load
+  (path, character count), extraction (count, output directory, filenames), and
+  errors. Never log full character XML or the token again after startup.
+
+### 4.9 Design and Accessibility
+
+The UI shall follow [DESIGN.md](DESIGN.md), especially §3 tokens, §6 page
+chrome, §7 components, §8 motion, and §9 htmx 4 rules.
+
+- Reuse `--fgce-*` tokens and `fgce-` classes; no new palette.
+- 61px black header with gold rule, logo, minimal nav, and footer disclaimer.
+- Binary uses the project logo and CSS gradients only; no raster Fantasy
+  Grounds art. Panel fills are gradient variants of the blue/green/brown cards.
+- FG panels (`24px 24px 6px 6px`), Poppins uppercase headings, Lato body.
+- Each list row's filename field is monospace, full-width within the row, and
+  prefilled with the default. A small secondary “Browse…” button sits beside it.
+- The save dialog is a native `<dialog>` styled as an FG panel over a dim
+  backdrop: title “Save <name>”, directory path, parent/directory rows, filename
+  field, “Use this location”, and “Cancel”. It never writes; app.js only copies
+  the chosen directory/name into the row's hidden and visible inputs.
+- Without JavaScript, Browse buttons are hidden (or inert) and the inline
+  filename fields work with the global output directory.
+- Result rows show the final filename after auto-suffixing, in monospace, with
+  the resolved directory.
+- htmx 4 attributes only: `hx-get`, `hx-post`, `hx-target`, `hx-swap`,
+  `hx-disable`, `hx-indicator`, `hx-status`. Use `:inherited` deliberately.
+- Detail links use `hx-target="#detail"` and `hx-swap="innerMorph"`; extraction
+  uses `hx-target="#extract-result"` and `innerMorph`.
+- Put htmx attributes on the extract submit buttons, not the form, so the ZIP
+  button stays a normal browser submission. The form itself keeps
+  `method="post" action="/extract"` for the no-JavaScript path.
+- `hx-disable` disables submit controls during a request;
+  `hx-indicator="#extract-progress"` reveals “Extracting…”.
+- The ZIP button uses `formaction="/download"` and is not hijacked by htmx, so
+  the browser handles the attachment.
+- No `hx-push-url` in the MVP; deep links work when typed.
+- Every checkbox has a label containing the character name; every icon-only
+  control has `aria-label`.
+- `#detail` and `#extract-result` are `aria-live="polite"`; embedded `app.js`
+  focuses `[data-autofocus]` after `htmx:after:swap`. No inline JavaScript.
+- Focus-visible is a 2px `--fgce-gold-bright` outline. Honor
+  `prefers-reduced-motion`.
+- Do not encode status by color alone; combine text, icon, and border.
+
+### 4.10 View Layer (`templ`)
+
+- Add `github.com/a-h/templ` and pin the generator with a Go 1.24+ tool
+  directive:
+
+  ```bash
+  go get github.com/a-h/templ
+  go get -tool github.com/a-h/templ/cmd/templ
+  go tool templ generate -include-version=false
+  ```
+
+- `.templ` sources live in `web/views/`; generated `*_templ.go` files are
+  committed so `go build ./...` works from a clean checkout.
+- `task generate` runs `go tool templ generate -include-version=false`;
+  `task generate-check` fails if generated files changed or are untracked. CI
+  runs the check.
+- Typed components, not `map[string]any`:
+  `Layout(PageData)`, `Loader(LoaderData)`, `Browse(BrowseData)`,
+  `SaveDialog(SaveDialogData)`, `CharacterList([]Character, selectedID string)`,
+  `CharacterDetail(Character, xml string)`, `ExtractResult(ExtractResult)`,
+  `ErrorPanel(string)`.
+- Fragment handlers render components directly
+  (`templ.Handler(views.CharacterDetail(...))`); error fragments use
+  `templ.WithStatus(http.StatusBadRequest)`. Full pages render `Layout` around
+  the active component.
+- Use `templ.URL` for dynamic `href`/`action` values and let templ escape
+  attributes. Never interpolate character fields into raw HTML.
+- Display filtered XML as text inside `<pre><code>{ xml }</code>`; templ escapes
+  it so tags are visible and inert.
+- `.templ` files stay presentation-only. Parsing, validation, path resolution,
+  filename derivation, and filesystem writes stay in Go.
+- `app.js` is limited to focus/announcement glue and the save-dialog field
+  fill; no business logic, no framework.
+
+## 5. Requirements
+
+### 5.1 Functional
+
+| ID | Requirement | Verification |
+| --- | --- | --- |
+| FR-01 | `--serve` shall start the UI; without it, CLI extraction shall be unchanged. | CLI + server tests |
+| FR-02 | `--version`/`-v` shall print the version and exit 0 before reading input. | `TestVersionWins` |
+| FR-03 | `--serve` with a filename shall load and parse it before listening; read/parse/duplicate-ID failures exit 1. | `TestServeBadFile` |
+| FR-04 | `--serve` without a filename shall start empty and render the loader. | `TestServeEmptyLoader` |
+| FR-05 | `POST /campaign` shall load a server-side path, reject a second load with 409, and keep the server alive on parse errors. | `TestLoadCampaign` |
+| FR-06 | `GET /browse` shall list parent, directories, and `*.xml` files and allow selecting one. | `TestBrowse` |
+| FR-07 | `GET /` with a loaded campaign shall list characters in document order with name, level, and ID. | `TestIndexListsCharacters` |
+| FR-08 | `GET /characters/{id}` shall return the filtered standalone XML or 404. | `TestCharacterDetail` |
+| FR-09 | With `HX-Request: true`, routes shall return fragments; otherwise full pages. | `TestFragmentNegotiation` |
+| FR-10 | `POST /extract` shall write only the selected IDs (or all) to the resolved directories using the resolved filenames. | `TestExtractSelected` |
+| FR-11 | `POST /extract` shall reject missing/unwritable `out` or `dir_<ID>` directories before writing. | `TestExtractBadOutDir` |
+| FR-12 | Empty selection shall return 400 and write nothing. | `TestExtractNoSelection` |
+| FR-13 | Unknown IDs shall fail the request before any file is written. | `TestExtractUnknownID` |
+| FR-14 | The result fragment shall show each resolved directory and final filename. | `TestExtractResult` |
+| FR-15 | `POST /download` shall return a ZIP of the selected characters without writing files. | `TestDownloadZip` |
+| FR-16 | Default port selection shall scan 8080–9090 and exit 1 when all are busy. | `TestPortScan` |
+| FR-17 | Non-loopback binds shall require a token; valid `?token=` sets a cookie and redirects. | `TestTokenAuth` |
+| FR-18 | Loopback binds shall not require a token. | `TestLoopbackNoToken` |
+| FR-19 | SIGINT/SIGTERM shall stop the server within 5 seconds. | `TestGracefulShutdown` |
+| FR-20 | `GET` requests shall never create or modify files. | `TestGetIsReadOnly` |
+| FR-21 | Empty filename overrides shall fall back to `character_<ID>_<Level>.xml`. | `TestDefaultFilename` |
+| FR-22 | Filename overrides shall be validated per §4.7 and rejected with 400 before writing. | `TestFilenameValidation` |
+| FR-23 | Duplicate final names in the same directory shall get `_1`, `_2`, … suffixes. | `TestFilenameCollisions` |
+| FR-24 | `GET /save-dialog` shall return a directory/filename picker fragment for one character. | `TestSaveDialog` |
+| FR-25 | ZIP entries shall use the edited filenames and the same auto-suffix results. | `TestZipFilenames` |
+
+### 5.2 Non-Functional
+
+| ID | Requirement | Verification |
+| --- | --- | --- |
+| NFR-01 | The runtime artifact shall remain a single binary with no external runtime services. `templ` and its transitive modules are the only accepted new Go dependencies. | `go list -deps` review |
+| NFR-02 | htmx, CSS, fonts, and the logo shall be embedded with `go:embed`; no runtime network access. | `TestNoExternalAssets` |
+| NFR-03 | htmx shall be pinned to a specific 4.x version with its license in `web/static/js/`. | Repo review |
+| NFR-04 | Dynamic pages shall set the security headers and CSP in §4.8. | `TestSecurityHeaders` |
+| NFR-05 | Cross-origin `POST` requests shall be rejected. | `TestCSRFOrigin` |
+| NFR-06 | List rendering shall not re-serialize character XML. | Code review |
+| NFR-07 | The UI shall pass the accessibility checks in §4.9. | Manual checklist |
+| NFR-08 | The UI shall match DESIGN.md at 360, 768, 1024, and 1440px. | Manual checklist |
+| NFR-09 | `task generate-check`, `task test`, `task build`, and `task docs-build` shall pass. | CI |
+| NFR-10 | Committed `*_templ.go` files shall match their sources; CI fails on drift. | `task generate-check` |
+| NFR-11 | The templ generator shall be pinned with a `tool` directive. | `go.mod` review |
+| NFR-12 | View rendering shall rely on templ's escaping; `templ.Raw` is forbidden for character XML and user values. | Code review + test |
+| NFR-13 | HTML shall be `no-store`; `/static/*` shall be `public, max-age=86400` (`no-cache` in dev). | `TestCacheHeaders` |
+| NFR-14 | Tokens shall be generated with `crypto/rand` and compared in constant time. | Code review + test |
+| NFR-15 | Server file access shall resolve absolute paths, reject NUL bytes, and require regular files/directories. | `TestPathValidation` |
+| NFR-16 | Campaign state reads shall be safe under concurrent requests. | `go test -race` |
+| NFR-17 | Filename resolution and auto-suffixing shall be deterministic in document order and case-insensitive per directory. | `TestFilenameCollisions` |
+| NFR-18 | Without JavaScript, users shall still edit filenames and extract to the global output directory. | `TestNoJSExtract` + manual |
+
+## 6. Acceptance Scenarios
+
+**A-1 CLI regression**
+Given a valid `db.xml`,
+when I run `fg-char-extract tests/db.xml`,
+then `character_id-00001_4.xml` matches the golden file byte for byte.
+
+**A-2 Serve with a file**
+Given `tests/db.xml`,
+when I run `fg-char-extract --serve tests/db.xml`,
+then the process logs a URL, `GET /` returns 200, and the page lists `id-00001`
+with its name and level.
+
+**A-3 Serve without a file**
+Given no positional file,
+when I run `fg-char-extract --serve`,
+then the server starts and `GET /` shows the loader with a path field and a
+Browse action.
+
+**A-4 Browse and load**
+Given the empty server,
+when I browse to `tests/`, select `db.xml`, and submit,
+then I am redirected to the library and the character list appears.
+
+**A-5 Preview without losing selection**
+Given the library,
+when I tick two characters and click a third character’s name,
+then the preview swaps to that character and both checkboxes stay ticked.
+
+**A-6 Extract selected to a directory**
+Given two ticked characters, edited filenames, and an existing `out` directory,
+when I press “Extract selected”,
+then two files exist in `out` under the edited names and their bytes equal CLI
+output.
+
+**A-7 Invalid output directory**
+Given an `out` path that does not exist,
+when I press “Extract selected”,
+then the result shows an error and no file is written.
+
+**A-8 No selection**
+Given no ticked characters,
+when I press “Extract selected”,
+then the result shows “Select at least one character” and writes nothing.
+
+**A-9 Optional ZIP**
+Given two ticked characters with edited filenames,
+when I press “Download ZIP”,
+then the browser downloads `fg-characters.zip` containing both edited entries
+and no files are written.
+
+**A-10 Deep link**
+Given a loaded campaign,
+when I open `/characters/id-00001` directly,
+then the full shell renders with that character’s preview visible.
+
+**A-11 No JavaScript**
+Given JavaScript is disabled,
+when I load a campaign and submit an extraction,
+then both work through normal form navigation.
+
+**A-12 Bad startup file**
+Given a missing or malformed file,
+when I run `fg-char-extract --serve bad.xml`,
+then the process exits 1 and leaves no listener.
+
+**A-13 Bad UI load**
+Given an empty server,
+when I submit a malformed path,
+then the loader shows an error and the server stays available.
+
+**A-14 Token auth**
+Given a non-loopback bind,
+when I open the logged URL with `?token=...`,
+then I receive a cookie and a clean redirect; without a token I get 401.
+
+**A-15 Port fallback**
+Given 8080 is occupied,
+when I start with the default address,
+then the server binds 8081 and logs that URL.
+
+**A-16 Cache policy**
+Given a release build,
+when I request `/static/css/app.css`,
+then the response is `public, max-age=86400`;
+when I request `/` or `/characters/id-00001`,
+then the response is `no-store`.
+
+**A-17 Generated views are current**
+Given a clean checkout,
+when CI runs `task generate-check`,
+then no `*_templ.go` file is modified or missing.
+
+**A-18 Escaped preview**
+Given a character whose XML contains `&`, `<`, or `>`,
+when I open its preview,
+then the page shows literal XML text and creates no extra elements.
+
+**A-19 Default filename**
+Given a selected character whose filename field is left empty,
+when I extract,
+then the file is written as `character_<ID>_<Level>.xml`.
+
+**A-20 Collision auto-suffix**
+Given two selected characters with the same edited filename and directory,
+when I extract,
+then the files are written as `name.xml` and `name_1.xml`.
+
+**A-21 Invalid filename**
+Given a filename override containing `../`, a path separator, or a non-XML
+extension,
+when I extract,
+then the result shows a validation error and writes nothing.
+
+**A-22 Save dialog**
+Given a character row,
+when I open “Browse…”, navigate to a directory, edit the filename, and confirm,
+then the row’s filename field and hidden directory field are updated without
+submitting the form.
+
+**A-23 ZIP collision names**
+Given two selected characters with the same edited filename,
+when I download the ZIP,
+then the entries are `name.xml` and `name_1.xml`.
+
+## 7. Test Plan
+
+| Layer | Tests |
+| --- | --- |
+| Parser | Name capture (plain and entity-split), missing name fallback, existing golden fixture |
+| Encoder | `encodeCharacter` bytes equal `tests/expected_character_id-00001_4.xml`; ZIP entry bytes match |
+| Filenames | Defaults, extension normalization, invalid names, reserved names, case-insensitive collisions, `_1` suffixes, ZIP names |
+| Views | Render each templ component; assert escaped XML, fragment markup, DESIGN classes |
+| Loader | Empty state, path load, browse listing, invalid path, second load returns 409 |
+| Handlers | Table-driven `httptest` for `/`, `/campaign`, `/browse`, `/save-dialog`, `/characters/{id}`, `/extract`, `/download` |
+| Extraction | `t.TempDir()` + `t.Chdir()`; chosen output dir, per-character dirs, filenames, bytes, no partial writes |
+| Paths | Missing/unwritable directory, relative path resolution, NUL rejection, ID separators |
+| Auth | Non-loopback token URL, cookie round-trip, 401, constant-time helper, loopback bypass |
+| Ports | Scan helper with occupied ports; all-busy error; explicit-address failure |
+| Security | Origin/`Sec-Fetch-Site` rejection, CSP/headers, cache headers |
+| Generated | `task generate-check` fails on stale/missing `*_templ.go` |
+| Server | Ephemeral `127.0.0.1:0`, startup log, graceful shutdown, `-race` |
+| Manual | Keyboard-only pass, screen-reader spot check, save dialog, four viewport widths, no external requests |
+
+Tests shall not depend on port 8080 being free. Tests that change directory must
+not run in parallel. Port-scan tests should inject a small range or use
+`net.Listen` fixtures rather than occupying 111 real ports.
+
+## 8. Out of Scope
+
+- Automatic file watching or reload; one campaign per process.
+- Switching campaigns after a successful load (restart instead).
+- Uploading `db.xml` contents from the browser; only server-side paths.
+- Per-character download endpoints; only the optional ZIP.
+- Custom file extensions or filename templates; output is always `.xml`.
+- Creating missing output directories.
+- Authentication database, multi-user sessions, TLS, or reverse-proxy setup.
+- Editing character data or writing back to `db.xml`.
+- Persisting checkbox selection, extraction history, or settings.
+- ZIP formats other than the selected-character archive.
+- Ruleset-aware skill enrichment or a configurable FG release string.
+- History/back-button integration via `hx-push-url`.
+- Auto-opening the browser.
+
+## 9. Implementation Plan
+
+### Phase 1 — Behavior-preserving refactor `[ ]`
+- [ ] Add `Name` to `Character`; capture `<name>` with accumulated `CharData`.
+- [ ] Extract `parse(filename, visit)` and `encodeCharacter(w, c)`.
+- [ ] Make `run` call `parse(file, writeCharacter)`.
+- [ ] Keep `writeCharacter` filename/overwrite behavior unchanged.
+- [ ] `task test` passes; golden file unchanged.
+
+### Phase 2 — Tooling and server skeleton `[ ]`
+- [ ] Add `--serve`, `-s`, `--addr`, `--help`; preserve `-v`/`--version`.
+- [ ] Validate flags; exit 2 for usage errors.
+- [ ] Implement port selection: default scan 8080–9090, explicit exact, all-busy error.
+- [ ] Add `github.com/a-h/templ` and the `tool` directive; commit `go.mod`/`go.sum`.
+- [ ] Add `task generate` and `task generate-check`; wire `build`/`test`.
+- [ ] Add `server.go`, `Campaign` state, router, timeouts, graceful shutdown.
+- [ ] Add `web/static/` embed tree; serve with content types and cache headers.
+- [ ] Log startup URL and absolute input path.
+
+### Phase 3 — Loader, browse, and preview `[ ]`
+- [ ] Implement `GET /`, `POST /campaign`, `GET /browse` with empty/loaded states.
+- [ ] Implement `GET /characters/{id}` with fragment negotiation.
+- [ ] Add `web/views/*.templ`: `Layout`, `Loader`, `Browse`, `CharacterList`, `CharacterDetail`, `ErrorPanel`; commit generated code.
+- [ ] Render fragments with `templ.Handler`, full pages with `Layout`.
+- [ ] Add `tokens.css` + `app.css` from DESIGN.md; `app.js` focus helper.
+- [ ] Vendor pinned htmx 4.x + license; load with `defer`.
+- [ ] Minimal nav: Library, Documentation, GitHub; responsive menu below 900px.
+- [ ] List rows, metadata, `<pre>` XML, empty states, active row.
+
+### Phase 4 — Selection, filenames, extraction, ZIP `[ ]`
+- [ ] Add checkbox form, per-character filename fields, hidden `dir_<ID>` fields.
+- [ ] Add “Browse…” save dialog backed by `GET /save-dialog` and app.js field fill.
+- [ ] Add “Extract selected”, “Extract all”, “Download ZIP”.
+- [ ] Add global output-directory field defaulting to the working directory.
+- [ ] Implement filename normalization, validation, and `_1`/`_2` auto-suffix.
+- [ ] Implement `POST /extract` with per-character directories and same-bytes semantics.
+- [ ] Implement `POST /download` with `archive/zip` and final names; no disk writes.
+- [ ] Render result fragment with count, resolved directories, and final filenames.
+- [ ] Add `hx-disable`, `hx-indicator`, `innerMorph`, `aria-live`.
+- [ ] Add “Extract this character” on the detail panel.
+
+### Phase 5 — Auth, hardening, tests, docs `[ ]`
+- [ ] Implement non-loopback token generation, URL, cookie, and middleware.
+- [ ] Origin/`Sec-Fetch-Site` checks; security and cache headers; CSP.
+- [ ] Add parser, encoder, view, loader, browse, extraction, ZIP, auth, port, and server tests.
+- [ ] Add CI `generate-check` and `-race` for server tests.
+- [ ] Run `gofmt`, `go vet ./...`, `task test`, `task build`; manual browser pass.
+- [ ] Update `README.md`, `docs-site/src/content/docs/command-reference.mdx`,
+  `quickstart.mdx`, and `usage-examples.mdx` with `--serve`; replace
+  “zero dependencies” claims with “single binary, no external runtime”.
+- [ ] Run `task docs-build`; update `AGENTS.md` repo map and generate commands.
+
+## 10. Definition of Done
+
+- [ ] All FR/NFR rows have passing automated or documented manual verification.
+- [ ] `task generate-check` passes; no stale `*_templ.go` files.
+- [ ] `task test` passes, including the unchanged golden test and `-race`.
+- [ ] `task build` produces a single binary that serves the UI with no external
+  files.
+- [ ] Only `github.com/a-h/templ` and its transitive modules were added to
+  `go.mod`; the `tool` directive pins the generator.
+- [ ] `go vet ./...` and `gofmt -l .` are clean.
+- [ ] `task docs-build` passes with the new command documented.
+- [ ] Manual checks: loader, browse, preview, filename overrides, save dialog,
+  collision suffixes, extraction to chosen directories, ZIP download, token
+  auth, 360/768/1024/1440 widths, keyboard-only flow, screen-reader
+  announcement, reduced motion.
+- [ ] `SPEC.md` status markers, `AGENTS.md`, and `DESIGN.md` are consistent.
+
+## 11. Decision Log
+
+| # | Decision | Resolution |
+| --- | --- | --- |
+| D-01 | Post-extraction behavior | UI chooses which characters to write, with editable filenames and per-character directories; result shows final paths |
+| D-02 | ZIP download | Optional, user-triggered `POST /download`; uses edited filenames; never automatic |
+| D-03 | Live reload | None; one campaign per process, restart to switch |
+| D-04 | Default port | Scan `127.0.0.1:8080–9090`; all busy → exit with `--addr` guidance |
+| D-05 | Explicit `--addr` | Bind exactly; fail if busy; port `0` allowed |
+| D-06 | Preview | Metadata (name, level, ID, prof bonus) + raw filtered XML |
+| D-07 | Server nav | Minimal: Library, Documentation, GitHub |
+| D-08 | Input selection | CLI path; if omitted, UI path field + in-app server file browser; no upload |
+| D-09 | Output directory | Global field defaults to CWD; optional per-character override via save dialog; must already exist |
+| D-10 | Non-loopback auth | Required token; URL query sets HttpOnly SameSite cookie and redirects |
+| D-11 | Binary artwork | Project logo + CSS gradients only; no raster Fantasy Grounds art |
+| D-12 | Browser launch | No auto-open; print the URL |
+| D-13 | View engine | `templ` with generated code committed and CI drift check |
+| D-14 | Static caching | `/static/*` = `public, max-age=86400`; HTML = `no-store` |
+| D-15 | Output filenames | Per-character editable field prefilled with `character_<ID>_<Level>.xml`, plus an in-app save dialog |
+| D-16 | Filename scope | Edited names apply to disk writes and ZIP entries |
+| D-17 | Name collisions | Auto-suffix `_1`, `_2`, … before `.xml` within the request |
+
+No open questions remain. New questions should be added here with a proposed
+default before implementation changes.

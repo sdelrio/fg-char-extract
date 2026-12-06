@@ -1,0 +1,514 @@
+# DESIGN.md — Visual & Interaction System
+
+Design contract for the documentation site and the htmx 4 UI that will ship
+inside the Go binary. Both surfaces must feel like one product.
+
+_Last updated: 2026-12-06_
+
+**Contents:** [Principles](#1-principles) ·
+[Source of Truth](#2-source-of-truth) · [Color](#3-color) ·
+[Typography](#4-typography) · [Shape & Spacing](#5-shape-depth-spacing) ·
+[Page Chrome](#6-page-chrome) · [Components](#7-component-library) ·
+[Motion](#8-motion) · [htmx 4](#9-htmx-4-integration-contract) ·
+[Content](#10-content-and-voice) · [Do / Don’t](#11-do--dont) ·
+[Checklist](#12-new-screen-checklist) · [Resolved Decisions](#13-resolved-design-decisions)
+
+## 1. Principles
+
+1. **Fantasy Grounds tabletop, not generic SaaS.** Black chrome, gold rules,
+   teal actions, painterly depth, condensed uppercase display type. The docs
+   site uses raster texture; the binary reproduces the feel with CSS gradients.
+2. **Dark only.** There is no light theme. Both Starlight themes already resolve
+   to the dark palette; the binary UI sets `color-scheme: dark`.
+3. **Content first.** Dense, readable text; decoration stays in bands, card
+   headers, and artwork margins.
+4. **One hypermedia stack.** Server-rendered HTML, htmx for partial updates, no
+   client-side framework, and no CSS/JS bundler. `templ` views are generated
+   into Go before `go build`.
+5. **Tokens, not copied pixels.** Reuse the variables and component classes
+   below. New one-off colors are a review failure.
+
+## 2. Source of Truth
+
+| Concern | Location |
+| --- | --- |
+| Palette + Starlight tokens | `docs-site/src/styles/custom.css` (`:root`) |
+| Layout primitives + components | `docs-site/src/styles/fg-char-extract.css` |
+| Header / footer / logo | `docs-site/src/components/{Header,Footer,Logo}.astro` |
+| Home page composition | `docs-site/src/components/home/*.astro` |
+| Docs cards | `docs-site/src/components/{Card,CardGrid}.astro` |
+| Fonts + site config | `docs-site/astro.config.mjs` |
+| Imagery | `docs-site/public/images/` |
+| Font licensing | `docs-site/FONT-LICENSES.md` |
+| Binary views | `web/views/*.templ` (composition) + `web/static/css/` (tokens/styles) |
+
+The binary should carry an extracted `tokens.css` plus an `app.css` that ports
+the shared components, rendered through `templ` components in `web/views/`. Do
+not import Astro-scoped styles; Astro compiles and scopes them. If values change
+in `custom.css`, update the binary copy in the same PR (or add a diff check).
+Editing the docs site itself also requires `docs-site/AGENTS.md`.
+
+## 3. Color
+
+### Core tokens
+
+```css
+:root {
+  color-scheme: dark;
+  --fgce-black: #101010;        /* nav, footer, deep bands */
+  --fgce-body: #171a21;         /* page base */
+  --fgce-slate: #3d4566;        /* gradient end, feature band */
+  --fgce-gold: #daa520;         /* rules, active nav, h2 */
+  --fgce-gold-bright: #ffc229;  /* section headings, hovers */
+  --fgce-teal: #006a74;         /* primary action, download */
+  --fgce-teal-light: #7ac5cc;   /* links, accent text */
+  --fgce-blue: #00bfff;         /* info edges, focus accents */
+  --fgce-card: #282d43;         /* card base */
+  --fgce-border: rgba(131, 131, 131, 0.7);
+  --fgce-font-heading: 'Poppins', sans-serif;
+  --fgce-font-body: 'Lato', sans-serif;
+}
+```
+
+| Role | Value |
+| --- | --- |
+| Primary text | `#e9e9e9` |
+| Heading / strong text | `#ffffff` |
+| Muted text | `#b9b9b9` |
+| Inline code text | `#ffd47d` |
+| Success / positive | `#00d740`, deep `#4c6b22`, edge `#beee11` |
+| Info / note | `#0084ff`, deep `#16286f`, button `#617ce8` |
+| Caution | `#817200` band, `#daa520` edge |
+| Danger | `#ff5b60` |
+| Hover orange | `#d17600` (buttons only) |
+| Dropdown surface | `#151515`, hover `#252525`, divider `#616161` |
+
+Semantic mapping: gold = brand/selection, teal = primary action, blue = info,
+green = success/extract, brown-gold = caution/share, red = error only.
+
+### Background system
+
+The docs page is never flat black. It is a fixed, viewport-sized art layer over a
+vertical gradient:
+
+```css
+background-image:
+  url('/images/fgce-body-bg-moon-book-sheet.webp'),
+  linear-gradient(180deg, #101010, #171a21, #3d4566);
+```
+
+Use `body::before { position: fixed; inset: 0; z-index: -1; }` — never
+`background-attachment: fixed`, which re-rasterises the full artwork on scroll.
+On dense/app pages, wash the content pane with `rgba(13, 15, 21, 0.9)`.
+
+Docs assets live under the `/fg-char-extract/` base path; the binary serves its
+embedded assets from `/static/`. Keep those base paths in `app.css` and never
+hardcode the docs base path into embedded UI URLs.
+
+The docs site also paints `fgce-body-bg-moon-book-sheet.webp`; the binary does
+**not** bundle that raster art. It uses the same gradient plus a subtle vignette
+so downloaded builds stay logo-and-gradient only (SPEC D-11).
+
+Section bands alternate: `#101010` → `#171a21` → `#3d4566`, separated by a 3px
+gold rule for major transitions.
+
+### Contrast guardrails
+
+- Body text `#e9e9e9` on `#171a21`, gold headings, and teal-light links pass
+  WCAG AA.
+- White text on the mac/linux button fills (`#9f9f9f`, `#b48c00`) and the
+  `#d17600` hover orange is borderline for small text — darken those fills or
+  use a dark label in new UI.
+- Never signal status with color alone; pair it with text or an icon.
+
+## 4. Typography
+
+| Role | Font | Size / line | Treatment |
+| --- | --- | --- | --- |
+| Display / section heading | Poppins 700 | 32px / 1.2 | Uppercase, gold or gold-bright, centered |
+| Page H1 | Poppins 700 | 32–40px / 1.2 | Uppercase, white |
+| H2 (docs) | Poppins 700 | 1.75rem | Uppercase, gold, 1px gold underline |
+| H3 | Poppins 700 | 1.3rem | Gold-bright |
+| H4 / eyebrow | Poppins 700 | 1.1rem / 12px | Uppercase, teal-light or gold, +0.06em tracking |
+| Card / panel title | Poppins 700 | 23–28px | Uppercase, white |
+| Body (docs) | Lato 400 | 17px / 1.7 | `#e9e9e9` |
+| Lead / subtitle | Lato 400 | 18px / 24px | White, centered |
+| UI body | Lato 400 | 16px / 24px | `#e9e9e9` |
+| Small / helper | Lato 400 | 15px / 1.5 | `#b9b9b9` |
+| Button label | Poppins 700 | 12–14px | Uppercase |
+| Legal / meta | Lato 700 | 12px / 1.5 | Uppercase, white |
+| Code | OS mono stack | 0.85em | `#ffd47d` on `#232838` |
+
+- Headings use Poppins with `letter-spacing: 0.01em`; labels and nav use wider
+  tracking (`0.04–0.06em`).
+- Body copy is sentence case. Uppercase is reserved for headings, labels,
+  buttons, and nav.
+- Links are `--fgce-teal-light` with a 45%-opacity underline; hover turns
+  `--fgce-gold-bright` and solid.
+- Fonts are OFL-1.1. For the binary, self-host WOFF2 files (Poppins 400/700/900,
+  Lato 300/400/700/900) with `font-display: swap`; do not depend on Google
+  Fonts at runtime. Ship `OFL.txt` beside them, as `FONT-LICENSES.md` requires.
+
+## 5. Shape, Depth, Spacing
+
+| Token | Value |
+| --- | --- |
+| FG card radius | `24px 24px 6px 6px` |
+| Button radius | `8px` (hero), `24px 24px 6px 6px` (small) |
+| Input radius | `6–8px` |
+| Panel radius | `10–16px` (docs), `24px 24px 6px 6px` (FG panels) |
+| Hairline | `1px solid rgba(131, 131, 131, 0.35–0.7)` |
+| Nav rule | `1.5px solid #daa520` |
+| Menu shadow | `0 4px 8px 16px rgba(0, 0, 0, 0.3)` |
+| Hover lift | `filter: brightness(1.08–1.1)` or `translateY(-1px)` |
+
+Spacing scale: `4, 8, 12, 16, 24, 32, 40, 48, 64, 80, 120` px.
+Containers: page `1400px` (24px gutters), section copy `1180–1240px`, docs prose
+`50rem`, sidebar/TOC chrome outside that. Section padding is typically `40–80px`
+vertical; hero/feature bands may reach `120px`.
+
+Breakpoints: `479px`, `767–800px`, `900px`, `1024px`, `1200px`, `72rem`.
+Mobile-first is preferred; the existing CSS uses max-width queries, so match the
+same widths rather than inventing a second grid.
+
+## 6. Page Chrome
+
+### Header
+
+- 61px black bar, 1.5px gold bottom rule, `position` sticky/fixed as in docs.
+- Brand: inline SVG logo at 46px high (52px in footer), left aligned.
+- Nav: Poppins 15px uppercase white; hover/active gold; 13px below 1200px.
+- The binary uses the minimal product nav: **Library**, **Documentation**
+  (published docs site), **GitHub**. No dropdowns and no Download button.
+- Download is a teal filled pill (`8px` radius) with white text on the docs
+  site only.
+- Search sits at the far right; at ≤900px collapse nav into the existing
+  `<details>` menu pattern. Do not add a second menu button.
+- Dropdowns: `#151515`, gold border, 235px min width, uppercase Lato 13px
+  links, `#252525` hover, gold active.
+
+### Footer
+
+- `#101010`, 40px/24px padding, 1400px row: logo, one-line disclaimer, GitHub
+  icon + legal links.
+- Disclaimer is mandatory: **“FG Character Extractor is an unofficial community
+  tool and is not affiliated with SmiteWorks.”**
+- Legal links: GitHub · Report an Issue · Releases · Fantasy Grounds, 12px
+  uppercase, white → gold hover.
+
+### App shell (binary)
+
+Match the docs chrome exactly, then use a single 1400px content column:
+
+```html
+<body class="fgce-app">
+  <div class="fgce-bg" aria-hidden="true"></div>
+  <header class="fgce-topbar">…logo, nav, status…</header>
+  <main id="main" class="fgce-container">
+    <p class="fgce-eyebrow">Extract</p>
+    <h1 class="fgce-page-title">Character Sheets</h1>
+    <section class="fgce-panel">…htmx target…</section>
+  </main>
+  <footer class="fgce-footer">…</footer>
+</body>
+```
+
+Use the same bands, page title block (gold eyebrow, white uppercase H1, lead
+subtitle), and `fgce-panel` for tools/results. Keep app pages denser than the
+marketing home page: no hero art behind forms.
+
+**Loader state:** when no campaign is loaded, the main column centers one
+`fgce-panel` with the heading “Load a Campaign”, a path input, a primary
+“Load” button, and a secondary “Browse…” button. The same header and footer
+remain. The in-app file browser uses this panel pattern: current path, parent
+link, directory rows, and file rows with a “Use this file” action. Empty and
+error states keep the panel visible; never render a blank page.
+
+## 7. Component Library
+
+### Buttons
+
+| Class | Spec |
+| --- | --- |
+| `.fgce-hero-button` | 170×48px, teal `#006a74`, 1px blue edge, 8px radius, 14px Poppins uppercase |
+| `.fgce-hero-button--black` | `#010101` fill; hover teal |
+| `.fgce-hero-button--purple` | `#490074` fill, `#aa00ff` edge |
+| `.fgce-hero-button--wide` | 250px wide |
+| `.fgce-button` | min 40px high, 8×14px padding, FG card radius, 12px uppercase |
+| `.fgce-button--green` | `#4c6b22` fill, `#beee11` edge |
+| `.fgce-button--blue` | `#16286f` fill, `#617ce8` edge |
+| `.fgce-button--purple` | `#490074` fill, `#aa00ff` edge |
+
+`--win` is referenced in `StartSteps.astro` but has no rule yet; it currently
+inherits the default teal. Add a real value or remove the modifier.
+
+States: hover brightens or turns orange `#d17600` (hero); active presses
+without moving layout; disabled is 45% opacity, `cursor: not-allowed`, no hover;
+focus-visible is a 2px gold-bright outline with 2px offset. Every icon-only
+button needs an `aria-label`.
+
+### Panels and cards
+
+- **FG panel:** `24px 24px 6px 6px`, black base, 1px colored top edge, inner
+  padding 28px. The docs site fills panels with `blue-texture.jpg` (or
+  green/brown); the binary uses gradient equivalents so no raster art ships:
+  blue `linear-gradient(180deg, rgba(0,106,116,.35), rgba(0,0,0,.9))`, green
+  with `rgba(0,100,27,.35)`, brown with `rgba(129,114,0,.35)`.
+- **Panel header band:** full-bleed, 8px 20px padding, colored translucent fill
+  (`rgba(0,106,116,.75)` blue, `rgba(0,100,27,.6)` green,
+  `rgba(129,114,0,.6)` brown), white Poppins uppercase title.
+- **Step badge:** 30px circle overlapping the header at `left: -16px`, 1px
+  colored ring, radial fill.
+- **Docs card:** 1px gray border, 10–16px radius, `#282d43` base, title white,
+  description `#e9e9e9`, hover border `#67c1f5` + brightness. Grid: 1 / 2 / 3
+  columns at 50rem / 72rem.
+- Cards are links only when the whole card navigates; otherwise use a normal
+  `div` and put actions in the footer.
+
+### Forms
+
+- Field background `rgba(0, 0, 0, 0.35)` or `#0d0f15`; 1px gray border;
+  6–8px radius; white 16px Lato text; 12px vertical padding.
+- Label: Poppins 12px uppercase, gold, 0.06em tracking, 8px below.
+- Helper: 13–15px `#b9b9b9`. Error: `#ff5b60` text + 1px red border + icon.
+- Focus: gold-bright border and 2px outline; never remove the outline.
+- File inputs and selects follow the same surface; style the native control
+  rather than hiding it.
+- Pair every input with a visible label; placeholders are examples, not labels.
+
+### Filename field and save dialog
+
+- Each character row shows a monospace filename input prefilled with
+  `character_<ID>_<Level>.xml`, plus a small secondary “Browse…” button.
+- The input uses the standard field surface, 8px radius, and `text-overflow:
+  ellipsis`; it must remain readable at 360px (full width beneath the row
+  metadata).
+- The save dialog is a native `<dialog>`: dim backdrop
+  (`rgba(10, 12, 18, 0.72)`), FG panel surface
+  (`24px 24px 6px 6px`), gold 1px border, 560px max width, 24px padding.
+- Dialog structure: header band “Save <character>”, current directory path,
+  parent/directory rows (40px, folder glyph), filename field, and a footer with
+  “Cancel” (ghost) and “Use this location” (primary teal).
+- Clicking a directory navigates within the dialog via htmx; the filename field
+  keeps its value. “Use this location” closes the dialog and fills the row's
+  visible filename and hidden directory fields. It never submits or writes.
+- Without JavaScript, Browse buttons stay hidden and the inline fields work with
+  the global output directory.
+- Mobile: dialog becomes a full-width sheet with 16px margins; actions stack.
+
+### Tables
+
+Black `#101010` header, Poppins 0.8rem uppercase white, 1px
+`rgba(131,131,131,.28)` row rules, 10px radius with `overflow: hidden`.
+Numeric columns right-align; use tabular figures if available. On narrow
+screens, allow horizontal scroll inside a bordered container rather than
+dropping columns.
+
+### Code
+
+Inline: `#232838`, 4px radius, `#ffd47d`, 0.85em. Blocks: `#0d0f15`, 10px
+radius, 1px `rgba(131,131,131,.35)`, 1rem padding. Preserve whitespace and add
+a copy affordance only if it is keyboard reachable.
+
+### Asides
+
+Note = blue panel + teal band + blue top edge; tip = green panel + green band;
+caution = darkened brown panel + gold edge; danger = red left border. The docs
+site uses textures; the binary uses the gradient equivalents from §7. Titles are
+Poppins uppercase. Keep body text at AA contrast.
+
+### Disclosure / FAQ
+
+`<details>` with 1px teal border, `rgba(0,0,0,.45)` surface, 8px radius,
+16px/20px summary padding, Poppins 1.35rem white summary, green `+` / `–`
+marker (`#beee11`). Use native disclosure for FAQ and advanced options.
+
+### Feedback states
+
+- **Loading:** inline gold spinner + `role="status"` text (“Extracting…”);
+  dim the target with 60% opacity, never blank the page.
+- **Success:** green left edge, check icon, short result + next action.
+- **Error:** red left edge, plain-language cause + recovery step; raw Go errors
+  belong in logs, not the UI.
+- **Empty:** project logo at ≤160px (or a CSS gradient emblem), Poppins
+  heading, one sentence, primary action. No fake data. The docs site may use the
+  emblem art; the binary must not.
+- **Progress:** determinate bar for known counts; gold fill on `#0d0f15` track.
+
+### Icons and imagery
+
+Inline SVG only, 20–24px, 2px `currentColor` stroke, round caps/joins. Use the
+project logo (dice + wordmark) everywhere; never redraw it. The docs site may
+also use the moon-book background, blue/green/brown textures, books/engine-tree/
+go emblems, covers, and D&D 5e game art. Artwork is accent material: keep text
+off busy areas and add a dark overlay when necessary. Every `<img>` needs
+dimensions, `alt` (empty for decorative), and lazy loading below the fold.
+
+**Binary asset policy (SPEC D-11):** the distributed binary ships only the
+project logo/favicon, self-hosted fonts, and CSS gradients. It does **not**
+bundle Fantasy Grounds raster art, covers, textures, or emblems. Confirm
+redistribution rights before changing this; docs-site clearance does not cover
+an executable.
+
+**Asset delivery:** CSS, JavaScript, images, and fonts are served from
+`/static/*` with `Cache-Control: public, max-age=86400`; HTML is always
+`no-store`. Do not mark assets `immutable` unless their URLs carry a build
+version. Changing a CSS file changes the same URL, so a 24-hour window is the
+safe default.
+
+## 8. Motion
+
+- Color/border/background: `0.15s ease`. Shadow/gap: `0.2s ease`.
+- Hover lift: `translateY(-1px)` maximum; no bouncing or scale above 1.02.
+- No parallax, autoplay, or scroll-jacking.
+- Respect `prefers-reduced-motion: reduce`: disable transforms, view
+  transitions, and non-essential transitions.
+- htmx swaps should settle quickly; htmx 4 defaults to a 1ms settle delay. Do
+  not add artificial delays.
+
+## 9. htmx 4 Integration Contract
+
+The binary embeds htmx 4.x (pin an exact version) and serves it locally. No CDN,
+no inline scripts. htmx 4 is fetch-based, inherits attributes only explicitly,
+and swaps error responses by default.
+
+### Markup rules
+
+- Put shared behavior on a container with the `:inherited` suffix, or repeat it
+  on each control. Implicit inheritance from htmx 2 does not apply:
+
+  ```html
+  <section hx-target:inherited="#results" hx-swap:inherited="innerMorph">
+    <button hx-get="/characters">Refresh</button>
+  </section>
+  ```
+
+- Prefer `innerMorph` for result panels and forms that must preserve focus,
+  scroll, and input state; `outerHTML` for replacing a whole panel;
+  `beforeend` for append-only logs.
+- Use real `href`, `action`, and `method` attributes so forms and links still
+  work without JavaScript. htmx 4's `hx-action` / `hx-method` can enhance them,
+  but progressive enhancement comes first.
+- htmx 4 renames: `hx-ignore` opts out of processing; `hx-disable` disables the
+  elements matched by its selector during a request (formerly
+  `hx-disabled-elt`). Do not use htmx 2 names.
+- Multi-target responses use `<hx-partial>` or `hx-swap-oob`; remember the main
+  swap now happens before out-of-band swaps.
+- `hx-delete` does not include enclosing form data; add
+  `hx-include="closest form"` when needed.
+- Use `hx-sync="this:drop"` (or `replace`) on forms to prevent duplicate
+  submissions; the `queue` trigger modifier is gone.
+- Views are `templ` components (SPEC §4.10). templ escapes interpolated values
+  automatically; never use `templ.Raw` for character XML. Inject htmx attributes
+  as normal templ attributes, and use `templ.URL` for dynamic URLs.
+- The save dialog is a `GET /save-dialog` fragment rendered into a `<dialog>`.
+  Directory rows use `hx-get`; confirming only copies values into the form via
+  `app.js`. The server never writes from this route.
+- Keep `style-src 'self'` workable: no inline `style` attributes or `<style>`
+  blocks. Indicator and state styles live in `app.css`; configure htmx with
+  `includeIndicatorCSS: false`.
+
+### Request lifecycle
+
+```html
+<form hx-post="/extract"
+      hx-target="#results"
+      hx-swap="innerMorph"
+      hx-disable="find button, find input"
+      hx-indicator="#extract-spinner"
+      hx-status:422="swap:innerHTML target:#form-errors">
+  …
+</form>
+
+<div id="extract-spinner" class="htmx-indicator" role="status">
+  <span class="fgce-spinner" aria-hidden="true"></span> Extracting…
+</div>
+```
+
+- Return full HTML for normal navigation and fragments when
+  `HX-Request: true`; set `Vary: HX-Request`.
+- htmx 4 swaps `4xx`/`5xx` bodies. Return a styled error fragment with a
+  meaningful status, or set `hx-status:5xx="swap:none"` for fatal failures.
+  Use `422` + `hx-status:422` for validation summaries.
+- `204` and `304` never swap; use `204` for “nothing changed”.
+- The default request timeout is 60s. For long extractions prefer streaming
+  (SSE extension) or polling; if raising the timeout, state it in the UI.
+- htmx 4 drops the localStorage history cache; use `hx-push-url` only for
+  states that can be re-fetched, and never for transient job progress.
+
+### Feedback and accessibility
+
+- Set `aria-busy="true"` on the busy region; announce completion via a polite
+  `aria-live` region.
+- Move focus to the result heading or first error after a swap; preserve focus
+  inside morphing forms.
+- Disabled controls must remain readable; combine `hx-disable` with visible
+  loading text.
+- Keep `htmx-indicator` styling in CSS (`.htmx-indicator` hidden by default,
+  shown on `.htmx-request`), not inline styles.
+- If a strict CSP is used, load htmx from `'self'` and either avoid `hx-on` or
+  add the htmx CSP extension. No `unsafe-eval` in the default policy.
+
+## 10. Content and Voice
+
+- Direct, practical, tabletop-literate; second person (“you”, “your table”).
+- Lead with the action: “Point the extractor at `db.xml`”, not “The tool
+  facilitates extraction”.
+- Uppercase for labels and section headings only; never set paragraphs in
+  uppercase.
+- Errors: what happened → why → what to do. No stack traces, exit codes alone,
+  or raw decoder messages in the primary UI.
+- Keep the unofficial/SmiteWorks disclaimer in the footer of every surface.
+- Use the product name **FG Character Extractor**; `fg-char-extract` is the
+  binary/module name.
+
+## 11. Do / Don’t
+
+| Do | Don’t |
+| --- | --- |
+| Reuse `--fgce-*` tokens and `fgce-` classes | Introduce Tailwind/Material/Bootstrap |
+| Dark surfaces with gold rules | Light backgrounds or pure white panels |
+| FG card radius `24/24/6/6` | Generic 32px rounded rectangles |
+| Poppins uppercase headings + Lato body | New display/body typefaces |
+| Gold focus outlines | Browser-default blue focus rings |
+| Inline SVG icons from the existing set | Emoji as icons or an icon font |
+| Server-rendered fragments | Client-side JSON rendering |
+| Art as accent with overlay | Full-bleed art behind dense forms |
+| Test at 360/768/1024/1440 | Assume desktop only |
+
+## 12. New-Screen Checklist
+
+- [ ] Tokens and `fgce-` component CSS loaded; no new hex values.
+- [ ] Header 61px with gold rule and logo; docs nav or minimal product nav;
+  mobile menu works and does not duplicate Starlight's toggle.
+- [ ] Page title block: gold eyebrow, white uppercase H1, lead subtitle.
+- [ ] Content capped at 1400px; prose capped at 50rem where appropriate.
+- [ ] Fixed background layer; content washed on dense pages; binary uses
+  gradient only.
+- [ ] Loader, file browser, empty preview, and no-campaign states designed.
+- [ ] Output-directory field and “Download ZIP” action are visible and clearly
+  optional.
+- [ ] Buttons, inputs, tables, asides, and disclosures use the specs above.
+- [ ] Loading, success, error, empty, and disabled states designed.
+- [ ] htmx 4 attributes only (`:inherited`, `hx-disable`, `hx-ignore`,
+  `hx-status`), no htmx 2 names.
+- [ ] Works without JavaScript via native forms and links.
+- [ ] `aria-live`, focus management, `aria-busy`, and labels verified.
+- [ ] Reduced-motion behavior verified.
+- [ ] Footer disclaimer present; asset/font licenses respected.
+- [ ] Checked at 360, 768, 1024, and 1440px with no horizontal scroll.
+
+## 13. Resolved Design Decisions
+
+All visual decisions are settled; the authoritative log is SPEC §11.
+
+- **Nav:** minimal product nav — Library, Documentation, GitHub (D-07).
+- **Artwork:** project logo + CSS gradients only in the binary; no raster
+  Fantasy Grounds art (D-11).
+- **Preview:** metadata + raw filtered XML (D-06).
+- **Stack:** `net/http` + `templ` components + embedded htmx 4 (D-13).
+- **Loader:** path field + in-app server file browser, no upload (D-08).
+- **Output:** directory field defaulting to CWD; “Download ZIP” is optional and
+  user-triggered (D-09, D-02).
+
+Log new design questions in SPEC §11 before implementing them.
