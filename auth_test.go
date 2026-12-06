@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -288,6 +290,91 @@ func TestCSRFOrigin(t *testing.T) {
 	})
 }
 
+// TestNativeFormPostOriginNull reproduces the browser behavior behind issue
+// #30: a document served under `Referrer-Policy: no-referrer` sends
+// `Origin: null` on native form POSTs while still marking them
+// `Sec-Fetch-Site: same-origin`. Native forms must keep working end to end.
+func TestNativeFormPostOriginNull(t *testing.T) {
+	newNativeForm := func(target string, form url.Values) *http.Request {
+		req := httptest.NewRequest(http.MethodPost, target, strings.NewReader(form.Encode()))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.Header.Set("Origin", "null")
+		req.Header.Set("Sec-Fetch-Site", "same-origin")
+		return req
+	}
+
+	t.Run("loader load succeeds", func(t *testing.T) {
+		s := newServer(false)
+		rec := httptest.NewRecorder()
+		s.ServeHTTP(rec, newNativeForm("/campaign", url.Values{"path": {"tests/db.xml"}}))
+
+		if rec.Code != http.StatusSeeOther {
+			t.Fatalf("status = %d, want 303; body: %s", rec.Code, rec.Body.String())
+		}
+		if s.Campaign() == nil {
+			t.Error("native form load did not load the campaign")
+		}
+		if got := rec.Header().Get("Referrer-Policy"); got != "same-origin" {
+			t.Errorf("Referrer-Policy = %q, want same-origin", got)
+		}
+	})
+
+	t.Run("download zip succeeds", func(t *testing.T) {
+		s := loadedServer(t, twoCharacterFixture(t))
+		rec := httptest.NewRecorder()
+		s.ServeHTTP(rec, newNativeForm("/download", url.Values{
+			"id":        {"id-a", "id-b"},
+			"file_id-a": {"alice.xml"},
+			"file_id-b": {"bob.xml"},
+		}))
+
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200; body: %s", rec.Code, rec.Body.String())
+		}
+		if ct := rec.Header().Get("Content-Type"); ct != "application/zip" {
+			t.Errorf("Content-Type = %q, want application/zip", ct)
+		}
+		if !strings.HasPrefix(rec.Body.String(), "PK") {
+			t.Error("response is not a ZIP archive")
+		}
+	})
+
+	t.Run("no-js extract succeeds", func(t *testing.T) {
+		s := loadedServer(t, twoCharacterFixture(t))
+		out := t.TempDir()
+		rec := httptest.NewRecorder()
+		s.ServeHTTP(rec, newNativeForm("/extract", url.Values{
+			"all":       {"1"},
+			"out":       {out},
+			"file_id-a": {"alice.xml"},
+			"file_id-b": {"bob.xml"},
+		}))
+
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200; body: %s", rec.Code, rec.Body.String())
+		}
+		for _, name := range []string{"alice.xml", "bob.xml"} {
+			if _, err := os.Stat(filepath.Join(out, name)); err != nil {
+				t.Errorf("missing extracted file %s: %v", name, err)
+			}
+		}
+	})
+
+	t.Run("null origin without same-origin signal is rejected", func(t *testing.T) {
+		form := url.Values{"path": {"tests/db.xml"}}
+		req := httptest.NewRequest(http.MethodPost, "/campaign",
+			strings.NewReader(form.Encode()))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.Header.Set("Origin", "null")
+		rec := httptest.NewRecorder()
+		newServer(false).ServeHTTP(rec, req)
+
+		if rec.Code != http.StatusForbidden {
+			t.Fatalf("status = %d, want 403", rec.Code)
+		}
+	})
+}
+
 func TestSameOriginRequest(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -301,6 +388,9 @@ func TestSameOriginRequest(t *testing.T) {
 		{name: "post same origin", method: http.MethodPost, origin: "http://example.com", want: true},
 		{name: "post other origin", method: http.MethodPost, origin: "http://evil.example", want: false},
 		{name: "post null origin", method: http.MethodPost, origin: "null", want: false},
+		{name: "post null origin same-origin header", method: http.MethodPost, origin: "null", fetSite: "same-origin", want: true},
+		{name: "post null origin same-site header", method: http.MethodPost, origin: "null", fetSite: "same-site", want: false},
+		{name: "post null origin cross-site header", method: http.MethodPost, origin: "null", fetSite: "cross-site", want: false},
 		{name: "post cross-site header", method: http.MethodPost, fetSite: "cross-site", want: false},
 		{name: "post same-site header", method: http.MethodPost, fetSite: "same-site", want: true},
 		{name: "put other origin", method: http.MethodPut, origin: "http://evil.example", want: false},
@@ -396,8 +486,8 @@ func assertSecurityHeaders(t *testing.T, rec *httptest.ResponseRecorder) {
 	if got := rec.Header().Get("X-Content-Type-Options"); got != "nosniff" {
 		t.Errorf("X-Content-Type-Options = %q, want nosniff", got)
 	}
-	if got := rec.Header().Get("Referrer-Policy"); got != "no-referrer" {
-		t.Errorf("Referrer-Policy = %q, want no-referrer", got)
+	if got := rec.Header().Get("Referrer-Policy"); got != "same-origin" {
+		t.Errorf("Referrer-Policy = %q, want same-origin", got)
 	}
 }
 

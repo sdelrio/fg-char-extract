@@ -110,7 +110,7 @@ feature targets the following layout:
 | `web/static/` | embedded `tokens.css`, `app.css`, `app.js`, vendored htmx 4.0.2, fonts, logo |
 | `main_test.go`, `main_flags_test.go`, `server_test.go`, `server_phase3_test.go`, `extract_test.go`, `auth_test.go` | golden CLI test, flag/exit-code tests, handler/server tests, extraction/ZIP tests, auth/CSRF/header/path tests |
 | `tests/` | `db.xml` fixture and expected output |
-| `scripts/` | `update-htmx.mjs`; optional `ui-smoke.mjs` (Lightpanda) and `ui-visual.mjs` (Playwright) harnesses |
+| `scripts/` | `update-htmx.mjs`; optional `ui-smoke.mjs` (Lightpanda + real Chrome form POSTs) and `ui-visual.mjs` (Playwright) harnesses |
 | `Taskfile.yml` | build, generate, generate-check, cross-build, test, UI smoke/visual, docs, clean |
 | `docs-site/` | Astro/Starlight documentation (own rules) |
 | `.github/workflows/` | PR checks, Pages, release-please |
@@ -320,8 +320,8 @@ Request/response details:
   - `400` missing/invalid path, missing output directory, invalid filename,
     no selection, malformed form, or unknown ID.
   - `401` missing/invalid token on non-loopback.
-  - `403` cross-origin unsafe request (`Origin` mismatch or
-    `Sec-Fetch-Site: cross-site`).
+  - `403` cross-origin unsafe request (`Origin` mismatch, `Origin: null`
+    without `Sec-Fetch-Site: same-origin`, or `Sec-Fetch-Site: cross-site`).
   - `404` unknown character, or detail route with no campaign loaded.
   - `405` wrong method.
   - `409` campaign already loaded.
@@ -435,8 +435,10 @@ func writeCharacter(c *Character) error
 - No authentication database, cookies, or persistence on loopback.
 - Reject unsafe requests (`POST`, `PUT`, `PATCH`, `DELETE`) when `Origin` is
   present and does not match the request host/scheme; also reject
-  `Sec-Fetch-Site: cross-site`. A rejection returns `403` with an HTML error
-  page. This blocks drive-by form posts.
+  `Sec-Fetch-Site: cross-site`. A literal `Origin: null` is accepted only when
+  `Sec-Fetch-Site` is `same-origin`, which is how browsers label native form
+  POSTs from a document with a restrictive referrer policy. A rejection returns
+  `403` with an HTML error page. This blocks drive-by form posts.
 - Server-side paths are user-controlled by design: the file browser and output
   field can read/write any path the process can access. Restrict operations to
   regular files/directories, resolve to absolute paths, reject NUL bytes, and
@@ -446,8 +448,12 @@ func writeCharacter(c *Character) error
   entries are final base names only. Character IDs never become path segments.
 - HTML is rendered with `templ`; expressions are escaped by default.
   `templ.Raw` is forbidden for character XML or user data.
-- Set `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, and:
+- Set `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, and:
   `Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'`.
+  `same-origin` keeps a real `Origin`/`Referer` on same-origin native form
+  POSTs while still withholding them from cross-origin requests. `no-referrer`
+  makes Chrome send `Origin: null` on those POSTs and broke the loader and ZIP
+  download (see D-31).
 - No inline `style` attributes or `<style>` blocks. Put rules in `/static/css/`;
   set `includeIndicatorCSS: false` through the htmx config meta tag and style
   `.htmx-indicator` in `app.css`.
@@ -611,7 +617,7 @@ save dialog after an htmx swap.
 | NFR-02 | htmx, CSS, fonts, and the logo shall be embedded with `go:embed`; no runtime network access. | `TestNoExternalAssets` |
 | NFR-03 | htmx shall be pinned to a specific 4.x version with its license in `web/static/js/`. | `TestNoExternalAssets` + repo review |
 | NFR-04 | Dynamic pages shall set the security headers and CSP in §4.8. | `TestSecurityHeaders` |
-| NFR-05 | Cross-origin `POST` requests shall be rejected. | `TestCSRFOrigin`, `TestSameOriginRequest` |
+| NFR-05 | Cross-origin `POST` requests shall be rejected while same-origin native form posts (including `Origin: null` + `Sec-Fetch-Site: same-origin`) succeed. | `TestCSRFOrigin`, `TestSameOriginRequest`, `TestNativeFormPostOriginNull` |
 | NFR-06 | List rendering shall not re-serialize character XML. | Code review |
 | NFR-07 | The UI shall pass the accessibility checks in §4.9. | Manual checklist |
 | NFR-08 | The UI shall match DESIGN.md at 360, 768, 1024, and 1440px. | Manual checklist |
@@ -707,13 +713,15 @@ Loopback binds work without a token.
 **A-26 Cross-origin POST**
 Given a loaded server,
 when a browser submits a form from another origin or with
-`Sec-Fetch-Site: cross-site`,
+`Sec-Fetch-Site: cross-site` or a bare `Origin: null`,
 then the request returns `403` and changes no state.
+Native form POSTs that Chrome sends as `Origin: null` with
+`Sec-Fetch-Site: same-origin` succeed (loader, extract, and ZIP download).
 
 **A-27 Security headers**
 Given any response,
 then it carries the §4.8 CSP, `X-Content-Type-Options: nosniff`, and
-`Referrer-Policy: no-referrer`; HTML has no inline styles and the layout includes
+`Referrer-Policy: same-origin`; HTML has no inline styles and the layout includes
 the htmx config meta with `includeIndicatorCSS: false`.
 
 **A-15 Port fallback**
@@ -793,10 +801,10 @@ with the character count, and SIGINT shuts down within 5 seconds.
 | Paths | Campaign path resolved to absolute; duplicate IDs rejected; `TestPathValidation` covers NUL paths for browse, save dialog, and campaign loading |
 | Auth | `TestGenerateToken`, `TestTokensEqual`, `TestAuthenticatedURL`, `TestStartupAuth`, `TestTokenAuth` (query token, cookie round-trip, static assets, 401, tampered cookie), `TestLoopbackNoToken` |
 | Ports | `TestListenExplicit`, `TestListenScansRange` (injected range), `TestListenAllBusy`, `TestListenExplicitBusy` |
-| Security | `TestCSRFOrigin`, `TestSameOriginRequest`, `TestSecurityHeaders`, `TestNoInlineStyles`, cache headers |
+| Security | `TestCSRFOrigin`, `TestSameOriginRequest`, `TestNativeFormPostOriginNull`, `TestSecurityHeaders`, `TestNoInlineStyles`, cache headers |
 | Generated | `task generate-check` fails on stale/missing `*_templ.go`; CI runs it before tests |
 | Server | `TestHTTPServerTimeouts`, `TestLoadCampaign`, `TestServeBadFileBeforeListen`, `TestServeGracefulShutdown`, `TestServerShowsVersion`, `-race` |
-| Browser (optional) | `task ui-smoke` (Lightpanda: app.js/htmx boot, accessibility labels, save dialog, extraction) and `task ui-visual` (Playwright screenshots at 360/768/1024/1440); both skip cleanly when the tool is absent |
+| Browser (optional) | `task ui-smoke` (Lightpanda: app.js/htmx boot, accessibility labels, save dialog, extraction; Chrome when installed: native loader and Download ZIP form POSTs) and `task ui-visual` (Playwright screenshots at 360/768/1024/1440); both skip cleanly when the tool is absent |
 | Manual | Keyboard-only pass, screen-reader spot check, save dialog, four viewport widths, no external requests |
 
 Tests shall not depend on port 8080 being free. Tests that change directory must
@@ -806,10 +814,13 @@ not run in parallel. Port-scan tests should inject a small range or use
 Optional browser checks are local-only and never required by CI. `task ui-smoke`
 uses Lightpanda's CDP endpoint and patches `Headers.prototype[Symbol.iterator]`
 in the test page because htmx 4 iterates response headers; the patch is test
-harness code, not production code. `task ui-visual` uses the Playwright CLI and
-writes review screenshots under `dist/ui-screenshots/`. Both tasks skip with an
-instruction when their tool or browser binaries are unavailable. Curl remains
-useful for HTTP status/header checks but cannot verify the rendered DOM.
+harness code, not production code. When Chrome or Chromium is installed,
+`task ui-smoke` also drives a real browser to submit the loader and ZIP
+download forms natively, covering the `Origin: null` regression from issue #30.
+`task ui-visual` uses the Playwright CLI and writes review screenshots under
+`dist/ui-screenshots/`. Both tasks skip with an instruction when their tool or
+browser binaries are unavailable. Curl remains useful for HTTP status/header
+checks but cannot verify the rendered DOM or browser referrer policy.
 
 ## 8. Out of Scope
 
@@ -882,6 +893,9 @@ useful for HTTP status/header checks but cannot verify the rendered DOM.
 - [x] Add CI `generate-check` and `go test -race ./...`.
 - [x] Show the build version in the full-page footer.
 - [x] Run `gofmt`, `go vet ./...`, `task test`, `task build`, and `task ui-smoke`.
+- [x] Keep native form POSTs working under the browser referrer policy:
+      `Referrer-Policy: same-origin` plus `Origin: null` acceptance only with
+      `Sec-Fetch-Site: same-origin` (issue #30).
 - [x] Update `README.md`, `docs-site/src/content/docs/command-reference.mdx`,
       `quickstart.mdx`, and `usage-examples.mdx` with `--serve`; replace
       “zero dependencies” claims with “single binary, no external runtime”.
@@ -903,7 +917,7 @@ useful for HTTP status/header checks but cannot verify the rendered DOM.
 - [x] `go vet ./...` and `gofmt -l .` are clean.
 - [x] `task docs-build` passes with the new command documented.
 - [x] `task ui-smoke` passes for app.js/htmx boot, accessibility labels, the save
-  dialog, and extraction.
+  dialog, extraction, and the real-Chrome native form POSTs.
 - [x] `task ui-visual` produced and we inspected the 360/768/1024/1440
   screenshots.
 - [x] Server-rendered full pages show the build version in the footer.
@@ -942,9 +956,10 @@ useful for HTTP status/header checks but cannot verify the rendered DOM.
 | D-25 | No-JavaScript gate | Browse controls use `fgce-js-only`; `app.js` adds `fgce-js` to `<html>`, so they are hidden without scripting while inline filename fields and “Extract selected/all” use normal form navigation |
 | D-26 | Extraction write order | Validate every directory, filename, and collision, then encode every document, then write. Validation failures create no files, and encoder failures cannot leave a half-written batch |
 | D-27 | Non-loopback auth | Generate 32 random bytes (`crypto/rand`) as base64url; log one `?token=` URL; a valid query token sets the `fgce_token` HttpOnly/SameSite=Strict/Path=/ cookie and `303` redirects to the clean URL; cookies and query tokens are compared with `subtle.ConstantTimeCompare`; all routes, including `/static/*`, return a self-contained `401` page without credentials |
-| D-28 | Cross-origin protection | Reject unsafe methods when `Origin` is present and its host/scheme does not match the request, or when `Sec-Fetch-Site: cross-site`; respond `403` |
-| D-29 | Phase 5 headers | Every response sets the §4.8 CSP, `nosniff`, and `no-referrer`; `Layout` carries the htmx config meta with `includeIndicatorCSS: false` so no inline styles are needed |
+| D-28 | Cross-origin protection | Reject unsafe methods when `Origin` is present and its host/scheme does not match the request, or when `Sec-Fetch-Site: cross-site`; accept `Origin: null` only with `Sec-Fetch-Site: same-origin`; respond `403` |
+| D-29 | Phase 5 headers | Every response sets the §4.8 CSP, `nosniff`, and `same-origin`; `Layout` carries the htmx config meta with `includeIndicatorCSS: false` so no inline styles are needed |
 | D-30 | Version display | Server full pages show `Version <main.version>` in the footer; the value defaults to `dev` and uses the same build injection as the CLI |
+| D-31 | Native form referrer policy | `Referrer-Policy: same-origin` instead of `no-referrer`: Chrome serializes `Origin: null` on native form POSTs from a `no-referrer` document, which broke loader load and ZIP download (#30). Defense in depth accepts `null` only with `Sec-Fetch-Site: same-origin`. `task ui-smoke` verifies native POSTs in real Chrome when available |
 
 No open questions remain. New questions should be added here with a proposed
 default before implementation changes.

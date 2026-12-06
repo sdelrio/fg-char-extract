@@ -47,16 +47,21 @@ func authenticatedURL(base, token string) string {
 }
 
 // setSecurityHeaders applies the headers required by SPEC §4.8 to every
-// response, including static files and errors.
+// response, including static files and errors. Referrer-Policy is same-origin,
+// not no-referrer: no-referrer makes Chrome send Origin: null on native form
+// POSTs, which breaks the loader and ZIP download (see D-31).
 func setSecurityHeaders(w http.ResponseWriter) {
 	w.Header().Set("Content-Security-Policy", contentSecurityPolicy)
 	w.Header().Set("X-Content-Type-Options", "nosniff")
-	w.Header().Set("Referrer-Policy", "no-referrer")
+	w.Header().Set("Referrer-Policy", "same-origin")
 }
 
 // sameOriginRequest reports whether an unsafe request may proceed. Requests
 // without Origin (non-browser clients, tests) are allowed; cross-site requests
 // and Origin values that do not match the request host/scheme are rejected.
+// A literal Origin: null is accepted only when the browser also reports
+// Sec-Fetch-Site: same-origin, which is how Chrome labels native form POSTs
+// from a document with a restrictive Referrer-Policy.
 func sameOriginRequest(r *http.Request) bool {
 	switch r.Method {
 	case http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete:
@@ -64,13 +69,17 @@ func sameOriginRequest(r *http.Request) bool {
 		return true
 	}
 
-	if strings.EqualFold(strings.TrimSpace(r.Header.Get("Sec-Fetch-Site")), "cross-site") {
+	fetchSite := strings.TrimSpace(r.Header.Get("Sec-Fetch-Site"))
+	if strings.EqualFold(fetchSite, "cross-site") {
 		return false
 	}
 
 	origin := strings.TrimSpace(r.Header.Get("Origin"))
 	if origin == "" {
 		return true
+	}
+	if strings.EqualFold(origin, "null") {
+		return strings.EqualFold(fetchSite, "same-origin")
 	}
 	parsed, err := url.Parse(origin)
 	if err != nil || parsed.Scheme == "" || parsed.Host == "" {

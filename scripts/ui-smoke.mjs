@@ -2,18 +2,22 @@
 // Optional browser smoke test for the local UI.
 //
 // Uses Lightpanda for the rendered DOM, app.js boot, accessibility labels, and
-// an htmx click-through of the save dialog and extraction flow. Run with
-// `task ui-smoke`; it skips cleanly when Lightpanda is not installed.
+// an htmx click-through of the save dialog and extraction flow, then real
+// Chrome (when installed) for native form POSTs. Run with `task ui-smoke`; it
+// skips cleanly when Lightpanda is not installed.
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import {
 	commandExists,
+	connectCDP,
+	findChrome,
 	findFreePort,
 	makeTempDir,
 	removeTempDir,
 	repoRoot,
 	startApp,
+	startChrome,
 	startLightpanda,
 } from "./ui-harness.mjs";
 
@@ -30,83 +34,70 @@ function assert(condition, message) {
 	}
 }
 
-async function connectCDP(baseURL) {
-	const version = await (await fetch(`${baseURL}/json/version`)).json();
-	const ws = new WebSocket(version.webSocketDebuggerUrl);
+// checkChromeNativeForms drives real Chrome through CDP to regression-test
+// native form POSTs. Lightpanda does not reproduce Chrome's referrer-policy
+// handling, where a no-referrer document sends Origin: null. See issue #30.
+async function checkChromeNativeForms() {
+	let loaderApp;
+	let chrome;
+	let cdp;
+	try {
+		loaderApp = await startApp({ fixture: null });
+		chrome = await startChrome({ port: await findFreePort() });
+		cdp = await connectCDP(chrome.url);
 
-	await new Promise((resolve, reject) => {
-		ws.addEventListener("open", resolve, { once: true });
-		ws.addEventListener("error", reject, { once: true });
-	});
+		const page = await cdp.open(loaderApp.url);
+		await page.waitFor("document.readyState === 'complete'", "loader page");
+		await page.evaluate(
+			`document.querySelector('#campaign-path').value = ${JSON.stringify(join(root, "tests", "db.xml"))}`,
+		);
+		await page.evaluate(
+			`document.querySelector('form[action="/campaign"] button[type="submit"]').click()`,
+		);
+		await page.waitFor(
+			`location.pathname === '/' && document.body.textContent.includes('Jugador Uno')`,
+			"library after the native Load submit",
+		);
+		assert(
+			!(await page.evaluate(
+				"document.body.textContent.includes('Cross-origin')",
+			)),
+			"native campaign form POST was rejected as cross-origin",
+		);
 
-	let nextID = 0;
-	const pending = new Map();
-
-	ws.addEventListener("message", (event) => {
-		const message = JSON.parse(event.data);
-		const handler = pending.get(message.id);
-		if (!handler) {
-			return;
-		}
-		pending.delete(message.id);
-		if (message.error) {
-			handler.reject(new Error(JSON.stringify(message.error)));
-			return;
-		}
-		handler.resolve(message.result);
-	});
-
-	function send(method, params = {}, sessionId) {
-		const id = ++nextID;
-		const payload = { id, method, params };
-		if (sessionId) {
-			payload.sessionId = sessionId;
-		}
-		ws.send(JSON.stringify(payload));
-		return new Promise((resolve, reject) => {
-			pending.set(id, { resolve, reject });
-		});
-	}
-
-	async function open(url) {
-		const { targetId } = await send("Target.createTarget", { url });
-		const { sessionId } = await send("Target.attachToTarget", {
-			targetId,
-			flatten: true,
-		});
-
-		async function evaluate(expression) {
-			const result = await send(
-				"Runtime.evaluate",
-				{ expression, returnByValue: true, awaitPromise: true },
-				sessionId,
-			);
-			if (result.exceptionDetails) {
-				throw new Error(
-					`page evaluation failed: ${result.exceptionDetails.text}`,
-				);
-			}
-			return result.result && result.result.value;
-		}
-
-		async function waitFor(expression, label, timeout = 10000) {
-			const deadline = Date.now() + timeout;
-			while (Date.now() < deadline) {
-				if (await evaluate(expression)) {
-					return;
+		await page.send("Network.enable");
+		const download = new Promise((resolve) => {
+			const off = cdp.on("Network.responseReceived", ({ response }) => {
+				if (response.url.endsWith("/download")) {
+					off();
+					resolve(response);
 				}
-				await new Promise((resolve) => setTimeout(resolve, 100));
-			}
-			throw new Error(`timed out waiting for ${label}`);
-		}
+			});
+		});
+		await page.evaluate("document.querySelector('input[name=id]').checked = true");
+		await page.evaluate(
+			`document.querySelector('button[formaction="/download"]').click()`,
+		);
+		const response = await Promise.race([
+			download,
+			new Promise((_, reject) => {
+				setTimeout(
+					() => reject(new Error("timed out waiting for /download")),
+					10000,
+				);
+			}),
+		]);
+		assert(
+			response.status === 200,
+			`/download native form POST returned ${response.status}`,
+		);
 
-		return { evaluate, waitFor };
+		console.log("  - Chrome native form POSTs: Load and Download ZIP succeeded");
+	} finally {
+		cdp?.close();
+		await chrome?.stop();
+		await loaderApp?.stop();
 	}
-
-	return {
-		open,
-		close: () => ws.close(),
-	};
 }
 
 if (!commandExists("lightpanda", ["fetch", "--help"])) {
@@ -210,6 +201,12 @@ try {
 	);
 	const actual = await readFile(join(outDir, "browser-smoke.xml"));
 	assert(actual.equals(expected), "extracted bytes differ from the CLI golden file");
+
+	if (findChrome()) {
+		await checkChromeNativeForms();
+	} else {
+		console.log("  - skipped Chrome native-form check: Chrome is not installed");
+	}
 
 	console.log("ui-smoke passed");
 	console.log("  - app.js and htmx loaded; Browse control is visible");
