@@ -96,9 +96,11 @@ vertical gradient:
 ```css
 background-image:
   url('/images/fgce-body-bg-moon-book-sheet.webp'),
-  linear-gradient(180deg, #101010, #171a21, #3d4566);
+  linear-gradient(180deg, #5a5954 0%, #5a5954 80%, #101010 100%);
 ```
 
+`#5a5954` holds flat for the first 80% so it meets the artwork's grey bottom
+edge without a seam, then fades to `#101010` to match the FAQ band and footer.
 Use `body::before { position: fixed; inset: 0; z-index: -1; }` — never
 `background-attachment: fixed`, which re-rasterises the full artwork on scroll.
 On dense/app pages, wash the content pane with `rgba(13, 15, 21, 0.9)`.
@@ -108,8 +110,10 @@ embedded assets from `/static/`. Keep those base paths in `app.css` and never
 hardcode the docs base path into embedded UI URLs.
 
 The docs site also paints `fgce-body-bg-moon-book-sheet.webp`; the binary does
-**not** bundle that raster art. It uses the same gradient plus a subtle vignette
-so downloaded builds stay logo-and-gradient only (SPEC D-11).
+**not** bundle that raster art, so `.fgce-bg` keeps the token gradient
+(`#101010 → #171a21 → #3d4566`) plus a subtle radial vignette. The art-matched
+`#5a5954` stop is docs-only; downloaded builds stay logo-and-gradient only
+(SPEC D-11).
 
 Section bands keep the home page moving without a flat background: the step band
 runs `#202020 → #4a516b`, the games band `#201010 → #282b32`, and the promo
