@@ -328,6 +328,7 @@ func newLibraryData(campaign *character.Campaign, selectedID string, detail view
 		SelectedID:   selectedID,
 		Detail:       detail,
 		OutputDir:    outputDir,
+		ZipFilename:  campaignZipFilename(campaign.Path),
 	}
 }
 

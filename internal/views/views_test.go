@@ -89,6 +89,18 @@ func TestSignedBonus(t *testing.T) {
 	}
 }
 
+func TestLibraryShowsCampaignZipFilename(t *testing.T) {
+	body := render(t, Library(LibraryData{
+		CampaignPath: "/campaigns/db.xml",
+		ZipFilename:  "db-characters.zip",
+	}))
+
+	want := "Always saves db-characters.zip. On macOS Safari, disable “Open safe files after downloading” to keep the archive."
+	if !strings.Contains(body, want) {
+		t.Errorf("library note missing %q: %s", want, body)
+	}
+}
+
 func TestCharacterListMarksActiveRow(t *testing.T) {
 	body := render(t, CharacterList([]CharacterItem{
 		{ID: "id-1", Name: "Alice", Level: "3"},

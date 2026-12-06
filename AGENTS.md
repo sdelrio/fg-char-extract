@@ -5,7 +5,7 @@ Go CLI + local web UI (`github.com/sdelrio/fg-char-extract`, Go 1.25.7) that rea
 - Skips tags matching `^(public|holder.*)$`.
 - Injects `skilllist` `<total>` = ability bonus + `prof` × `profbonus`.
 - Wraps output in `<root version="3.1" release="7|CoreRPG:3"><character>…`.
-- `--serve` starts the local UI: `GET /` loader/library, `POST /campaign`, `GET /browse`, `GET /characters/{id}`, `GET /characters/{id}/download`, `GET /save-dialog`, `POST /extract`, and `POST /download`. Non-loopback binds require a startup token; loopback stays token-free.
+- `--serve` starts the local UI: `GET /` loader/library, `POST /campaign`, `GET /browse`, `GET /characters/{id}`, `GET /characters/{id}/download`, `GET /save-dialog`, `POST /extract`, and `POST /download`. Non-loopback binds require a startup token; loopback stays token-free. The ZIP download is named `<campaign-stem>-characters.zip` (for example `db-characters.zip`) from the loaded campaign file's basename.
 
 ## Layout
 ```

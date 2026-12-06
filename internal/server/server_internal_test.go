@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"mime"
 	"net"
 	"net/http"
 	"path/filepath"
@@ -185,6 +186,66 @@ func TestStartupAuth(t *testing.T) {
 	}
 	if !strings.Contains(url, "?token="+token) {
 		t.Errorf("non-loopback URL = %q, want token query", url)
+	}
+}
+
+func TestCampaignZipFilename(t *testing.T) {
+	tests := []struct {
+		name string
+		path string
+		want string
+	}{
+		{name: "plain basename", path: "/campaigns/db.xml", want: "db-characters.zip"},
+		{name: "spaces", path: "/campaigns/Curse of Strahd.xml", want: "Curse of Strahd-characters.zip"},
+		{name: "multiple dots", path: "/campaigns/my.campaign.xml", want: "my.campaign-characters.zip"},
+		{name: "no extension", path: "/campaigns/db", want: "db-characters.zip"},
+		{name: "empty stem falls back", path: "/campaigns/.xml", want: "characters.zip"},
+		{name: "empty path falls back", path: "", want: "characters.zip"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := campaignZipFilename(tt.path); got != tt.want {
+				t.Errorf("campaignZipFilename(%q) = %q, want %q", tt.path, got, tt.want)
+			}
+		})
+	}
+}
+
+// TestAttachmentDisposition keeps the header quoted and escaped so campaign
+// file names cannot inject header lines.
+func TestAttachmentDisposition(t *testing.T) {
+	names := []string{
+		"db-characters.zip",
+		"Curse of Strahd-characters.zip",
+		`quote"-characters.zip`,
+		`back\slash-characters.zip`,
+		"Curse ü-characters.zip",
+		"semi;colon-characters.zip",
+		"registry\nX-Injected: 1-characters.zip",
+	}
+
+	for _, name := range names {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			header := attachmentDisposition(name)
+			if strings.ContainsAny(header, "\r\n") {
+				t.Fatalf("header contains a raw line break: %q", header)
+			}
+			mediatype, params, err := mime.ParseMediaType(header)
+			if err != nil {
+				t.Fatalf("ParseMediaType(%q) failed: %v", header, err)
+			}
+			if mediatype != "attachment" {
+				t.Errorf("mediatype = %q, want attachment", mediatype)
+			}
+			if params["filename"] != name {
+				t.Errorf("filename = %q, want %q", params["filename"], name)
+			}
+		})
 	}
 }
 
