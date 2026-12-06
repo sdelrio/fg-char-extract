@@ -441,6 +441,9 @@ func (a *app) waitReady(t *testing.T) {
 	for {
 		resp, err := client.Get(a.url)
 		if err == nil {
+			// Drain before closing: an unread body leaves the connection
+			// active and can delay http.Server.Shutdown past the test timeout.
+			io.Copy(io.Discard, resp.Body)
 			resp.Body.Close()
 			return
 		}

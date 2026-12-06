@@ -96,7 +96,7 @@ sudo mv fg-char-extract-linux-amd64 /usr/local/bin/fg-char-extract
 
 :::note
 If you're using pre-built binaries, you don't need Go installed. For building from source, you'll
-need Go 1.25.7 or later.
+need Go 1.27.4 or later.
 :::
 
 If you plan to build from source, verify your Go installation:
@@ -105,7 +105,7 @@ If you plan to build from source, verify your Go installation:
 go version
 ```
 
-You should see output like `go version go1.25.7 darwin/arm64` or similar. If you need to install Go,
+You should see output like `go version go1.27.4 darwin/arm64` or similar. If you need to install Go,
 visit [go.dev/dl](https://go.dev/dl/).
 
 ## Installation Methods
@@ -233,7 +233,7 @@ task build
 ```
 
 :::tip
-Devbox ensures you have the exact Go version (1.25.7) and environment variables configured
+Devbox ensures you have the exact Go version (1.27.4) and environment variables configured
 correctly.
 :::
 
@@ -289,7 +289,7 @@ chmod +x fg-char-extract
 <details>
 <summary>Go version mismatch</summary>
 
-If building from source with an older Go version, you may see errors. Upgrade to Go 1.25.7 or
+If building from source with an older Go version, you may see errors. Upgrade to Go 1.27.4 or
 later:
 
 ```bash

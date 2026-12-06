@@ -1,7 +1,7 @@
 # AGENTS.md
 
 ## Project
-Go CLI + local web UI (`github.com/sdelrio/fg-char-extract`, Go 1.25.7) that reads a Fantasy Grounds `db.xml` and writes one `<campaign>_<ID>_<Level>.xml` per entry under `<charsheet>`/`<charsheets>`.
+Go CLI + local web UI (`github.com/sdelrio/fg-char-extract`, Go 1.27.4) that reads a Fantasy Grounds `db.xml` and writes one `<campaign>_<ID>_<Level>.xml` per entry under `<charsheet>`/`<charsheets>`.
 - Skips tags matching `^(public|holder.*)$`.
 - Injects `skilllist` `<total>` = ability bonus + `prof` × `profbonus`.
 - Wraps output in `<root version="3.1" release="7|CoreRPG:3"><character>…`.
@@ -39,7 +39,7 @@ test/e2e/e2e_test.go         # layout guard, version injection, CLI golden, --se
 
 ## Commands
 ```
-task generate      # regenerate internal/views/*_templ.go (templ v0.3.1020)
+task generate      # regenerate internal/views/*_templ.go (templ v0.3.1118)
 task generate-check # fail if generated views are stale or missing
 task htmx-update-patch # update vendored htmx to latest patch in the current minor
 task htmx-update-minor # update vendored htmx to latest minor in the current major
@@ -57,7 +57,7 @@ task docs-dev      # docs server at :4321/fg-char-extract/
 task docs-build    # docs build + internal-link validation
 task test-scripts  # Node tests for scripts/ (no GitHub access)
 ```
-Use `devbox shell` when Go 1.25.7 or Task is missing. Run `gofmt` before committing. Node ≥22.23.4 for docs. Do not upgrade templ past v0.3.1020 without raising the Go toolchain (v0.3.1070+ requires Go 1.26).
+Use `devbox shell` when Go 1.27.4 or Task is missing. Run `gofmt` before committing. Node ≥22.23.4 for docs. `templ` is pinned at v0.3.1118; after upgrading it, run `task generate` and commit the regenerated views.
 
 ## Testing
 Golden-file pattern: encode a character and compare byte-for-byte with `testdata/expected_<output>.xml`; fixtures are addressed relative to the package directory (for example `../../testdata/db.xml`), and CLI tests run in `t.TempDir()` via `t.Chdir()` so nothing is written into the repository.
