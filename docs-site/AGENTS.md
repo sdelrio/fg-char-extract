@@ -39,8 +39,8 @@ This directory holds the Astro + Starlight site published to
   `main:has(.fgce-home)`. Keep the `<h1 class="fgce-sr-only">` for accessibility.
 - Describe the app as a **single binary with no external runtime**, not “zero
   dependencies”. Document `--serve` as the current UI (loader, browse, preview,
-  single-character XML download, extract, ZIP) and mention the non-loopback
-  token requirement.
+  single-character XML download, extract, one-character XML / multi-character ZIP
+  selection download) and mention the non-loopback token requirement.
 
 ## Commands
 

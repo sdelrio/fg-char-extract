@@ -221,7 +221,9 @@ fg-char-extract --serve "$HOME/SmiteWorks/Fantasy Grounds/campaigns/MyAwesomeCam
 Open the logged `http://127.0.0.1:8080/` URL, tick the characters you want, edit each output
 filename if needed, choose an existing output directory, and press **Extract selected**. To save
 just the previewed sheet, use **Download XML**; it returns the same filtered XML without writing to
-disk. The optional **Download ZIP** button uses the same edited filenames and never writes to disk.
+disk. The optional **Download selection** button uses the same edited filenames and never writes to
+disk: one character downloads as XML, while two or more download as `fg-characters.zip`. This also
+avoids macOS Safari auto-extracting a one-entry archive.
 
 If you start without a file, the loader lets you type a server-side path or browse for `db.xml`.
 Binding a non-loopback address requires the one-time token printed at startup; open the

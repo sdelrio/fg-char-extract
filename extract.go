@@ -364,6 +364,14 @@ func (s *server) handleDownload(w http.ResponseWriter, r *http.Request) {
 		s.renderExtractError(w, r, campaign, state, http.StatusBadRequest, err.Error())
 		return
 	}
+
+	// One character downloads as raw XML: Safari auto-extracts one-entry ZIPs,
+	// which makes the selection download look like it produced a stray file.
+	if len(targets) == 1 {
+		s.writeSingleDownload(w, r, targets[0])
+		return
+	}
+
 	archive, err := buildZip(targets)
 	if err != nil {
 		slog.Error("Building character ZIP", "error", err)
@@ -381,6 +389,40 @@ func (s *server) handleDownload(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	if _, err := w.Write(archive); err != nil {
 		slog.Error("Writing character ZIP", "error", err)
+	}
+}
+
+// writeSingleDownload sends one selected character as an XML attachment.
+func (s *server) writeSingleDownload(w http.ResponseWriter, r *http.Request, target extractTarget) {
+	s.writeXMLAttachment(w, r, target.Character, target.Name)
+}
+
+// writeXMLAttachment buffers and sends one character's filtered XML.
+func (s *server) writeXMLAttachment(
+	w http.ResponseWriter,
+	r *http.Request,
+	character *Character,
+	name string,
+) {
+	var buf bytes.Buffer
+	if err := encodeCharacter(&buf, character); err != nil {
+		slog.Error("Encoding character download", "id", character.ID, "error", err)
+		s.renderErrorPage(w, r, http.StatusInternalServerError,
+			"Could not download character",
+			"The character could not be rendered. Check the server log for details.")
+		return
+	}
+
+	disposition := mime.FormatMediaType("attachment", map[string]string{"filename": name})
+	slog.Info("Character downloaded", "id", character.ID, "filename", name)
+
+	w.Header().Set("Content-Type", "application/xml; charset=utf-8")
+	w.Header().Set("Content-Disposition", disposition)
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Content-Length", strconv.Itoa(buf.Len()))
+	w.WriteHeader(http.StatusOK)
+	if _, err := w.Write(buf.Bytes()); err != nil {
+		slog.Error("Writing character download", "error", err)
 	}
 }
 
@@ -411,26 +453,7 @@ func (s *server) handleCharacterDownload(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	var buf bytes.Buffer
-	if err := encodeCharacter(&buf, character); err != nil {
-		slog.Error("Encoding character download", "id", character.ID, "error", err)
-		s.renderErrorPage(w, r, http.StatusInternalServerError,
-			"Could not download character",
-			"The character could not be rendered. Check the server log for details.")
-		return
-	}
-
-	disposition := mime.FormatMediaType("attachment", map[string]string{"filename": name})
-	slog.Info("Character downloaded", "id", character.ID, "filename", name)
-
-	w.Header().Set("Content-Type", "application/xml; charset=utf-8")
-	w.Header().Set("Content-Disposition", disposition)
-	w.Header().Set("Cache-Control", "no-store")
-	w.Header().Set("Content-Length", strconv.Itoa(buf.Len()))
-	w.WriteHeader(http.StatusOK)
-	if _, err := w.Write(buf.Bytes()); err != nil {
-		slog.Error("Writing character download", "error", err)
-	}
+	s.writeXMLAttachment(w, r, character, name)
 }
 
 // handleSaveDialog renders the directory/filename picker; it never writes.

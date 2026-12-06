@@ -21,7 +21,7 @@ fg-char-extract --serve [--addr host:port] [filename]
 | Parameter   | Type     | Default                       | Description                                                                                                                |
 | ----------- | -------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `filename`  | `string` | `db.xml`                      | Path to the Fantasy Grounds campaign database file. If not specified, the tool looks for `db.xml` in the current directory. |
-| `-s`, `--serve` | `flag` | –                          | Start the local web UI instead of running CLI extraction. Load a campaign, preview and download one sheet as XML, extract selected sheets, and download a ZIP. |
+| `-s`, `--serve` | `flag` | –                          | Start the local web UI instead of running CLI extraction. Load a campaign, preview and download one sheet as XML, extract selected sheets, and download the selection as XML (one character) or a ZIP (several). |
 | `--addr`    | `string` | scan `127.0.0.1:8080–9090`    | With `--serve`, bind exactly this address and fail if it is busy. Using `--addr` without `--serve` is a usage error.        |
 | `-v`, `--version` | `flag` | –                         | Print the tool version and exit. `-v` is a shorthand for this flag, **not** verbose output.                                |
 | `-h`, `--help` | `flag` | –                             | Print usage and exit.                                                                                                      |
@@ -52,9 +52,9 @@ fg-char-extract --serve tests/db.xml
 ```
 
 Open the URL to browse the character library, preview a sheet, download one character’s filtered
-XML, choose characters, edit output filenames, extract to an existing directory, and optionally
-download `fg-characters.zip`. Without a positional file the server starts empty and shows the
-loader.
+XML, choose characters, edit output filenames, extract to an existing directory, and download the
+selection with **Download selection**: one character returns its XML, two or more return
+`fg-characters.zip`. Without a positional file the server starts empty and shows the loader.
 
 Pass `--addr` to bind a specific address, including `:0` for a temporary port. The server shuts
 down gracefully on `Ctrl+C` (`SIGINT`) or `SIGTERM` within five seconds.
@@ -68,7 +68,7 @@ static assets, returns `401` without the token.
 
 The server also rejects cross-origin form posts and applies the CSP and security headers described
 in `SPEC.md` §4.8. Responses use `Referrer-Policy: same-origin`, so native form posts (the loader,
-`Extract all` without JavaScript, and `Download ZIP`) keep a real `Origin` while cross-origin
+`Extract all` without JavaScript, and `Download selection`) keep a real `Origin` while cross-origin
 requests still leak no referrer.
 
 ## Command Behavior

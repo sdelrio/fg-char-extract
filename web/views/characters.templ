@@ -50,12 +50,16 @@ templ Library(data LibraryData) {
 						type="submit"
 						formaction="/download"
 						formnovalidate
-					>Download ZIP</button>
+						aria-describedby="download-note"
+					>Download selection</button>
 					<p id="extract-progress" class="htmx-indicator fgce-progress" role="status">
 						<span class="fgce-spinner" aria-hidden="true"></span>
 						Extracting…
 					</p>
 				</div>
+				<p id="download-note" class="fgce-helper">
+					One character downloads as XML; two or more download as fg-characters.zip.
+				</p>
 			</form>
 			<div id="extract-result" class="fgce-extract-result" aria-live="polite">
 				if data.HasResult {

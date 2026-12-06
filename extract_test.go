@@ -462,6 +462,72 @@ func TestDownloadZip(t *testing.T) {
 	}
 }
 
+// A single selected character downloads as raw XML so Safari's automatic ZIP
+// extraction cannot discard the archive (FR-15, A-29).
+func TestDownloadSingleCharacterXML(t *testing.T) {
+	tests := []struct {
+		name     string
+		form     url.Values
+		filename string
+	}{
+		{
+			name:     "default filename",
+			form:     url.Values{"id": {"id-a"}},
+			filename: "character_id-a_3.xml",
+		},
+		{
+			name: "edited filename",
+			form: url.Values{
+				"id":        {"id-a"},
+				"file_id-a": {"alice.xml"},
+			},
+			filename: "alice.xml",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			fixture := twoCharacterFixture(t)
+			s := loadedServer(t, fixture)
+			workDir := t.TempDir()
+			t.Chdir(workDir)
+
+			rec := postForm(t, s, "/download", tt.form)
+			if rec.Code != http.StatusOK {
+				t.Fatalf("status = %d, want 200; body: %s", rec.Code, rec.Body.String())
+			}
+			if ct := rec.Header().Get("Content-Type"); ct != "application/xml; charset=utf-8" {
+				t.Errorf("Content-Type = %q, want application/xml; charset=utf-8", ct)
+			}
+			mediaType, params, err := mime.ParseMediaType(rec.Header().Get("Content-Disposition"))
+			if err != nil {
+				t.Fatalf("Content-Disposition is not a valid media type: %v", err)
+			}
+			if mediaType != "attachment" {
+				t.Errorf("Content-Disposition type = %q, want attachment", mediaType)
+			}
+			if name := params["filename"]; name != tt.filename {
+				t.Errorf("Content-Disposition filename = %q, want %s", name, tt.filename)
+			}
+			if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
+				t.Errorf("Cache-Control = %q, want no-store", cc)
+			}
+
+			want := fixtureCharacterBytes(t, fixture)["id-a"]
+			if !bytes.Equal(rec.Body.Bytes(), want) {
+				t.Errorf("download bytes differ from CLI output (want %d, got %d)",
+					len(want), rec.Body.Len())
+			}
+			if got := rec.Header().Get("Content-Length"); got != strconv.Itoa(len(want)) {
+				t.Errorf("Content-Length = %q, want %d", got, len(want))
+			}
+			if names := readDirNames(t, workDir); len(names) != 0 {
+				t.Errorf("download wrote files to disk: %v", names)
+			}
+		})
+	}
+}
+
 func TestDownloadZipCollisions(t *testing.T) {
 	s := loadedServer(t, twoCharacterFixture(t))
 
@@ -795,7 +861,10 @@ func TestLibraryExtractionForm(t *testing.T) {
 		`name="dir_id-a"`,
 		"Extract selected",
 		"Extract all",
-		"Download ZIP",
+		"Download selection",
+		"One character downloads as XML; two or more download as fg-characters.zip.",
+		`aria-describedby="download-note"`,
+		`id="download-note"`,
 		`formaction="/download"`,
 		`id="extract-result"`,
 		`aria-live="polite"`,
