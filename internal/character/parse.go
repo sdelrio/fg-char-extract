@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"regexp"
 	"strconv"
 	"strings"
 )
@@ -40,8 +39,12 @@ type CharacterClass struct {
 	Level string
 }
 
-// Regex for ignored tags.
-var ignoredRegex = regexp.MustCompile(`^(public|holder.*)$`)
+// ignored reports whether a tag is a Fantasy Grounds metadata wrapper rather
+// than character content. Equivalent to `^(public|holder.*)$` without
+// compiling a regular expression.
+func ignored(name string) bool {
+	return name == "public" || strings.HasPrefix(name, "holder")
+}
 
 // parseInt parses a Fantasy Grounds numeric value, tolerating surrounding
 // whitespace. It reports false instead of returning a partial value.
@@ -89,7 +92,7 @@ func Parse(filename string, visit func(*Character) error) error {
 
 			if inCharsheet {
 				if currentChar == nil {
-					if ignoredRegex.MatchString(token.Name.Local) {
+					if ignored(token.Name.Local) {
 						if err := skipElement(decoder, token); err != nil {
 							return err
 						}
@@ -102,7 +105,7 @@ func Parse(filename string, visit func(*Character) error) error {
 					}
 					xmlDepth = 1
 				} else {
-					if ignoredRegex.MatchString(token.Name.Local) {
+					if ignored(token.Name.Local) {
 						if err := skipElement(decoder, token); err != nil {
 							return err
 						}
