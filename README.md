@@ -1,42 +1,48 @@
 # Fantasy Grounds Character Extractor
 
-A Go tool to extract character sheets from a Fantasy Grounds `db.xml` file into individual XML files.
+[![CI](https://github.com/sdelrio/fg-char-extract/actions/workflows/pull-request.yml/badge.svg)](https://github.com/sdelrio/fg-char-extract/actions/workflows/pull-request.yml)
+[![Release](https://img.shields.io/github/v/release/sdelrio/fg-char-extract?label=release)](https://github.com/sdelrio/fg-char-extract/releases/latest)
+[![License](https://img.shields.io/github/license/sdelrio/fg-char-extract)](LICENSE)
+
+Extract every character sheet from a Fantasy Grounds `db.xml` into standalone XML files — from the command line or a local web UI. One binary, no runtime dependencies.
 
 📚 **Documentation:** <https://sdelrio.github.io/fg-char-extract/>
 
-## Description
+## Quick start
 
-This tool reads a `db.xml` file (typically found in Fantasy Grounds campaign folders), parses the `<charsheet>` section, and extracts each character into its own file named `<campaign>_<ID>_<Level>.xml`, where `<campaign>` is the input file's basename (usually `db`).
+Download a prebuilt binary for Linux, macOS, or Windows from [Releases](https://github.com/sdelrio/fg-char-extract/releases/latest), or build from source (Go 1.27.4+):
 
-It filters out sensitive or unnecessary tags like `<public>` and `<holder>` information during extraction.
+```bash
+go build -o fg-char-extract ./cmd/fg-char-extract
+```
 
-## Setup & Usage
+Point the tool at a campaign file (omit the path to read `./db.xml`):
 
-1.  **Build the tool:**
-    ```bash
-    go build -o fg-char-extract ./cmd/fg-char-extract
-    ```
-    Go 1.27.4+ is required. Generated `templ` views are committed, so a fresh
-    checkout builds without extra tooling.
+```bash
+./fg-char-extract "/path/to/campaign/db.xml"
+```
 
-2.  **Run extraction:**
-    Place your `db.xml` file in the same directory as the executable (or run from the directory containing `db.xml`).
-    ```bash
-    ./fg-char-extract
-    ```
+Every `<charsheet>` entry becomes `<campaign>_<ID>_<Level>.xml` in the working directory, for example `db_id-00001_5.xml`. `<public>` and `<holder*>` metadata is dropped, and each `skilllist` total is recomputed from the ability bonus and proficiency.
 
-3.  **Output:**
-    The tool will generate XML files in the current directory, for example:
-    - `db_id-00001_5.xml`
-    - `db_id-00002_3.xml`
+## Web UI
+
+```bash
+./fg-char-extract --serve "/path/to/campaign/db.xml"
+```
+
+![Library view with a character preview](docs-site/public/images/screenshots/quickstart-library.png)
+
+Browse the campaign, preview sheets with syntax highlighting, edit output filenames, extract to disk, or download the selection as a ZIP. The UI binds the first free port in `127.0.0.1:8080–9090`. Binding a non-loopback address prints a one-time authenticated URL, and every route requires that token.
 
 ## Development
 
-- **Language:** Go 1.27.4+
-- **Runtime:** single binary with no external runtime services; `templ` generates the embedded web views at build time
-- **Layout:** the entry point is `cmd/fg-char-extract`; library code lives under `internal/`; test fixtures live in `testdata/`
-- **Web UI:** `./fg-char-extract --serve testdata/db.xml` starts the local UI on the first free port in `127.0.0.1:8080–9090`. Load or browse a campaign, preview sheets, download one sheet as XML, choose characters, edit filenames, extract to disk, and download the selection as a ZIP (even for one character).
-- **Non-loopback access:** binding an address such as `--addr 0.0.0.0:8080` prints one authenticated URL; open it to set the session cookie. Without the token every route, including static assets, returns `401`.
+```bash
+task test       # unit and golden-file tests
+task build      # local binary with DWARF symbols
+task build-all  # stripped release binaries for Linux, macOS, and Windows
+```
+
+The entry point is `cmd/fg-char-extract`; domain and HTTP code live under `internal/`; fixtures are in `testdata/`. `templ` views are generated and committed, so a fresh checkout builds without extra tooling. The `task` commands come from [Task](https://taskfile.dev/); `go build` and `go test` work without it.
 
 ## License
 
