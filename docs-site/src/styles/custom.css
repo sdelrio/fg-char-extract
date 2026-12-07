@@ -94,6 +94,10 @@
   --sl-content-pad-x: 1.5rem;
   --sl-line-height: 1.7;
 
+  /* Docs geometry: a fixed, narrow on-page TOC so the reading column keeps the
+     extra width instead of the TOC column (see the >=72rem block below). */
+  --fgce-toc-width: 15rem;
+
   --sl-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4);
   --sl-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45);
   --sl-shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.5);
@@ -482,6 +486,35 @@ h1#_top {
 /* Right-hand table of contents */
 .right-sidebar {
   background: rgba(16, 16, 16, 0.55);
+}
+
+/* Starlight lets the TOC column swallow half the extra viewport width and caps
+   the prose at 50rem, so on a wide screen most of the right side stays empty.
+   Pin the TOC to a narrow column and let the reading column grow into the freed
+   width: tables (Command Reference) need the room, and wide screens have it. */
+@media (min-width: 72rem) {
+  html[data-has-sidebar][data-has-toc] {
+    /* 54rem up to ~1500px, then 58% of the viewport, capped at 66rem. */
+    --sl-content-width: clamp(54rem, 58vw, 66rem);
+  }
+
+  html[data-has-toc] .right-sidebar-container {
+    width: var(--fgce-toc-width);
+  }
+
+  html[data-has-toc] .right-sidebar-panel .sl-container {
+    width: calc(var(--fgce-toc-width) - 2 * var(--sl-sidebar-pad-x));
+    max-width: none;
+  }
+
+  html[data-has-sidebar][data-has-toc] .main-pane {
+    width: calc(100% - var(--fgce-toc-width));
+  }
+
+  /* Centre the reading column in the width the narrower TOC frees up. */
+  html[data-has-sidebar][data-has-toc] .main-pane .sl-container {
+    margin-inline: auto;
+  }
 }
 
 starlight-toc a[aria-current='true'] {

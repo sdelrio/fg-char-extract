@@ -42,9 +42,10 @@ This directory holds the Astro + Starlight site published to
 - Component overrides: never render extra siblings inside the `<slot name="header" />` of
   `PageFrame.astro` — it is a fixed-position element.
 - Keep component styles inside `@layer starlight.core`. Theme token overrides in `:root` stay
-  unlayered on purpose so they win over Starlight defaults. The one exception is the
-  `starlight-versions` `<select>` chrome in `Header.astro`: the plugin ships unlayered styles,
-  so those few overrides live in a narrow `is:global` block scoped to `.fgce-header`.
+  unlayered on purpose so they win over Starlight defaults. The one exception is `custom.css`
+  docs geometry (the `--fgce-toc-width` column, `--sl-content-width`, and the `.main-pane` /
+  `.right-sidebar-container` widths): Starlight sizes those in a layered rule that grows with the
+  viewport, so the overrides stay unlayered and scoped to `html[data-has-toc]`.
 - Global CSS background images must include the `/fg-char-extract/` base path (they are emitted
   from a bundled stylesheet, so `import.meta.env.BASE_URL` is not available): e.g.
   `url('/fg-char-extract/images/...')`.
@@ -68,10 +69,14 @@ This directory holds the Astro + Starlight site published to
 
 ## Versioning
 
-`starlight-versions` is pinned to `0.10.2`. The docs built from `main` are **Canary** and stay
-at `/`; released snapshots live under their slug (`/0.2/`). The version selector is rendered in
-the custom header (the plugin normally injects it through `ThemeSelect`, which this site does not
-use), and Canary pages also show a small “Latest release: v0.2” link.
+`starlight-versions` is pinned to `0.10.2`. The docs built from `main` are **Canary** in prose
+but ship as the version labelled **Latest**, and stay at `/`; released snapshots live under their
+slug (`/0.2/`). The version switcher is rendered in the custom header as a nav dropdown built
+from `docs-versions.json` (the plugin normally injects its `<select>` through `ThemeSelect`,
+which this site does not use, and a native popup cannot be styled like the other dropdowns).
+There is deliberately no “Latest release” banner, chip, or pill: the archive list alone decides
+which versions readers can reach, and the maintainer ships documentation archives on their own
+schedule.
 
 Spike #55 evaluated serving the latest release at `/` with Canary at `/canary/`. The decision
 record lives in `LATEST-RELEASE-DEFAULT.md` and recommends a single staged build (“A′”); the
@@ -97,14 +102,14 @@ base-path surface before changing any link convention.
   `virtual:starlight/components/Search`, so it picks that up automatically.
 - `task docs-build` runs `node scripts/check-docs-versions.mjs --build`, which snapshots the
   version sources, builds, fails on any new uncommitted generated file, and then verifies
-  `dist/index.html` and `dist/<slug>/index.html` (selector, release link, notice link, per-version
-  search metadata, and no versioned image copies). Every archive must appear in the selector;
-  only the newest archive also needs the “Latest release” href.
+  `dist/index.html` and `dist/<slug>/index.html` (the version switcher links, the archive notice
+  link, per-version search metadata, and no versioned image copies). Every archive must appear in
+  the switcher.
 
 ### Adding a release snapshot
 
 `src/lib/docs-versions.json` is the single source of truth for the archive list. It is ordered
-newest first and drives both `astro.config.mjs` and `DOCS_VERSIONS` / `LATEST_RELEASE_VERSION` in
+newest first and drives both `astro.config.mjs` and `DOCS_VERSIONS` in
 `src/lib/version-url.ts`.
 
 At release time, the `release-please` workflow runs
@@ -118,7 +123,7 @@ At release time, the `release-please` workflow runs
 4. copies those generated files into the current checkout.
 
 The workflow opens a PR with the archive and version-list change. Review it, then merge it; the
-merge triggers the normal Pages deploy and updates the Canary “Latest release” chip. A patch
+merge triggers the normal Pages deploy, which updates the version switcher. A patch
 release reuses the existing minor archive and produces no docs PR. Set the optional
 `RELEASE_DOCS_TOKEN` secret (a PAT) if the bot branch should trigger the normal PR checks; with
 only `GITHUB_TOKEN`, GitHub suppresses workflow runs for the bot push, and the release job runs

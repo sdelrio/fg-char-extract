@@ -105,7 +105,7 @@ jobs:
           - Adds `docs-site/src/content/docs/${{ steps.archive.outputs.slug }}/` and its version config.
           - Updates `docs-site/src/lib/docs-versions.json`.
 
-          Merging this PR triggers the normal Pages deploy and updates the "Latest release" chip to ${{ steps.archive.outputs.label }}.
+          Merging this PR triggers the normal Pages deploy and adds ${{ steps.archive.outputs.label }} to the docs version switcher.
 
           The release job ran the archive build (links validator) and the release/version helper tests.
           EOF

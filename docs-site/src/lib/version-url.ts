@@ -22,11 +22,8 @@ export interface DocsVersion {
  */
 export const DOCS_VERSIONS: readonly DocsVersion[] = docsVersions;
 
-/** Label for the unreleased docs built from `main`. */
-export const CURRENT_VERSION_LABEL = 'Canary';
-
-/** Newest released docs, used by the Canary "Latest release" indicator. */
-export const LATEST_RELEASE_VERSION: DocsVersion = DOCS_VERSIONS[0]!;
+/** Label for the unreleased docs built from `main`, as shown in the switcher. */
+export const CURRENT_VERSION_LABEL = 'Latest';
 
 /** Ensures exactly one leading and one trailing slash. */
 export function normalizeBase(base: string): string {

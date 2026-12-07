@@ -23,7 +23,6 @@ const DOCS_DIR = 'docs-site';
 const REPO_ROOT = path.resolve(import.meta.dirname, '..');
 const DIST_DIR = path.join(REPO_ROOT, DOCS_DIR, 'dist');
 const VERSIONS_DIR = path.join(REPO_ROOT, DOCS_DIR, 'src', 'content', 'versions');
-const DOCS_VERSIONS_FILE = path.join(REPO_ROOT, DOCS_DIR, 'src', 'lib', 'docs-versions.json');
 
 /** Directories whose committed contents a build must never rewrite. */
 export const VERSION_DIRS = [
@@ -95,24 +94,32 @@ function hasHref(html, href) {
 	return new RegExp(`href=(?:"${href}"|${href})(?=[\\s>])`).test(html);
 }
 
-/** Matches a version-selector `<option value="…">`. */
-function hasOptionValue(html, value) {
-	return new RegExp(`value=(?:"${value}"|${value})(?=[\\s>])`).test(html);
+/**
+ * The rendered version-switcher menu, or `undefined` when it is absent.
+ *
+ * The custom header draws the switcher as a nav dropdown (`<a href>` per
+ * version), not the plugin's native `<select>`, so the guard reads the menu
+ * markup instead of `<option value>`.
+ */
+export function versionMenu(html) {
+	const start = html.search(/\sdata-fgce-version-menu[\s>=]/);
+	if (start === -1) return undefined;
+
+	const end = html.indexOf('</div>', start);
+
+	return end === -1 ? html.slice(start) : html.slice(start, end);
 }
 
 /** Checks the rendered HTML for the version switcher and its cross-links. */
-export function checkDistHtml({ canaryHtml, archivedHtml, slug, latestSlug = slug }) {
+export function checkDistHtml({ canaryHtml, archivedHtml, slug }) {
 	const problems = [];
 	const archivedUrl = `${BASE}/${slug}/`;
+	const canaryMenu = versionMenu(canaryHtml);
 
-	if (!canaryHtml.includes('starlight-version-select')) {
+	if (canaryMenu === undefined) {
 		problems.push(`canary page is missing the version selector`);
-	} else if (!hasOptionValue(canaryHtml, archivedUrl)) {
+	} else if (!hasHref(canaryMenu, archivedUrl)) {
 		problems.push(`canary version selector is missing ${archivedUrl}`);
-	}
-
-	if (slug === latestSlug && !hasHref(canaryHtml, archivedUrl)) {
-		problems.push(`canary page is missing the "Latest release" indicator to ${archivedUrl}`);
 	}
 
 	if (!hasHref(archivedHtml, `${BASE}/`)) {
@@ -153,17 +160,6 @@ function archivedSlugs() {
 		.sort();
 }
 
-/** Newest archive from the single docs version list, if available. */
-function latestArchivedSlug() {
-	try {
-		const versions = JSON.parse(readFileSync(DOCS_VERSIONS_FILE, 'utf8'));
-
-		return Array.isArray(versions) ? versions[0]?.slug : undefined;
-	} catch {
-		return undefined;
-	}
-}
-
 function listFiles(directory, prefix = '') {
 	const entries = readdirSync(directory, { withFileTypes: true });
 	const files = [];
@@ -193,7 +189,6 @@ function distProblems() {
 	const problems = [];
 	const canaryHtml = readFileSync(canaryPath, 'utf8');
 	const slugs = archivedSlugs();
-	const latestSlug = latestArchivedSlug();
 
 	for (const slug of slugs) {
 		const archivedPath = path.join(DIST_DIR, slug, 'index.html');
@@ -208,7 +203,6 @@ function distProblems() {
 				canaryHtml,
 				archivedHtml: readFileSync(archivedPath, 'utf8'),
 				slug,
-				latestSlug,
 			}),
 		);
 	}

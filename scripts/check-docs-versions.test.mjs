@@ -6,6 +6,7 @@ import {
 	checkDistHtml,
 	newChanges,
 	parsePorcelain,
+	versionMenu,
 	versionedImageCopies,
 } from './check-docs-versions.mjs';
 
@@ -68,13 +69,21 @@ describe('versionedImageCopies', () => {
 
 describe('checkDistHtml', () => {
 	const goodCanary = `
-		<header><starlight-version-select>
-			<option value="/fg-char-extract/0.2/">v0.2</option>
-		</starlight-version-select>
-		<a href="/fg-char-extract/0.2/">Latest release: v0.2</a></header>
+		<header><div class="fgce-dropdown fgce-version">
+			<button class="fgce-nav-link fgce-nav-toggle" type="button">Latest</button>
+			<div class="fgce-dropdown-menu fgce-version-menu" data-fgce-version-menu>
+				<a href="/fg-char-extract/" class="fgce-dropdown-link">Latest</a>
+				<a href="/fg-char-extract/0.2/" class="fgce-dropdown-link">v0.2</a>
+			</div>
+		</div></header>
 		<site-search data-version="current"></site-search>`;
 	const goodArchived = `
-		<header><starlight-version-select></starlight-version-select></header>
+		<header><div class="fgce-dropdown fgce-version">
+			<div class="fgce-dropdown-menu fgce-version-menu" data-fgce-version-menu>
+				<a href="/fg-char-extract/">Latest</a>
+				<a href="/fg-char-extract/0.2/">v0.2</a>
+			</div>
+		</div></header>
 		<p>Older version. Read the <a href="/fg-char-extract/">latest docs</a>.</p>
 		<site-search data-version="0.2"></site-search>`;
 
@@ -97,40 +106,28 @@ describe('checkDistHtml', () => {
 		);
 	});
 
-	test('accepts older archives that are only in the selector', () => {
+	test('accepts older archives that are only in the switcher', () => {
 		const canaryHtml = `
-			<starlight-version-select>
-				<option value="/fg-char-extract/0.3/">v0.3</option>
-				<option value="/fg-char-extract/0.2/">v0.2</option>
-			</starlight-version-select>
-			<a href="/fg-char-extract/0.3/">Latest release: v0.3</a>
+			<div class="fgce-dropdown-menu fgce-version-menu" data-fgce-version-menu>
+				<a href="/fg-char-extract/0.3/">v0.3</a>
+				<a href="/fg-char-extract/0.2/">v0.2</a>
+			</div>
 			<site-search data-version="current"></site-search>`;
 
 		assert.deepEqual(
-			checkDistHtml({
-				canaryHtml,
-				archivedHtml: goodArchived,
-				slug: '0.2',
-				latestSlug: '0.3',
-			}),
+			checkDistHtml({ canaryHtml, archivedHtml: goodArchived, slug: '0.2' }),
 			[],
 		);
 	});
 
-	test('requires the selector option for an older archive', () => {
+	test('requires the switcher entry for an older archive', () => {
 		const canaryHtml = `
-			<starlight-version-select>
-				<option value="/fg-char-extract/0.3/">v0.3</option>
-			</starlight-version-select>
-			<a href="/fg-char-extract/0.3/">Latest release: v0.3</a>
+			<div class="fgce-dropdown-menu fgce-version-menu" data-fgce-version-menu>
+				<a href="/fg-char-extract/0.3/">v0.3</a>
+			</div>
 			<site-search data-version="current"></site-search>`;
 
-		const problems = checkDistHtml({
-			canaryHtml,
-			archivedHtml: goodArchived,
-			slug: '0.2',
-			latestSlug: '0.3',
-		});
+		const problems = checkDistHtml({ canaryHtml, archivedHtml: goodArchived, slug: '0.2' });
 
 		assert.equal(problems.length, 1);
 		assert.match(problems[0], /version selector/);
@@ -140,10 +137,9 @@ describe('checkDistHtml', () => {
 		assert.deepEqual(
 			checkDistHtml({
 				canaryHtml:
-					'<starlight-version-select>' +
-					'<option value=/fg-char-extract/0.2/>v0.2</option>' +
-					'</starlight-version-select>' +
-					'<a href=/fg-char-extract/0.2/>Latest release: v0.2</a>' +
+					'<div class=fgce-version-menu data-fgce-version-menu>' +
+					'<a href=/fg-char-extract/0.2/>v0.2</a>' +
+					'</div>' +
 					'<site-search data-version="current"></site-search>',
 				archivedHtml:
 					'<a href=/fg-char-extract/>latest version</a>' +
@@ -157,8 +153,7 @@ describe('checkDistHtml', () => {
 	test('requires the version selector on canary', () => {
 		const problems = checkDistHtml({
 			canaryHtml:
-				'<option value="/fg-char-extract/0.2/">v0.2</option>' +
-				'<a href="/fg-char-extract/0.2/">Latest release: v0.2</a>' +
+				'<a href="/fg-char-extract/0.2/">v0.2</a>' +
 				'<site-search data-version="current"></site-search>',
 			archivedHtml: goodArchived,
 			slug: '0.2',
@@ -168,32 +163,29 @@ describe('checkDistHtml', () => {
 		assert.match(problems[0], /version selector/);
 	});
 
-	test('requires the canary release indicator', () => {
-		const problems = checkDistHtml({
-			canaryHtml:
-				'<starlight-version-select>' +
-				'<option value="/fg-char-extract/0.2/">v0.2</option>' +
-				'</starlight-version-select>' +
-				'<site-search data-version="current"></site-search>',
-			archivedHtml: goodArchived,
-			slug: '0.2',
-		});
-
-		assert.equal(problems.length, 1);
-		assert.match(problems[0], /Latest release/);
-	});
-
 	test('requires archived pages to link back to canary', () => {
 		const problems = checkDistHtml({
 			canaryHtml: goodCanary,
-			archivedHtml:
-				'<starlight-version-select></starlight-version-select>' +
-				'<site-search data-version="0.2"></site-search>',
+			archivedHtml: '<site-search data-version="0.2"></site-search>',
 			slug: '0.2',
 		});
 
 		assert.equal(problems.length, 1);
 		assert.match(problems[0], /latest docs/);
+	});
+});
+
+describe('versionMenu', () => {
+	test('returns the switcher markup only', () => {
+		const html =
+			'<header><div data-fgce-version-menu><a href="/x/">v0.3</a></div>' +
+			'<a href="/y/">release</a></header>';
+
+		assert.equal(versionMenu(html), ' data-fgce-version-menu><a href="/x/">v0.3</a>');
+	});
+
+	test('returns undefined when the switcher is absent', () => {
+		assert.equal(versionMenu('<header><a href="/x/">v0.3</a></header>'), undefined);
 	});
 });
 

@@ -186,8 +186,10 @@ content; no raster emblem sits behind the promo copy.
 
 Spacing scale: `4, 8, 12, 16, 24, 32, 40, 48, 64, 80, 120` px.
 Containers: page `1400px` (24px gutters), section copy `1180–1240px`, docs prose
-`50rem`, sidebar/TOC chrome outside that. Section padding is typically `40–80px`
-vertical; hero/feature bands may reach `120px`.
+`54–66rem` (`clamp(54rem, 58vw, 66rem)`, so reference tables gain width from
+~1500px up) beside a fixed `15rem` on-page TOC (nav and TOC chrome outside
+that). Section padding is typically `40–80px` vertical; hero/feature bands may
+reach `120px`.
 
 Breakpoints: `479px`, `767–800px`, `900px`, `1024px`, `1200px`, `1440px`, `72rem`.
 Mobile-first is preferred; the existing CSS uses max-width queries, so match the
@@ -211,20 +213,23 @@ same widths rather than inventing a second grid.
   `<details>` menu carries the navigation, and Starlight's own sidebar toggle
   serves inner pages. The product header in the binary keeps its minimal nav at
   all widths.
-- Docs version controls (docs site only): a bordered version selector
-  (`starlight-versions` `VersionSelect`, ~117px at desktop, 90px below 768px
-  with the clock icon hidden) and, on Canary pages, a gold “Latest release:
-  v0.2” pill that links to `/0.2/`. The pill collapses to `v0.2` between 768
-  and 1439px and is hidden below 768px, where the selector already exposes the
-  archive. The selector always stays visible, including at 360px. Spike #55
-  recommends the latest release at `/` and Canary at `/canary/` via a single
-  staged build (SPEC D-49); the shipped UI stays as described here until that
-  follow-up lands. The release workflow now opens a docs archive PR from the
-  release tag; merging it updates the pill and selector (SPEC D-50).
-- Below 479px the header drops the modal-search trigger so the logo, selector,
+- Docs version controls (docs site only): the version switcher is a nav
+  dropdown, not `starlight-versions`' native `<select>` (the browser draws that
+  popup itself, so it cannot inherit the header chrome). Its entries are
+  **Latest** (the docs built from `main`, at `/`) followed by every archive,
+  with the current one in teal. The trigger matches the nav items — Poppins
+  uppercase label plus caret, gold on hover or when an archive is active — and
+  its menu is the standard nav menu aligned to the header's right edge (12rem
+  min width). There is no “Latest release” chip or banner: the switcher is the
+  only version signal, and documentation archives ship on their own schedule
+  (SPEC D-48, D-50). The switcher always stays visible, including at 360px.
+  Spike #55 recommends the latest release at `/` and Canary at `/canary/` via a
+  single staged build (SPEC D-49); the shipped UI stays as described here until
+  that follow-up lands.
+- Below 479px the header drops the modal-search trigger so the logo, switcher,
   and menu fit a 320px viewport.
 - Dropdowns: `#151515`, gold border, 235px min width, uppercase Lato 13px
-  links, `#252525` hover, gold active.
+  links, `#252525` hover, gold active. Square corners; the panel has no radius.
 
 ### Footer
 
@@ -588,7 +593,7 @@ only explicitly, and swaps error responses by default.
 - [ ] Header 61px with gold rule and logo; docs nav or minimal product nav;
   mobile menu works and does not duplicate Starlight's toggle.
 - [ ] Page title block: gold eyebrow, white uppercase H1, lead subtitle.
-- [ ] Content capped at 1400px; prose capped at 50rem where appropriate.
+- [ ] Content capped at 1400px; docs prose `54–66rem` beside a 15rem TOC.
 - [ ] Fixed background layer; content washed on dense pages; binary uses
   gradient only.
 - [ ] Loader, file browser, empty preview, and no-campaign states designed.
