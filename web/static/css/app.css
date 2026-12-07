@@ -597,6 +597,57 @@ code {
 	margin-bottom: 0;
 }
 
+.fgce-character-toolbar {
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: end;
+	gap: 8px 12px;
+	margin-bottom: 4px;
+}
+
+.fgce-js .fgce-character-toolbar {
+	display: grid;
+}
+
+.fgce-filter-field {
+	display: grid;
+	gap: 6px;
+	min-width: 0;
+}
+
+.fgce-filter-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.fgce-filter-status {
+	grid-column: 1 / -1;
+	margin: 0;
+	font-variant-numeric: tabular-nums;
+}
+
+.fgce-character-empty {
+	padding: 16px;
+	background: rgba(0, 0, 0, 0.3);
+	border: 1px dashed rgba(131, 131, 131, 0.4);
+	border-radius: 6px;
+	color: var(--fgce-muted);
+}
+
+.fgce-character-empty p {
+	margin: 0;
+}
+
+.fgce-js .fgce-character-empty {
+	display: grid;
+	gap: 12px;
+	justify-items: start;
+}
+
+.fgce-character-empty[hidden] {
+	display: none;
+}
+
 .fgce-character-list {
 	list-style: none;
 	margin: 0;
@@ -975,6 +1026,14 @@ code {
 
 	.fgce-abilities {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+
+	.fgce-character-toolbar {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.fgce-filter-actions {
+		flex-direction: column;
 	}
 
 	.fgce-form-actions,

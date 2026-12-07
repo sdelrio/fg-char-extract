@@ -76,7 +76,7 @@ tasks:
   test-scripts:
     desc: Run the Node tests for scripts/ and the docs-site link helpers
     cmds:
-      - node --test scripts/finish-issue.test.mjs scripts/docs-screenshots.test.mjs scripts/check-docs-versions.test.mjs scripts/docs-base-surface.test.mjs scripts/archive-release-docs.test.mjs docs-site/src/lib/version-url.test.ts
+      - node --test scripts/finish-issue.test.mjs scripts/docs-screenshots.test.mjs scripts/check-docs-versions.test.mjs scripts/docs-base-surface.test.mjs scripts/archive-release-docs.test.mjs scripts/character-filter.test.mjs docs-site/src/lib/version-url.test.ts
 
   gosec:
     desc: Run gosec with the repository Go toolchain

@@ -239,6 +239,13 @@ func classBadge(classes []CharacterClass, level string) string {
 	return levelLabel(level)
 }
 
+// characterSearch builds the lowercased haystack for the client-side filter:
+// display name, ID, and class summary.
+func characterSearch(c CharacterItem) string {
+	parts := []string{displayName(c), c.ID, classSummary(c.Classes)}
+	return strings.ToLower(strings.Join(parts, " "))
+}
+
 // classLabel names the preview metadata row for the class summary.
 func classLabel(classes []CharacterClass) string {
 	if classSummary(classes) == "" {

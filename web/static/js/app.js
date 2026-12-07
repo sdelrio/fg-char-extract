@@ -1,6 +1,6 @@
-// Focus, announcement, save-dialog, download-filename, and lazy XML
-// highlighting glue for the embedded htmx UI. Business logic stays on the
-// server.
+// Focus, announcement, save-dialog, download-filename, roster filter, and
+// lazy XML highlighting glue for the embedded htmx UI. Business logic stays on
+// the server.
 (() => {
 	"use strict";
 
@@ -71,6 +71,131 @@
 		return null;
 	}
 
+	// Filter and selection tools for the character list. The list is
+	// server-rendered; filtering only toggles `hidden` and never touches
+	// checkbox state, filename inputs, or directory inputs.
+	function wireCharacterFilter(root) {
+		const rules = window.FGCECharacterFilter;
+		if (!rules || !root || typeof root.querySelectorAll !== "function") {
+			return;
+		}
+
+		const toolbars = [];
+		if (typeof root.matches === "function" && root.matches("[data-character-toolbar]")) {
+			toolbars.push(root);
+		}
+		for (const toolbar of root.querySelectorAll("[data-character-toolbar]")) {
+			toolbars.push(toolbar);
+		}
+
+		for (const toolbar of toolbars) {
+			if (toolbar.dataset.filterWired === "true") {
+				continue;
+			}
+			toolbar.dataset.filterWired = "true";
+			setUpCharacterFilter(toolbar, rules);
+		}
+	}
+
+	function setUpCharacterFilter(toolbar, rules) {
+		const form = toolbar.closest("form");
+		const input = toolbar.querySelector("[data-character-filter]");
+		const status = toolbar.querySelector("[data-character-status]");
+		const selectShown = toolbar.querySelector("[data-select-shown]");
+		const clearSelection = toolbar.querySelector("[data-clear-selection]");
+		const empty = form && form.querySelector("[data-character-empty]");
+		const clearFilter = empty && empty.querySelector("[data-clear-filter]");
+		if (!form || !input || !status) {
+			return;
+		}
+
+		const rows = Array.from(form.querySelectorAll("[data-character-row]"));
+		let shown = rows.length;
+		let debounce;
+
+		function checkbox(row) {
+			return row.querySelector('input[name="id"]');
+		}
+
+		function setChecked(row, checked) {
+			const box = checkbox(row);
+			if (box) {
+				box.checked = checked;
+			}
+		}
+
+		function isChecked(row) {
+			const box = checkbox(row);
+			return !!(box && box.checked);
+		}
+
+		function refreshStatus() {
+			const selected = rows.filter(isChecked).length;
+			status.textContent = rules.statusText(selected, shown, rows.length);
+		}
+
+		function applyFilter() {
+			const query = rules.normalizeQuery(input.value);
+			shown = 0;
+			for (const row of rows) {
+				const visible = rules.matchesSearch(row.getAttribute("data-search"), query);
+				row.hidden = !visible;
+				if (visible) {
+					shown += 1;
+				}
+			}
+			if (empty) {
+				empty.hidden = !(query !== "" && shown === 0);
+			}
+			refreshStatus();
+		}
+
+		input.addEventListener("input", () => {
+			clearTimeout(debounce);
+			debounce = setTimeout(applyFilter, 150);
+		});
+		input.addEventListener("keydown", (event) => {
+			if (event.key === "Enter") {
+				event.preventDefault();
+			}
+		});
+
+		if (selectShown) {
+			selectShown.addEventListener("click", () => {
+				for (const row of rows) {
+					if (!row.hidden) {
+						setChecked(row, true);
+					}
+				}
+				refreshStatus();
+			});
+		}
+		if (clearSelection) {
+			clearSelection.addEventListener("click", () => {
+				for (const row of rows) {
+					setChecked(row, false);
+				}
+				refreshStatus();
+			});
+		}
+		if (clearFilter) {
+			clearFilter.addEventListener("click", () => {
+				input.value = "";
+				applyFilter();
+				input.focus();
+			});
+		}
+		form.addEventListener("change", (event) => {
+			const target = event.target;
+			if (target && typeof target.matches === "function" &&
+				target.matches('input[name="id"]')) {
+				refreshStatus();
+			}
+		});
+
+		applyFilter();
+	}
+
 	// Pass the row's current filename to the preview so its Download XML link
 	// honors the edited name, and to the Browse dialog so it opens on the value
 	// the user is editing.
@@ -122,6 +247,7 @@
 				: event.target;
 
 		wireXMLDisclosures(root);
+		wireCharacterFilter(root);
 
 		const dialog = saveDialog();
 		if (dialog && (root === dialog || dialog.contains(root)) &&
@@ -184,6 +310,7 @@
 	function boot() {
 		focusAutofocus(document);
 		wireXMLDisclosures(document);
+		wireCharacterFilter(document);
 	}
 
 	if (document.readyState === "loading") {
