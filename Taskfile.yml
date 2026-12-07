@@ -4,6 +4,12 @@ vars:
   PLATFORMS: darwin/amd64 darwin/arm64 windows/amd64 linux/amd64
   VERSION: "{{.VERSION | default \"dev\"}}"
   GOSEC_VERSION: v2.30.0
+  # Reproducible builds without host paths in stack traces.
+  BUILD_FLAGS: -trimpath -buildvcs=false
+  # Local builds keep DWARF so delve and pprof resolve symbols.
+  LDFLAGS: -X main.version={{.VERSION}}
+  # Release artifacts drop DWARF and the symbol table (~30% smaller).
+  RELEASE_LDFLAGS: -X main.version={{.VERSION}} -s -w
 
 tasks:
   default:
@@ -19,7 +25,7 @@ tasks:
     deps: [generate]
     cmds:
       - mkdir -p dist
-      - go build -ldflags="-X main.version={{.VERSION}}" -o dist/fg-char-extract ./cmd/fg-char-extract
+      - go build {{.BUILD_FLAGS}} -ldflags="{{.LDFLAGS}}" -o dist/fg-char-extract ./cmd/fg-char-extract
     sources:
       - "**/*.go"
       - "web/**/*"
@@ -43,7 +49,7 @@ tasks:
     cmds:
       - echo "Building for {{.GOOS}}/{{.GOARCH}} (version {{.VERSION}})..."
       - mkdir -p dist
-      - GOOS={{.GOOS}} GOARCH={{.GOARCH}} go build -ldflags="-X main.version={{.VERSION}}" -o {{.BIN}} ./cmd/fg-char-extract
+      - GOOS={{.GOOS}} GOARCH={{.GOARCH}} go build {{.BUILD_FLAGS}} -ldflags="{{.RELEASE_LDFLAGS}}" -o {{.BIN}} ./cmd/fg-char-extract
 
   run:
     desc: Run against local db.xml
