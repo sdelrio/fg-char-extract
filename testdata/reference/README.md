@@ -3,7 +3,9 @@
 `db-2-chars-fistson-raw.xml` and `db-2-chars-healman-raw.xml` are raw Fantasy
 Grounds character blocks supplied with issue #83, taken from a
 `release="11|CoreRPG:8"` campaign. They are **reference data, not extractor
-goldens**, and no test reads them.
+goldens**: `TestTwoCharacterReferenceParity` reads them to prove the extraction
+preserves every node, attribute, and text value, and never compares bytes or
+treats them as expected output.
 
 They document the gap between a native FG export and this tool's output:
 
@@ -19,3 +21,7 @@ The real goldens are `../expected_character_fistson_4.xml` and
 `../expected_character_healman_4.xml`, generated from `../db-2-chars.xml` with
 the current extractor and compared byte for byte by
 `TestTwoCharacterCampaignMatchesGoldens` and `TestCLIExtractTwoCharacters`.
+`TestTwoCharacterReferenceParity` normalizes both sides (whitespace, filtered
+`public` tags, injected skill totals, CR/LF, wrapper metadata) and allowlists
+the nodes that only the campaign DB stores: the top-level `locked` flag and
+Healman's second Shillelagh damage entry with its stored attack modifiers.
