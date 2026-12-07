@@ -65,11 +65,11 @@ export default defineConfig({
         },
       ],
       plugins: [
-        // Canary (current `main`) stays at `/`; released snapshots live under
+        // Latest (current `main`) stays at `/`; released snapshots live under
         // their slug. This list and version-url.ts both read docs-versions.json
         // so the release automation updates one file (#54, D-50).
         starlightVersions({
-          current: { label: 'Canary' },
+          current: { label: 'Latest' },
           versions: docsVersions.map((version) => ({ ...version, redirect: 'root' })),
           exclude: ['404.mdx'],
         }),
