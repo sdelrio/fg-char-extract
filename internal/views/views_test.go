@@ -298,6 +298,50 @@ func TestCharacterDetailOmitsAbilitiesWhenMissing(t *testing.T) {
 	}
 }
 
+func TestCharacterDetailShowsSkills(t *testing.T) {
+	body := render(t, CharacterDetail(CharacterDetailData{
+		Character: CharacterItem{ID: "id-1", Name: "Alice", Level: "3"},
+		Skills: []CharacterSkill{
+			{Name: "Perception", Total: 2, Prof: 1},
+			{Name: "Arcana", Total: 7, Prof: 2},
+			{Name: "Stealth", Total: 0, Prof: 0},
+		},
+	}))
+
+	for _, want := range []string{
+		`<h3 class="fgce-subheading">Skills</h3>`,
+		`<span class="fgce-skill-total">+2</span>`,
+		`<span class="fgce-skill-name">Perception</span>`,
+		`<span class="fgce-skill-total">+7</span>`,
+		`<span class="fgce-skill-name">Arcana</span>`,
+		`<span class="fgce-skill-total">+0</span>`,
+		`<span class="fgce-skill-name">Stealth</span>`,
+		`<span class="fgce-sr-only">proficient</span>`,
+		`<span class="fgce-sr-only">expertise</span>`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("detail fragment missing %q", want)
+		}
+	}
+	if strings.Count(body, "fgce-skill-marker") != 2 {
+		t.Errorf("detail fragment markers = %d, want 2 (proficient and expertise)",
+			strings.Count(body, "fgce-skill-marker"))
+	}
+}
+
+func TestCharacterDetailOmitsSkillsWhenMissing(t *testing.T) {
+	body := render(t, CharacterDetail(CharacterDetailData{
+		Character: CharacterItem{ID: "id-1", Name: "Alice", Level: "3"},
+	}))
+
+	if strings.Contains(body, `class="fgce-skills"`) {
+		t.Error("detail fragment shows an empty skills block")
+	}
+	if strings.Contains(body, `<h3 class="fgce-subheading">Skills</h3>`) {
+		t.Error("detail fragment shows a Skills heading with no skills")
+	}
+}
+
 func TestFormatNumber(t *testing.T) {
 	tests := []struct {
 		in   int

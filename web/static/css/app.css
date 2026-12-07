@@ -343,6 +343,42 @@ a:hover {
 	line-height: 1.2;
 }
 
+.fgce-skills {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+	gap: 4px 16px;
+	margin: 0 0 20px;
+	padding: 0;
+	list-style: none;
+}
+
+.fgce-skill {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+	padding: 4px 0;
+	border-bottom: 1px solid rgba(131, 131, 131, 0.2);
+}
+
+.fgce-skill-total {
+	min-width: 2.5rem;
+	color: var(--fgce-gold);
+	font-family: var(--fgce-font-heading);
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+
+.fgce-skill-name {
+	color: var(--fgce-text);
+}
+
+.fgce-skill-marker {
+	margin-left: auto;
+	color: var(--fgce-teal-light);
+	font-size: 9px;
+	line-height: 1;
+}
+
 code {
 	padding: 2px 4px;
 	background: var(--fgce-code-surface);

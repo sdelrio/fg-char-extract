@@ -175,6 +175,72 @@ func TestParseCapturesClasses(t *testing.T) {
 	}
 }
 
+func TestParseCapturesSkills(t *testing.T) {
+	tests := []struct {
+		name    string
+		charXML string
+		want    []character.CharacterSkill
+	}{
+		{
+			name: "skills keep document order and compute totals",
+			charXML: `<id-1><profbonus type="number">2</profbonus><abilities>
+				<strength><bonus type="number">3</bonus></strength>
+				<wisdom><bonus type="number">0</bonus></wisdom>
+			</abilities><skilllist>
+				<public />
+				<holder name="GM" owner="true" />
+				<id-00001><name>Perception</name><prof type="number">1</prof><stat>wisdom</stat></id-00001>
+				<id-00002><name>Athletics</name><prof type="number">2</prof><stat>strength</stat></id-00002>
+				<id-00003><name>Stealth</name><prof type="number">0</prof><stat>dexterity</stat></id-00003>
+			</skilllist></id-1>`,
+			want: []character.CharacterSkill{
+				{Name: "Perception", Stat: "wisdom", Prof: 1, Total: 2},
+				{Name: "Athletics", Stat: "strength", Prof: 2, Total: 7},
+				{Name: "Stealth", Stat: "dexterity", Prof: 0, Total: 0},
+			},
+		},
+		{
+			name: "totals wait for proficiency bonus and abilities after the list",
+			charXML: `<id-1><skilllist>
+				<id-00001><name>Perception</name><stat>wisdom</stat><prof type="number">1</prof></id-00001>
+			</skilllist><abilities>
+				<wisdom><bonus type="number">4</bonus></wisdom>
+			</abilities><profbonus type="number">3</profbonus></id-1>`,
+			want: []character.CharacterSkill{
+				{Name: "Perception", Stat: "wisdom", Prof: 1, Total: 7},
+			},
+		},
+		{
+			name:    "no skill list",
+			charXML: `<id-1><name>Alice</name><level>4</level></id-1>`,
+			want:    nil,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			path := writeFixture(t, `<?xml version="1.0"?><root><charsheet>`+
+				tt.charXML+`</charsheet></root>`)
+
+			var got *character.Character
+			err := character.Parse(path, func(c *character.Character) error {
+				got = c
+				return nil
+			})
+			if err != nil {
+				t.Fatalf("Parse() failed: %v", err)
+			}
+			if got == nil {
+				t.Fatal("Parse() visited no characters")
+			}
+			if !reflect.DeepEqual(got.Skills, tt.want) {
+				t.Errorf("Skills = %#v, want %#v", got.Skills, tt.want)
+			}
+		})
+	}
+}
+
 func TestParsePropagatesVisitError(t *testing.T) {
 	var visited int
 	path := writeFixture(t, `<?xml version="1.0"?><root><charsheet>

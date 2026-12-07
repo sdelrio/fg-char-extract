@@ -63,6 +63,7 @@ type CharacterDetailData struct {
 	Character         CharacterItem
 	ProfBonus         int
 	Abilities         []CharacterAbility
+	Skills            []CharacterSkill
 	ExperienceCurrent *int
 	ExperienceNeeded  *int
 	XML               string
@@ -73,6 +74,26 @@ type CharacterDetailData struct {
 type CharacterAbility struct {
 	Label string
 	Bonus int
+}
+
+// CharacterSkill is one computed skill shown in the preview.
+type CharacterSkill struct {
+	Name  string
+	Total int
+	Prof  int
+}
+
+// skillProficiencyLabel names the proficiency marker that accompanies the
+// visual marker, so the level is never conveyed by color alone.
+func skillProficiencyLabel(prof int) string {
+	switch prof {
+	case 1:
+		return "proficient"
+	case 2:
+		return "expertise"
+	default:
+		return ""
+	}
 }
 
 var abilityOrder = []struct {

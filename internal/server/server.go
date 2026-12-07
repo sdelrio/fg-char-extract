@@ -383,6 +383,22 @@ func characterClasses(classes []character.CharacterClass) []views.CharacterClass
 	return out
 }
 
+// characterSkills maps parsed skill totals into the presentation model.
+func characterSkills(skills []character.CharacterSkill) []views.CharacterSkill {
+	if len(skills) == 0 {
+		return nil
+	}
+	out := make([]views.CharacterSkill, len(skills))
+	for i, skill := range skills {
+		out[i] = views.CharacterSkill{
+			Name:  skill.Name,
+			Total: skill.Total,
+			Prof:  skill.Prof,
+		}
+	}
+	return out
+}
+
 func characterDetail(
 	c *character.Character, campaignBase, requestedName string,
 ) (views.CharacterDetailData, error) {
@@ -405,6 +421,7 @@ func characterDetail(
 		},
 		ProfBonus:         c.ProfBonus,
 		Abilities:         views.CharacterAbilities(c.AbilityBonuses),
+		Skills:            characterSkills(c.Skills),
 		ExperienceCurrent: c.Experience.Current,
 		ExperienceNeeded:  c.Experience.Needed,
 		XML:               buf.String(),

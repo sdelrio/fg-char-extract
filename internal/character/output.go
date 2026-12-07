@@ -47,7 +47,7 @@ func Encode(w io.Writer, c *Character) error {
 				}
 				if inSkillList && token.Name.Local == "stat" {
 					abilityBonus := c.AbilityBonuses[currentSkillStat]
-					total := abilityBonus + (currentSkillProf * c.ProfBonus)
+					total := skillTotal(abilityBonus, currentSkillProf, c.ProfBonus)
 					if err := enc.Flush(); err != nil {
 						return err
 					}
