@@ -2,20 +2,19 @@ package logging_test
 
 import (
 	"bytes"
+	"errors"
 	"strings"
 	"testing"
-
-	"github.com/rs/zerolog"
 
 	"github.com/sdelrio/fg-char-extract/internal/logging"
 )
 
 // levelPtr and boolPtr build the options that make tests deterministic.
-func levelPtr(level zerolog.Level) *zerolog.Level { return &level }
+func levelPtr(level logging.Level) *logging.Level { return &level }
 func boolPtr(value bool) *bool                    { return &value }
 
 // testLogger builds a plain (colorless) logger at the requested level.
-func testLogger(stdout, stderr *bytes.Buffer, level zerolog.Level) zerolog.Logger {
+func testLogger(stdout, stderr *bytes.Buffer, level logging.Level) logging.Logger {
 	return logging.NewWithOptions(stdout, stderr, logging.Options{
 		Level:       levelPtr(level),
 		StdoutColor: boolPtr(false),
@@ -28,13 +27,13 @@ func testLogger(stdout, stderr *bytes.Buffer, level zerolog.Level) zerolog.Logge
 func TestLevelRouting(t *testing.T) {
 	tests := []struct {
 		name   string
-		emit   func(zerolog.Logger)
+		emit   func(logging.Logger)
 		stream string
 	}{
-		{"debug to stdout", func(log zerolog.Logger) { log.Debug().Msg("debug record") }, "stdout"},
-		{"info to stdout", func(log zerolog.Logger) { log.Info().Msg("info record") }, "stdout"},
-		{"warn to stderr", func(log zerolog.Logger) { log.Warn().Msg("warn record") }, "stderr"},
-		{"error to stderr", func(log zerolog.Logger) { log.Error().Msg("error record") }, "stderr"},
+		{"debug to stdout", func(log logging.Logger) { log.Debug().Msg("debug record") }, "stdout"},
+		{"info to stdout", func(log logging.Logger) { log.Info().Msg("info record") }, "stdout"},
+		{"warn to stderr", func(log logging.Logger) { log.Warn().Msg("warn record") }, "stderr"},
+		{"error to stderr", func(log logging.Logger) { log.Error().Msg("error record") }, "stderr"},
 	}
 
 	for _, tt := range tests {
@@ -42,7 +41,7 @@ func TestLevelRouting(t *testing.T) {
 			t.Parallel()
 
 			var stdout, stderr bytes.Buffer
-			log := testLogger(&stdout, &stderr, zerolog.DebugLevel)
+			log := testLogger(&stdout, &stderr, logging.DebugLevel)
 
 			tt.emit(log)
 
@@ -64,7 +63,7 @@ func TestLevelRouting(t *testing.T) {
 // streams and no message is emitted twice.
 func TestNoDuplicateRecords(t *testing.T) {
 	var stdout, stderr bytes.Buffer
-	log := testLogger(&stdout, &stderr, zerolog.DebugLevel)
+	log := testLogger(&stdout, &stderr, logging.DebugLevel)
 
 	log.Debug().Msg("debug record")
 	log.Info().Msg("info record")
@@ -83,7 +82,7 @@ func TestNoDuplicateRecords(t *testing.T) {
 // level never reach either stream.
 func TestLevelFiltering(t *testing.T) {
 	var stdout, stderr bytes.Buffer
-	log := testLogger(&stdout, &stderr, zerolog.WarnLevel)
+	log := testLogger(&stdout, &stderr, logging.WarnLevel)
 
 	log.Debug().Msg("debug record")
 	log.Info().Msg("info record")
@@ -142,7 +141,7 @@ func TestColorIsIndependentPerStream(t *testing.T) {
 
 			var stdout, stderr bytes.Buffer
 			log := logging.NewWithOptions(&stdout, &stderr, logging.Options{
-				Level:       levelPtr(zerolog.DebugLevel),
+				Level:       levelPtr(logging.DebugLevel),
 				StdoutColor: boolPtr(tt.stdoutCol),
 				StderrColor: boolPtr(tt.stderrCol),
 			})
@@ -178,7 +177,7 @@ func TestNonTerminalOutputIsPlain(t *testing.T) {
 // TestConsoleFields covers structured fields on the human-readable line.
 func TestConsoleFields(t *testing.T) {
 	var stdout, stderr bytes.Buffer
-	log := testLogger(&stdout, &stderr, zerolog.DebugLevel)
+	log := testLogger(&stdout, &stderr, logging.DebugLevel)
 
 	log.Info().Str("filename", "db_id-00001_4.xml").Msg("Character extracted successfully")
 
@@ -187,5 +186,37 @@ func TestConsoleFields(t *testing.T) {
 		if !strings.Contains(got, want) {
 			t.Errorf("stdout = %q, want %q", got, want)
 		}
+	}
+}
+
+// TestConsoleArrayAndErrorFields covers the raw JSON array field, the
+// conventional error field first, and quoting for values with spaces.
+func TestConsoleArrayAndErrorFields(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	log := testLogger(&stdout, &stderr, logging.DebugLevel)
+
+	log.Error().
+		Str("path", "a b").
+		Strs("files", []string{"a.xml", "b.xml"}).
+		Err(errors.New("boom")).
+		Msg("failed")
+
+	got := stderr.String()
+	for _, want := range []string{
+		"ERR",
+		"failed",
+		`files=["a.xml","b.xml"]`,
+		`path="a b"`,
+		"error=boom",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("stderr = %q, want %q", got, want)
+		}
+	}
+	if strings.Index(got, "error=") > strings.Index(got, "path=") {
+		t.Errorf("stderr = %q, want error= before other fields", got)
+	}
+	if stdout.String() != "" {
+		t.Errorf("stdout = %q, want empty", stdout.String())
 	}
 }

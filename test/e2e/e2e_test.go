@@ -72,11 +72,19 @@ func buildAndRun(m *testing.M) (int, error) {
 	return m.Run(), nil
 }
 
-// build compiles the entry point with the release flag, proving that
-// -X main.version still targets the main package under cmd/.
+// releaseBudget is the ceiling for the stripped release binary. The artifact
+// is around 7 MB today; the budget leaves room for dependency updates while
+// catching an accidental debug build or a dependency that drags in reflection
+// or JSON machinery.
+const releaseBudget = 8 << 20
+
+// build compiles the entry point with the release flags, proving that
+// -X main.version still targets the main package under cmd/ and that stripping
+// DWARF and the symbol table does not break the binary.
 func build(bin string) error {
 	cmd := exec.Command("go", "build",
-		"-ldflags", "-X main.version="+injectedVersion,
+		"-trimpath", "-buildvcs=false",
+		"-ldflags", "-X main.version="+injectedVersion+" -s -w",
 		"-o", bin, "./cmd/fg-char-extract")
 	cmd.Dir = repoRoot
 	out, err := cmd.CombinedOutput()
@@ -153,6 +161,20 @@ func TestVersionReportsInjectedVersion(t *testing.T) {
 	}
 	if stderr != "" {
 		t.Errorf("--version stderr = %q, want empty", stderr)
+	}
+}
+
+// TestReleaseBinaryFitsBudget guards NFR-25: the stripped release artifact
+// stays under the documented ceiling so a new dependency cannot silently
+// double the download.
+func TestReleaseBinaryFitsBudget(t *testing.T) {
+	info, err := os.Stat(binary)
+	if err != nil {
+		t.Fatalf("stat binary: %v", err)
+	}
+	if info.Size() > releaseBudget {
+		t.Errorf("release binary is %d bytes, want <= %d; check new dependencies",
+			info.Size(), releaseBudget)
 	}
 }
 
