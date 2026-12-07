@@ -14,10 +14,9 @@ import (
 	"sync"
 
 	"github.com/a-h/templ"
-	"github.com/rs/zerolog"
-
 	"github.com/sdelrio/fg-char-extract/internal/auth"
 	"github.com/sdelrio/fg-char-extract/internal/character"
+	"github.com/sdelrio/fg-char-extract/internal/logging"
 	"github.com/sdelrio/fg-char-extract/internal/views"
 	"github.com/sdelrio/fg-char-extract/web"
 )
@@ -32,7 +31,7 @@ type Config struct {
 	CampaignFile string
 	Dev          bool
 	Version      string
-	Logger       zerolog.Logger
+	Logger       logging.Logger
 }
 
 // Server is the HTTP handler: campaign state, optional auth token, build
@@ -43,7 +42,7 @@ type Server struct {
 	authToken string
 	version   string
 	static    http.Handler
-	log       zerolog.Logger
+	log       logging.Logger
 	mux       *http.ServeMux
 }
 

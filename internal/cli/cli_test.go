@@ -9,9 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/rs/zerolog"
-
 	"github.com/sdelrio/fg-char-extract/internal/cli"
+	"github.com/sdelrio/fg-char-extract/internal/logging"
 	"github.com/sdelrio/fg-char-extract/internal/server"
 )
 
@@ -96,7 +95,7 @@ func TestRunUsesCampaignBasename(t *testing.T) {
 func TestRunExtractUsesDefaultFilename(t *testing.T) {
 	var got string
 	c := cli.New("dev")
-	c.Extract = func(filename string, _ zerolog.Logger) error {
+	c.Extract = func(filename string, _ logging.Logger) error {
 		got = filename
 		return nil
 	}
@@ -112,7 +111,7 @@ func TestRunExtractUsesDefaultFilename(t *testing.T) {
 
 func TestRunExtractFailureExitsOne(t *testing.T) {
 	c := cli.New("dev")
-	c.Extract = func(string, zerolog.Logger) error { return errors.New("boom") }
+	c.Extract = func(string, logging.Logger) error { return errors.New("boom") }
 
 	var stdout, stderr bytes.Buffer
 	if code := c.Run([]string{"campaign.xml"}, &stdout, &stderr); code != 1 {
@@ -157,7 +156,7 @@ func TestRunVersionWinsOverUsageError(t *testing.T) {
 
 func TestRunVersionSkipsExtraction(t *testing.T) {
 	c := cli.New("v1.2.3")
-	c.Extract = func(string, zerolog.Logger) error {
+	c.Extract = func(string, logging.Logger) error {
 		t.Error("--version must not read input")
 		return nil
 	}
@@ -244,7 +243,7 @@ func TestRunServe(t *testing.T) {
 				got = cfg
 				return nil
 			}
-			c.Extract = func(string, zerolog.Logger) error {
+			c.Extract = func(string, logging.Logger) error {
 				t.Error("--serve must not run CLI extraction")
 				return nil
 			}

@@ -13,8 +13,6 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/rs/zerolog"
-
 	"github.com/sdelrio/fg-char-extract/internal/character"
 	"github.com/sdelrio/fg-char-extract/internal/logging"
 	"github.com/sdelrio/fg-char-extract/internal/server"
@@ -31,7 +29,7 @@ type CLI struct {
 
 	// Extract writes every character of a campaign file to the working
 	// directory.
-	Extract func(filename string, log zerolog.Logger) error
+	Extract func(filename string, log logging.Logger) error
 }
 
 // New returns a CLI wired to the real server and extraction.
@@ -47,7 +45,7 @@ func New(version string) *CLI {
 // character to the working directory under its default filename. The default
 // prefix is the campaign file's stem, matching server mode. Each write emits
 // one Info record on the injected logger.
-func extractToWorkingDir(filename string, log zerolog.Logger) error {
+func extractToWorkingDir(filename string, log logging.Logger) error {
 	base := character.CampaignStem(filename)
 	return character.Parse(filename, func(c *character.Character) error {
 		name := character.Filename(base, c)
