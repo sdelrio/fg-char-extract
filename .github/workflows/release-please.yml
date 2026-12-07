@@ -140,8 +140,9 @@ jobs:
 
       - name: Verify release version
         run: |
+          tag="${{ needs.release-please.outputs.tag_name }}"
           reported="$(./dist/fg-char-extract-linux-amd64 --version)"
-          expected="fg-char-extract version ${{ needs.release-please.outputs.tag_name }}"
+          expected="fg-char-extract version ${tag#fg-char-extract-}"
           if [ "$reported" != "$expected" ]; then
             echo "::error::release binary reported '$reported', expected '$expected'"
             exit 1

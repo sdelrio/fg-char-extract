@@ -11,6 +11,7 @@ import (
 	"io"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 
 	"github.com/sdelrio/fg-char-extract/internal/character"
@@ -21,7 +22,8 @@ import (
 // CLI executes one command line and reports the outcome through an exit code.
 type CLI struct {
 	// Version is the build version printed by --version and rendered in the
-	// UI footer. The value "dev" selects the development cache policy.
+	// UI footer. A release tag such as fg-char-extract-v0.3.0 is displayed as
+	// v0.3.0; the value "dev" selects the development cache policy.
 	Version string
 
 	// Serve starts the local UI and blocks until ctx is cancelled.
@@ -60,6 +62,7 @@ func extractToWorkingDir(filename string, log logging.Logger) error {
 // Run executes the CLI and returns the process exit code: 0 on success, 2 for
 // a usage error, and 1 for any other failure.
 func (c *CLI) Run(args []string, stdout, stderr io.Writer) int {
+	version := normalizeVersion(c.Version)
 	opts, err := parseArgs(args)
 	if err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -72,7 +75,7 @@ func (c *CLI) Run(args []string, stdout, stderr io.Writer) int {
 	}
 
 	if opts.version {
-		fmt.Fprintf(stdout, "fg-char-extract version %s\n", c.Version)
+		fmt.Fprintf(stdout, "fg-char-extract version %s\n", version)
 		return 0
 	}
 
@@ -86,8 +89,8 @@ func (c *CLI) Run(args []string, stdout, stderr io.Writer) int {
 
 		cfg := server.Config{
 			Addr:    opts.addr,
-			Dev:     c.Version == "dev",
-			Version: c.Version,
+			Dev:     version == "dev",
+			Version: version,
 			Logger:  log,
 		}
 		if opts.fileSet {
@@ -105,6 +108,23 @@ func (c *CLI) Run(args []string, stdout, stderr io.Writer) int {
 		return 1
 	}
 	return 0
+}
+
+// normalizeVersion reports the short release version. Release builds inject the
+// release tag (for example fg-char-extract-v0.3.0), but the CLI and the UI
+// footer only need the semver part. A component prefix is stripped; "dev" and
+// values that already start with a version are returned unchanged.
+func normalizeVersion(version string) string {
+	if version == "dev" {
+		return version
+	}
+	if i := strings.LastIndex(version, "-v"); i >= 0 {
+		short := version[i+1:]
+		if len(short) > 1 && short[0] == 'v' && short[1] >= '0' && short[1] <= '9' {
+			return short
+		}
+	}
+	return version
 }
 
 // cliOptions is the parsed command line.

@@ -29,8 +29,12 @@ import (
 	"time"
 )
 
-// injectedVersion is passed with -X main.version, exactly as release builds do.
-const injectedVersion = "v9.9.9-e2e"
+// injectedVersion is the release tag shape passed with -X main.version, exactly
+// as the release workflow does. The CLI and footer must show displayVersion.
+const (
+	injectedVersion = "fg-char-extract-v9.9.9-e2e"
+	displayVersion  = "v9.9.9-e2e"
+)
 
 var (
 	// repoRoot is the module root; go test starts this package in test/e2e.
@@ -156,7 +160,7 @@ func TestVersionReportsInjectedVersion(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("--version exited %d, want 0; stderr: %s", code, stderr)
 	}
-	if want := "fg-char-extract version " + injectedVersion + "\n"; stdout != want {
+	if want := "fg-char-extract version " + displayVersion + "\n"; stdout != want {
 		t.Errorf("--version stdout = %q, want %q", stdout, want)
 	}
 	if stderr != "" {
@@ -274,10 +278,13 @@ func TestServeWithCampaign(t *testing.T) {
 	if code != http.StatusOK {
 		t.Fatalf("GET / = %d, want 200", code)
 	}
-	for _, want := range []string{"Jugador Uno", "id-00001", "Version " + injectedVersion} {
+	for _, want := range []string{"Jugador Uno", "id-00001", "Version " + displayVersion} {
 		if !strings.Contains(body, want) {
 			t.Errorf("library page missing %q", want)
 		}
+	}
+	if strings.Contains(body, injectedVersion) {
+		t.Errorf("library page leaks the full release tag %q", injectedVersion)
 	}
 
 	logs := app.logString()
