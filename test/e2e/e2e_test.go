@@ -320,8 +320,9 @@ func TestServeWithCampaign(t *testing.T) {
 	}
 }
 
-// TestServeLoaderThenLoad covers A-3, A-4, and A-13: the empty server shows the
-// loader, a bad path keeps it alive, and a good path redirects to the library.
+// TestServeLoaderThenLoad covers A-3, A-4, A-13, and A-37: the empty server
+// shows the loader, a bad path keeps it alive, a good path redirects to the
+// library, and a loaded campaign can be switched through /load with replace=1.
 func TestServeLoaderThenLoad(t *testing.T) {
 	skipOnWindows(t)
 
@@ -358,10 +359,54 @@ func TestServeLoaderThenLoad(t *testing.T) {
 	if code != http.StatusOK {
 		t.Fatalf("GET / after load = %d, want 200", code)
 	}
-	for _, want := range []string{"Jugador Uno", "id-00001"} {
+	for _, want := range []string{"Jugador Uno", "id-00001", `href="/load"`, "Load another…"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("library page missing %q after loading from the UI", want)
 		}
+	}
+
+	// A-37: switch campaigns without restarting the server.
+	body, code = app.get(t, "/load")
+	if code != http.StatusOK {
+		t.Fatalf("GET /load = %d, want 200", code)
+	}
+	for _, want := range []string{"replaces the current campaign", `name="replace"`, `value="1"`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("switch loader missing %q", want)
+		}
+	}
+
+	second := filepath.Join(t.TempDir(), "second.xml")
+	if err := os.WriteFile(second, []byte(`<?xml version="1.0"?><root><charsheet>
+		<id-90001><name>Brin</name><level>5</level></id-90001>
+	</charsheet></root>`), 0o644); err != nil {
+		t.Fatalf("writing second campaign: %v", err)
+	}
+	_, code = app.post(t, url.Values{"path": {second}, "replace": {"1"}})
+	if code != http.StatusSeeOther {
+		t.Fatalf("POST /campaign (replace) = %d, want 303", code)
+	}
+
+	body, code = app.get(t, "/")
+	if code != http.StatusOK {
+		t.Fatalf("GET / after replacement = %d, want 200", code)
+	}
+	for _, want := range []string{"Brin", "id-90001"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("library page missing %q after switching campaigns", want)
+		}
+	}
+	if strings.Contains(body, "Jugador Uno") {
+		t.Error("library page still shows the replaced campaign")
+	}
+
+	// Without replace=1 a stale tab cannot clobber the loaded campaign.
+	_, code = app.post(t, url.Values{"path": {filepath.Join(repoRoot, "testdata", "db.xml")}})
+	if code != http.StatusConflict {
+		t.Fatalf("POST /campaign without replace = %d, want 409", code)
+	}
+	if body, _ := app.get(t, "/"); !strings.Contains(body, "Brin") {
+		t.Error("a rejected load changed the current campaign")
 	}
 }
 

@@ -31,6 +31,9 @@ templ Browse(data BrowseData) {
 							<span class="fgce-file-name">{ file.Name }</span>
 							<form method="post" action="/campaign">
 								<input type="hidden" name="path" value={ file.Path }/>
+								if data.Replacing {
+									<input type="hidden" name="replace" value="1"/>
+								}
 								<button class="fgce-button fgce-button--primary" type="submit">Use this file</button>
 							</form>
 						</li>
@@ -42,7 +45,11 @@ templ Browse(data BrowseData) {
 			}
 		</nav>
 		<div class="fgce-form-actions">
-			<a class="fgce-button fgce-button--secondary" href="/">Back to loader</a>
+			if data.Replacing {
+				<a class="fgce-button fgce-button--secondary" href="/load">Back to loader</a>
+			} else {
+				<a class="fgce-button fgce-button--secondary" href="/">Back to loader</a>
+			}
 		</div>
 	</section>
 }

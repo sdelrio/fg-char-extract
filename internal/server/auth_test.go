@@ -16,24 +16,34 @@ func TestTokenAuth(t *testing.T) {
 	s, token := tokenServer(t)
 
 	t.Run("missing token is rejected", func(t *testing.T) {
-		rec := get(s, "/")
+		for _, target := range []string{"/", "/load", "/browse?path=%2Ftmp"} {
+			rec := get(s, target)
 
+			if rec.Code != http.StatusUnauthorized {
+				t.Fatalf("GET %s status = %d, want 401", target, rec.Code)
+			}
+			if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/html") {
+				t.Errorf("Content-Type = %q, want text/html", ct)
+			}
+			if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
+				t.Errorf("Cache-Control = %q, want no-store", cc)
+			}
+			if !strings.Contains(rec.Body.String(), "Unauthorized") {
+				t.Errorf("401 body for %s missing unauthorized message", target)
+			}
+			if strings.Contains(rec.Body.String(), token) {
+				t.Errorf("401 body for %s leaked the token", target)
+			}
+			assertSecurityHeaders(t, rec)
+		}
+
+		rec := postForm(t, s, "/campaign", url.Values{
+			"path":    {fixturePath},
+			"replace": {"1"},
+		})
 		if rec.Code != http.StatusUnauthorized {
-			t.Fatalf("status = %d, want 401", rec.Code)
+			t.Errorf("POST /campaign status = %d, want 401", rec.Code)
 		}
-		if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/html") {
-			t.Errorf("Content-Type = %q, want text/html", ct)
-		}
-		if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
-			t.Errorf("Cache-Control = %q, want no-store", cc)
-		}
-		if !strings.Contains(rec.Body.String(), "Unauthorized") {
-			t.Error("401 body missing unauthorized message")
-		}
-		if strings.Contains(rec.Body.String(), token) {
-			t.Error("401 body leaked the token")
-		}
-		assertSecurityHeaders(t, rec)
 	})
 
 	t.Run("static assets require the token", func(t *testing.T) {

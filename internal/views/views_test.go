@@ -342,6 +342,60 @@ func TestCharacterDetailOmitsSkillsWhenMissing(t *testing.T) {
 	}
 }
 
+func TestLoaderShowsEmptyState(t *testing.T) {
+	body := render(t, Loader(LoaderData{}))
+
+	for _, want := range []string{
+		"Load a Campaign",
+		"No campaign loaded",
+		`name="path"`,
+		`action="/campaign"`,
+		`href="/browse"`,
+		">Load</button>",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("loader fragment missing %q", want)
+		}
+	}
+	if strings.Contains(body, `name="replace"`) {
+		t.Error("empty loader offers a replace field")
+	}
+}
+
+func TestLoaderReplacingWarnsAndPreselectsCurrentCampaign(t *testing.T) {
+	body := render(t, Loader(LoaderData{
+		Path:      `/campaigns/Curse of Strahd.xml`,
+		Replacing: true,
+		Warning:   "Loading another campaign replaces the current one.",
+	}))
+
+	for _, want := range []string{
+		`value="/campaigns/Curse of Strahd.xml"`,
+		`name="replace"`,
+		`value="1"`,
+		"Loading another campaign replaces the current one.",
+		">Replace campaign</button>",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("replace loader missing %q", want)
+		}
+	}
+	if strings.Contains(body, "No campaign loaded") {
+		t.Error("replace loader still claims no campaign is loaded")
+	}
+}
+
+func TestLibraryShowsLoadAnotherLink(t *testing.T) {
+	body := render(t, Library(LibraryData{CampaignPath: "db.xml"}))
+
+	if !strings.Contains(body, `href="/load"`) {
+		t.Error("library header missing the /load link")
+	}
+	if !strings.Contains(body, "Load another…") {
+		t.Error("library header missing the Load another… label")
+	}
+}
+
 func TestFormatNumber(t *testing.T) {
 	tests := []struct {
 		in   int

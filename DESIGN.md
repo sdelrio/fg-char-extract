@@ -272,6 +272,14 @@ remain. The in-app file browser uses this panel pattern: current path, parent
 link, directory rows, and file rows with a “Use this file” action. Empty and
 error states keep the panel visible; never render a blank page.
 
+**Switch loader:** a loaded library adds a secondary **Load another…** action to
+the list heading. It opens the same loader panel with the current campaign path
+prefilled, a gold `fgce-warning` note explaining that selection and filename
+edits are discarded, a hidden `replace=1`, and a primary **Replace campaign**
+button. The file browser stays available while a campaign is loaded and its
+**Use this file** form carries the same `replace=1`; errors return to the switch
+loader with the path and flag preserved.
+
 ## 7. Component Library
 
 ### Buttons
@@ -287,9 +295,9 @@ error states keep the panel visible; never render a blank page.
 | `.fgce-button--blue` | `#16286f` fill, `#617ce8` edge |
 | `.fgce-button--purple` | `#490074` fill, `#aa00ff` edge |
 
-Action mapping: teal primary = “Load” and “Extract selected”; black secondary =
-“Browse…”, “Extract all”, and “Extract this character”; green = the two download
-actions, “Download XML” and “Download ZIP”. “Download ZIP” always saves
+Action mapping: teal primary = “Load”, “Replace campaign”, and “Extract selected”;
+black secondary = “Browse…”, “Load another…”, “Extract all”, and “Extract this
+character”; green = the two download actions, “Download XML” and “Download ZIP”. “Download ZIP” always saves
 `<campaign-stem>-characters.zip` (for example `db-characters.zip`), including a
 one-character selection, with an explanatory helper line about macOS Safari
 (D-33, D-40).

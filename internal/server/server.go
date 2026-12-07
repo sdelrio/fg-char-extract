@@ -58,6 +58,7 @@ func New(cfg Config) *Server {
 	mux := http.NewServeMux()
 	mux.Handle("GET /static/", s.static)
 	mux.Handle("POST /campaign", http.HandlerFunc(s.handleCampaign))
+	mux.Handle("GET /load", http.HandlerFunc(s.handleLoad))
 	mux.Handle("GET /browse", http.HandlerFunc(s.handleBrowse))
 	mux.Handle("GET /save-dialog", http.HandlerFunc(s.handleSaveDialog))
 	mux.Handle("GET /characters/{id}", http.HandlerFunc(s.handleCharacter))
@@ -160,41 +161,46 @@ func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {
 	s.renderLibrary(w, r, http.StatusOK, newLibraryData(campaign, "", views.CharacterDetailData{}))
 }
 
-// handleCampaign loads one campaign from a server-side path. Loading succeeds
-// at most once per process; later requests keep the existing campaign.
+// handleCampaign loads one campaign from a server-side path. A loaded campaign
+// is replaced only when the form carries replace=1, so a stale tab cannot
+// clobber the current campaign by accident.
 func (s *Server) handleCampaign(w http.ResponseWriter, r *http.Request) {
-	if s.Campaign() != nil {
-		s.renderErrorPage(w, r, http.StatusConflict,
-			"Campaign already loaded",
-			"A campaign is already loaded. Restart the server to switch campaigns.")
+	if err := r.ParseForm(); err != nil {
+		s.renderLoaderError(w, r, http.StatusBadRequest,
+			views.LoaderData{Error: "Could not read the form. Try again."})
 		return
 	}
 
-	if err := r.ParseForm(); err != nil {
-		s.renderLoaderError(w, r, http.StatusBadRequest, "",
-			"Could not read the form. Try again.")
+	replacing := r.FormValue("replace") == "1"
+	if s.Campaign() != nil && !replacing {
+		s.renderErrorPage(w, r, http.StatusConflict,
+			"Campaign already loaded",
+			"A campaign is already loaded. Use Load another… to replace it.")
 		return
 	}
 
 	raw := strings.TrimSpace(r.FormValue("path"))
 	if raw == "" {
-		s.renderLoaderError(w, r, http.StatusBadRequest, "",
-			"Enter a campaign path or browse for a db.xml file.")
+		s.renderLoaderError(w, r, http.StatusBadRequest,
+			loaderData("", replacing, "Enter a campaign path or browse for a db.xml file."))
 		return
 	}
 
 	campaign, err := character.LoadCampaign(raw)
 	if err != nil {
 		s.log.Warn().Str("path", raw).Err(err).Msg("Campaign load failed")
-		s.renderLoaderError(w, r, http.StatusBadRequest, raw,
-			"Could not load that campaign. Check that the path points to a readable db.xml file.")
+		s.renderLoaderError(w, r, http.StatusBadRequest,
+			loaderData(raw, replacing,
+				"Could not load that campaign. Check that the path points to a readable db.xml file."))
 		return
 	}
 
-	if !s.setCampaignIfEmpty(campaign) {
+	if replacing {
+		s.SetCampaign(campaign)
+	} else if !s.setCampaignIfEmpty(campaign) {
 		s.renderErrorPage(w, r, http.StatusConflict,
 			"Campaign already loaded",
-			"A campaign is already loaded. Restart the server to switch campaigns.")
+			"A campaign is already loaded. Use Load another… to replace it.")
 		return
 	}
 
@@ -205,20 +211,42 @@ func (s *Server) handleCampaign(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
-// handleBrowse lists the parent, directories, and XML files under a
-// server-side path. Once a campaign is loaded the browser is no longer useful.
-func (s *Server) handleBrowse(w http.ResponseWriter, r *http.Request) {
-	if s.Campaign() != nil {
-		http.Redirect(w, r, "/", http.StatusSeeOther)
-		return
+// handleLoad renders the loader. With a campaign loaded it becomes the switch
+// form, prefilled with the current path and an explicit replace flag.
+func (s *Server) handleLoad(w http.ResponseWriter, r *http.Request) {
+	data := loaderData("", false, "")
+	if campaign := s.Campaign(); campaign != nil {
+		data = loaderData(campaign.Path, true, "")
 	}
+	s.renderHTML(w, r, http.StatusOK, views.Layout(s.pageData(
+		"Load a Campaign", "Library", "library", views.Loader(data))))
+}
+
+// loaderWarning explains what replacing discards.
+const loaderWarning = "Loading another campaign replaces the current campaign. " +
+	"Your selection and filename edits will be discarded."
+
+// loaderData builds loader view data, including the warning for the switch flow.
+func loaderData(path string, replacing bool, message string) views.LoaderData {
+	data := views.LoaderData{Path: path, Error: message, Replacing: replacing}
+	if replacing {
+		data.Warning = loaderWarning
+	}
+	return data
+}
+
+// handleBrowse lists the parent, directories, and XML files under a
+// server-side path. It stays available while a campaign is loaded so the
+// switch loader can browse for a replacement.
+func (s *Server) handleBrowse(w http.ResponseWriter, r *http.Request) {
+	replacing := s.Campaign() != nil
 
 	raw := strings.TrimSpace(r.URL.Query().Get("path"))
 	if raw == "" {
 		cwd, err := os.Getwd()
 		if err != nil {
 			s.renderBrowseError(w, r, http.StatusBadRequest, "",
-				"Could not determine the working directory.")
+				replacing, "Could not determine the working directory.")
 			return
 		}
 		raw = cwd
@@ -226,14 +254,14 @@ func (s *Server) handleBrowse(w http.ResponseWriter, r *http.Request) {
 
 	if strings.ContainsRune(raw, '\x00') {
 		s.renderBrowseError(w, r, http.StatusBadRequest, "",
-			"Could not open that directory. Check that it exists and is readable.")
+			replacing, "Could not open that directory. Check that it exists and is readable.")
 		return
 	}
 
 	abs, err := filepath.Abs(raw)
 	if err != nil {
 		s.renderBrowseError(w, r, http.StatusBadRequest, raw,
-			"Could not open that directory. Check that it exists and is readable.")
+			replacing, "Could not open that directory. Check that it exists and is readable.")
 		return
 	}
 	clean := filepath.Clean(abs)
@@ -243,18 +271,18 @@ func (s *Server) handleBrowse(w http.ResponseWriter, r *http.Request) {
 	info, err := os.Stat(clean) // #nosec G703 -- server-side file browser
 	if err != nil || !info.IsDir() {
 		s.renderBrowseError(w, r, http.StatusBadRequest, clean,
-			"Could not open that directory. Check that it exists and is readable.")
+			replacing, "Could not open that directory. Check that it exists and is readable.")
 		return
 	}
 
 	entries, err := os.ReadDir(clean)
 	if err != nil {
 		s.renderBrowseError(w, r, http.StatusBadRequest, clean,
-			"Could not open that directory. Check that it exists and is readable.")
+			replacing, "Could not open that directory. Check that it exists and is readable.")
 		return
 	}
 
-	data := views.BrowseData{Path: clean}
+	data := views.BrowseData{Path: clean, Replacing: replacing}
 	if parent := filepath.Dir(clean); parent != clean {
 		data.ParentHref = browseHref(parent)
 	}
@@ -446,22 +474,28 @@ func (s *Server) renderLoaderError(
 	w http.ResponseWriter,
 	r *http.Request,
 	status int,
-	path, message string,
+	data views.LoaderData,
 ) {
 	s.renderHTML(w, r, status, views.Layout(s.pageData(
 		"Load a Campaign", "Library", "library",
-		views.Loader(views.LoaderData{Path: path, Error: message}))))
+		views.Loader(data))))
 }
 
 func (s *Server) renderBrowseError(
 	w http.ResponseWriter,
 	r *http.Request,
 	status int,
-	path, message string,
+	path string,
+	replacing bool,
+	message string,
 ) {
 	s.renderHTML(w, r, status, views.Layout(s.pageData(
 		"Browse", "Library", "library",
-		views.Browse(views.BrowseData{Path: path, Error: message}))))
+		views.Browse(views.BrowseData{
+			Path:      path,
+			Error:     message,
+			Replacing: replacing,
+		}))))
 }
 
 func (s *Server) renderErrorPage(

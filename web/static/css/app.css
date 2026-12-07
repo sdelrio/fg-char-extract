@@ -518,6 +518,16 @@ code {
 	color: var(--fgce-text);
 }
 
+.fgce-warning {
+	margin: 0 0 20px;
+	padding: 14px 16px;
+	background: rgba(218, 165, 32, 0.08);
+	border: 1px solid rgba(218, 165, 32, 0.5);
+	border-left: 4px solid var(--fgce-gold);
+	border-radius: 6px;
+	color: var(--fgce-text);
+}
+
 .htmx-indicator {
 	display: none;
 }
@@ -543,6 +553,10 @@ code {
 
 .fgce-list-heading .fgce-helper code {
 	overflow-wrap: anywhere;
+}
+
+.fgce-load-another {
+	margin-top: 4px;
 }
 
 .fgce-character-list {
