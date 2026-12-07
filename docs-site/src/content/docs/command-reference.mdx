@@ -54,7 +54,7 @@ fg-char-extract --serve testdata/db.xml
 
 <DocFigure
   src="images/screenshots/quickstart-library.png"
-  alt="The local web UI showing the character list with a Barbarian 4 badge, editable filename fields, and a preview of Jugador Uno."
+  alt="The Characters page showing the character list with a Barbarian 4 badge, editable filename fields, and a preview of Jugador Uno."
   width={1440}
   height={900}
 >
@@ -62,7 +62,7 @@ fg-char-extract --serve testdata/db.xml
   downloads the selection without the command line.
 </DocFigure>
 
-Open the URL to browse the character library, preview a sheet, download one character’s filtered
+Open the URL to land on the **Characters** page, preview a sheet, download one character’s filtered
 XML, choose characters, edit output filenames, extract to an existing directory, and download the
 selection as `<campaign-stem>-characters.zip` (for example `db-characters.zip` from
 `testdata/db.xml`) with **Download ZIP** — even when only one character is selected.
@@ -71,8 +71,37 @@ order, falling back to `Level <total>` when a character has no class data. The p
 each skill's computed total (`+5 Athletics`) in sheet order, marking proficient and expertise
 skills.
 On macOS Safari, disable **Open “safe” files after downloading** to keep the archive instead of
-letting Safari auto-extract it. Without a positional file the server starts empty and shows the
-loader.
+letting Safari auto-extract it.
+
+### Campaign and Characters
+
+The header switches between two pages:
+
+- **Campaign** (`/campaign`) shows the loaded campaign’s absolute path, the character count, and
+  **Load another…**. With no campaign loaded it renders the loader; visiting `/` in that state
+  redirects here.
+- **Characters** (`/`) holds the roster, extraction toolbar, and preview. It never repeats the
+  campaign path or the switch action.
+
+<DocFigure
+  src="images/screenshots/quickstart-campaign.png"
+  alt="The Campaign page showing the loaded db.xml path, one character, a replacement note, and the Load another… action."
+  width={1440}
+  height={900}
+>
+  Campaign metadata lives on the Campaign page; the roster and extraction controls live on
+  Characters.
+</DocFigure>
+
+### Switching campaigns
+
+A server keeps one campaign in memory at a time, but you no longer need to restart it to change
+campaigns. On the Campaign page press **Load another…**: the loader opens prefilled with the
+current path, warns that the current selection and filename edits are discarded, and submits a
+hidden `replace=1`. The replacement is parsed before it replaces the loaded campaign, so a bad path
+returns the loader error and leaves the current campaign untouched; the in-app browser also works
+while a campaign is loaded. A form submitted without the confirmation flag still receives `409`,
+which protects a loaded campaign from a stale tab.
 
 Pass `--addr` to bind a specific address, including `:0` for a temporary port. The server shuts
 down gracefully on `Ctrl+C` (`SIGINT`) or `SIGTERM` within five seconds.

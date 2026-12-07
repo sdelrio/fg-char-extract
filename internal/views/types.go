@@ -18,10 +18,20 @@ type PageData struct {
 	Content   templ.Component
 }
 
-// LoaderData is the input for the empty-state campaign loader.
+// LoaderData is the input for the campaign loader. Replacing switches the form
+// into the replace flow, which discards the loaded campaign's selection and
+// filename edits; Warning carries the user-facing caution.
 type LoaderData struct {
+	Path      string
+	Error     string
+	Replacing bool
+	Warning   string
+}
+
+// CampaignData is the input for the campaign summary page.
+type CampaignData struct {
 	Path  string
-	Error string
+	Count int
 }
 
 // BrowseEntry is one directory or campaign file in the server-side browser.
@@ -38,6 +48,7 @@ type BrowseData struct {
 	Dirs       []BrowseEntry
 	Files      []BrowseEntry
 	Error      string
+	Replacing  bool
 }
 
 // CharacterClass is the list/preview view of one parsed class.

@@ -3,11 +3,23 @@ package views
 templ Loader(data LoaderData) {
 	<section class="fgce-panel fgce-loader" aria-labelledby="loader-title">
 		<h2 id="loader-title" class="fgce-panel-title">Load a Campaign</h2>
-		<p class="fgce-helper">No campaign loaded. Enter the path to a db.xml file, or browse the server.</p>
+		if data.Replacing {
+			<p class="fgce-helper">
+				The current campaign stays loaded until the replacement succeeds.
+			</p>
+			if data.Warning != "" {
+				<p class="fgce-warning" role="note">{ data.Warning }</p>
+			}
+		} else {
+			<p class="fgce-helper">No campaign loaded. Enter the path to a db.xml file, or browse the server.</p>
+		}
 		if data.Error != "" {
 			@ErrorPanel(data.Error)
 		}
 		<form class="fgce-form" method="post" action="/campaign">
+			if data.Replacing {
+				<input type="hidden" name="replace" value="1"/>
+			}
 			<label class="fgce-label" for="campaign-path">Campaign path</label>
 			<input
 				class="fgce-input"
@@ -21,7 +33,11 @@ templ Loader(data LoaderData) {
 				data-autofocus
 			/>
 			<div class="fgce-form-actions">
-				<button class="fgce-button fgce-button--primary" type="submit">Load</button>
+				if data.Replacing {
+					<button class="fgce-button fgce-button--primary" type="submit">Replace campaign</button>
+				} else {
+					<button class="fgce-button fgce-button--primary" type="submit">Load</button>
+				}
 				<a class="fgce-button fgce-button--secondary" href="/browse">Browse…</a>
 			</div>
 		</form>

@@ -16,24 +16,34 @@ func TestTokenAuth(t *testing.T) {
 	s, token := tokenServer(t)
 
 	t.Run("missing token is rejected", func(t *testing.T) {
-		rec := get(s, "/")
+		for _, target := range []string{"/", "/campaign", "/load", "/browse?path=%2Ftmp"} {
+			rec := get(s, target)
 
+			if rec.Code != http.StatusUnauthorized {
+				t.Fatalf("GET %s status = %d, want 401", target, rec.Code)
+			}
+			if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/html") {
+				t.Errorf("Content-Type = %q, want text/html", ct)
+			}
+			if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
+				t.Errorf("Cache-Control = %q, want no-store", cc)
+			}
+			if !strings.Contains(rec.Body.String(), "Unauthorized") {
+				t.Errorf("401 body for %s missing unauthorized message", target)
+			}
+			if strings.Contains(rec.Body.String(), token) {
+				t.Errorf("401 body for %s leaked the token", target)
+			}
+			assertSecurityHeaders(t, rec)
+		}
+
+		rec := postForm(t, s, "/campaign", url.Values{
+			"path":    {fixturePath},
+			"replace": {"1"},
+		})
 		if rec.Code != http.StatusUnauthorized {
-			t.Fatalf("status = %d, want 401", rec.Code)
+			t.Errorf("POST /campaign status = %d, want 401", rec.Code)
 		}
-		if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/html") {
-			t.Errorf("Content-Type = %q, want text/html", ct)
-		}
-		if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
-			t.Errorf("Cache-Control = %q, want no-store", cc)
-		}
-		if !strings.Contains(rec.Body.String(), "Unauthorized") {
-			t.Error("401 body missing unauthorized message")
-		}
-		if strings.Contains(rec.Body.String(), token) {
-			t.Error("401 body leaked the token")
-		}
-		assertSecurityHeaders(t, rec)
 	})
 
 	t.Run("static assets require the token", func(t *testing.T) {
@@ -85,7 +95,7 @@ func TestTokenAuth(t *testing.T) {
 	})
 
 	t.Run("valid cookie authorizes requests", func(t *testing.T) {
-		req := httptest.NewRequest(http.MethodGet, "/", nil)
+		req := httptest.NewRequest(http.MethodGet, "/campaign", nil)
 		req.AddCookie(&http.Cookie{Name: "fgce_token", Value: token})
 		rec := httptest.NewRecorder()
 		s.ServeHTTP(rec, req)
@@ -119,7 +129,7 @@ func TestTokenAuth(t *testing.T) {
 }
 
 func TestLoopbackNoToken(t *testing.T) {
-	if rec := get(server.New(server.Config{}), "/"); rec.Code != http.StatusOK {
+	if rec := get(server.New(server.Config{}), "/campaign"); rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200", rec.Code)
 	}
 }
@@ -198,7 +208,7 @@ func TestCSRFOrigin(t *testing.T) {
 	})
 
 	t.Run("cross-site GET is not a state change", func(t *testing.T) {
-		req := httptest.NewRequest(http.MethodGet, "http://example.com/", nil)
+		req := httptest.NewRequest(http.MethodGet, "http://example.com/campaign", nil)
 		req.Header.Set("Origin", "http://evil.example")
 		req.Header.Set("Sec-Fetch-Site", "cross-site")
 		rec := httptest.NewRecorder()
@@ -322,7 +332,7 @@ func TestSecurityHeaders(t *testing.T) {
 }
 
 func TestNoInlineStyles(t *testing.T) {
-	body := get(server.New(server.Config{}), "/").Body.String()
+	body := get(server.New(server.Config{}), "/campaign").Body.String()
 
 	if strings.Contains(body, "style=") || strings.Contains(body, "<style") {
 		t.Error("page contains inline styles; CSP allows style-src 'self' only")

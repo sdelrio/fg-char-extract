@@ -134,6 +134,17 @@ func get(s http.Handler, target string) *httptest.ResponseRecorder {
 func TestRouterIndexEmpty(t *testing.T) {
 	rec := get(server.New(server.Config{}), "/")
 
+	if rec.Code != http.StatusSeeOther {
+		t.Fatalf("status = %d, want 303", rec.Code)
+	}
+	if got := rec.Header().Get("Location"); got != "/campaign" {
+		t.Errorf("Location = %q, want /campaign", got)
+	}
+}
+
+func TestCampaignPageEmpty(t *testing.T) {
+	rec := get(server.New(server.Config{}), "/campaign")
+
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200", rec.Code)
 	}
@@ -144,7 +155,7 @@ func TestRouterIndexEmpty(t *testing.T) {
 		t.Errorf("Cache-Control = %q, want no-store", cc)
 	}
 	body := rec.Body.String()
-	for _, want := range []string{"FG Character Extractor", "No campaign loaded"} {
+	for _, want := range []string{"FG Character Extractor", "No campaign loaded", `href="/campaign"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("body missing %q", want)
 		}
@@ -164,18 +175,33 @@ func TestRouterIndexLoaded(t *testing.T) {
 		t.Fatalf("status = %d, want 200", rec.Code)
 	}
 	body := rec.Body.String()
+	if !strings.Contains(body, "Alice") {
+		t.Error("body missing the character roster")
+	}
+	if strings.Contains(body, "/tmp/campaign/db.xml") {
+		t.Error("characters page still shows the campaign path")
+	}
+
+	rec = get(s, "/campaign")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET /campaign status = %d, want 200", rec.Code)
+	}
+	body = rec.Body.String()
 	if !strings.Contains(body, "/tmp/campaign/db.xml") {
-		t.Errorf("body missing campaign path")
+		t.Errorf("campaign page missing the path")
 	}
 	if !strings.Contains(body, "1 character") {
-		t.Errorf("body missing character count")
+		t.Errorf("campaign page missing the character count")
+	}
+	if !strings.Contains(body, `href="/load"`) {
+		t.Error("campaign page missing the Load another… action")
 	}
 }
 
 func TestServerShowsVersion(t *testing.T) {
 	s := server.New(server.Config{Version: "v9.9.9"})
 
-	for _, target := range []string{"/", "/browse", "/missing"} {
+	for _, target := range []string{"/campaign", "/browse", "/missing"} {
 		rec := get(s, target)
 
 		if !strings.Contains(rec.Body.String(), "Version v9.9.9") {
@@ -243,7 +269,7 @@ func TestRouterMethodNotAllowed(t *testing.T) {
 }
 
 func TestServeEmptyLoader(t *testing.T) {
-	rec := get(server.New(server.Config{}), "/")
+	rec := get(server.New(server.Config{}), "/campaign")
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200", rec.Code)
@@ -317,8 +343,8 @@ func TestLoadCampaignRouteInvalidPathKeepsServerAlive(t *testing.T) {
 		t.Error("campaign was loaded for an invalid path")
 	}
 
-	if rec := get(s, "/"); rec.Code != http.StatusOK {
-		t.Errorf("GET / after bad load = %d, want 200", rec.Code)
+	if rec := get(s, "/campaign"); rec.Code != http.StatusOK {
+		t.Errorf("GET /campaign after bad load = %d, want 200", rec.Code)
 	}
 }
 
@@ -404,15 +430,150 @@ func TestBrowseInvalidPath(t *testing.T) {
 	}
 }
 
-func TestBrowseRedirectsWhenLoaded(t *testing.T) {
+func TestLoadRouteWhenEmpty(t *testing.T) {
+	rec := get(server.New(server.Config{}), "/load")
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{"Load a Campaign", "No campaign loaded", `name="path"`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("empty /load body missing %q", want)
+		}
+	}
+	if strings.Contains(body, `name="replace"`) {
+		t.Error("empty /load offers a replace field")
+	}
+}
+
+func TestLoadRouteWhenLoaded(t *testing.T) {
 	s := loadedServer(t, fixturePath)
-	rec := get(s, "/browse")
+	rec := get(s, "/load")
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	wantPath, err := filepath.Abs(fixturePath)
+	if err != nil {
+		t.Fatalf("filepath.Abs() failed: %v", err)
+	}
+	for _, want := range []string{
+		`value="` + wantPath + `"`,
+		`name="replace"`,
+		`value="1"`,
+		"replaces the current campaign",
+		"selection and filename edits",
+		">Replace campaign</button>",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("switch loader missing %q", want)
+		}
+	}
+	if strings.Contains(body, "No campaign loaded") {
+		t.Error("switch loader still claims no campaign is loaded")
+	}
+}
+
+func TestLoadCampaignReplaceSwapsCampaign(t *testing.T) {
+	first := writeFixture(t, `<?xml version="1.0"?><root><charsheet>
+		<id-a><name>Alice</name><level>3</level></id-a>
+	</charsheet></root>`)
+	second := writeFixture(t, `<?xml version="1.0"?><root><charsheet>
+		<id-b><name>Brin</name><level>4</level></id-b>
+		<id-c><name>Cleo</name><level>2</level></id-c>
+	</charsheet></root>`)
+	s := loadedServer(t, first)
+
+	rec := postForm(t, s, "/campaign", url.Values{
+		"path":    {second},
+		"replace": {"1"},
+	})
 
 	if rec.Code != http.StatusSeeOther {
-		t.Fatalf("status = %d, want 303", rec.Code)
+		t.Fatalf("status = %d, want 303; body: %s", rec.Code, rec.Body.String())
 	}
 	if got := rec.Header().Get("Location"); got != "/" {
 		t.Errorf("Location = %q, want /", got)
+	}
+
+	campaign := s.Campaign()
+	if campaign == nil {
+		t.Fatal("campaign was not loaded")
+	}
+	wantPath, err := filepath.Abs(second)
+	if err != nil {
+		t.Fatalf("filepath.Abs() failed: %v", err)
+	}
+	if campaign.Path != wantPath {
+		t.Errorf("Path = %q, want %q", campaign.Path, wantPath)
+	}
+	if len(campaign.Characters) != 2 {
+		t.Errorf("len(Characters) = %d, want 2", len(campaign.Characters))
+	}
+	if got := campaign.Characters[0].Name; got != "Brin" {
+		t.Errorf("first character = %q, want Brin", got)
+	}
+}
+
+func TestLoadCampaignReplaceFailureKeepsCurrent(t *testing.T) {
+	s := loadedServer(t, fixturePath)
+	before := s.Campaign()
+	missing := filepath.Join(t.TempDir(), "missing.xml")
+
+	rec := postForm(t, s, "/campaign", url.Values{
+		"path":    {missing},
+		"replace": {"1"},
+	})
+
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("status = %d, want 400", rec.Code)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{
+		"Could not load",
+		`name="replace"`,
+		`value="1"`,
+		`value="` + missing + `"`,
+		">Replace campaign</button>",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("replacement error body missing %q", want)
+		}
+	}
+	if s.Campaign() != before {
+		t.Error("a failed replacement swapped the campaign")
+	}
+}
+
+func TestBrowseWorksWhenLoaded(t *testing.T) {
+	s := loadedServer(t, fixturePath)
+	dir := t.TempDir()
+	file := filepath.Join(dir, "campaign.xml")
+	if err := os.WriteFile(file, []byte(`<?xml version="1.0"?><root><charsheet/></root>`), 0o644); err != nil {
+		t.Fatalf("writing fixture: %v", err)
+	}
+
+	rec := get(s, "/browse?path="+url.QueryEscape(dir))
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200 (no redirect while loaded)", rec.Code)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{
+		"campaign.xml",
+		"Use this file",
+		`name="replace"`,
+		`value="1"`,
+		`href="/load"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("loaded browse body missing %q", want)
+		}
+	}
+	if got := rec.Header().Get("Location"); got != "" {
+		t.Errorf("Location = %q, want no redirect", got)
 	}
 }
 
@@ -656,7 +817,7 @@ func TestCharacterDetailWithoutCampaign(t *testing.T) {
 func TestNoExternalAssets(t *testing.T) {
 	s := server.New(server.Config{})
 
-	body := get(s, "/").Body.String()
+	body := get(s, "/campaign").Body.String()
 	if !strings.Contains(body, "/static/js/htmx.min.js") {
 		t.Error("page does not load vendored htmx")
 	}

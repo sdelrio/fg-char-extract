@@ -342,6 +342,107 @@ func TestCharacterDetailOmitsSkillsWhenMissing(t *testing.T) {
 	}
 }
 
+func TestLoaderShowsEmptyState(t *testing.T) {
+	body := render(t, Loader(LoaderData{}))
+
+	for _, want := range []string{
+		"Load a Campaign",
+		"No campaign loaded",
+		`name="path"`,
+		`action="/campaign"`,
+		`href="/browse"`,
+		">Load</button>",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("loader fragment missing %q", want)
+		}
+	}
+	if strings.Contains(body, `name="replace"`) {
+		t.Error("empty loader offers a replace field")
+	}
+}
+
+func TestLoaderReplacingWarnsAndPreselectsCurrentCampaign(t *testing.T) {
+	body := render(t, Loader(LoaderData{
+		Path:      `/campaigns/Curse of Strahd.xml`,
+		Replacing: true,
+		Warning:   "Loading another campaign replaces the current one.",
+	}))
+
+	for _, want := range []string{
+		`value="/campaigns/Curse of Strahd.xml"`,
+		`name="replace"`,
+		`value="1"`,
+		"Loading another campaign replaces the current one.",
+		">Replace campaign</button>",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("replace loader missing %q", want)
+		}
+	}
+	if strings.Contains(body, "No campaign loaded") {
+		t.Error("replace loader still claims no campaign is loaded")
+	}
+}
+
+func TestLibraryOmitsCampaignChrome(t *testing.T) {
+	body := render(t, Library(LibraryData{
+		CampaignPath: "/campaigns/db.xml",
+		Characters: []CharacterItem{
+			{ID: "id-1", Name: "Alice", Level: "3"},
+		},
+	}))
+
+	if strings.Contains(body, "/campaigns/db.xml") {
+		t.Error("characters page still shows the campaign path")
+	}
+	if strings.Contains(body, `href="/load"`) {
+		t.Error("characters page still shows the Load another… action")
+	}
+	if !strings.Contains(body, "1 character") {
+		t.Error("characters page missing the list count")
+	}
+}
+
+func TestCampaignPageShowsPathCountAndSwitchAction(t *testing.T) {
+	body := render(t, Campaign(CampaignData{
+		Path:  "/campaigns/Curse of Strahd.xml",
+		Count: 3,
+	}))
+
+	for _, want := range []string{
+		"Campaign",
+		`<dt>Path</dt>`,
+		`<code>/campaigns/Curse of Strahd.xml</code>`,
+		`<dt>Characters</dt>`,
+		"3 characters",
+		`href="/load"`,
+		"Load another…",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("campaign page missing %q", want)
+		}
+	}
+}
+
+func TestLayoutShowsCampaignAndCharactersNav(t *testing.T) {
+	campaign := render(t, Layout(PageData{Title: "Campaign", ActiveNav: "campaign"}))
+	if !strings.Contains(campaign, `href="/campaign"`) {
+		t.Error("layout missing the Campaign nav link")
+	}
+	if !strings.Contains(campaign, `aria-current="page"`) {
+		t.Error("layout missing the active nav marker")
+	}
+
+	characters := render(t, Layout(PageData{Title: "Characters", ActiveNav: "characters"}))
+	if !strings.Contains(characters, `href="/"`) {
+		t.Error("layout missing the Characters nav link")
+	}
+	if strings.Contains(characters, ">Library</a>") {
+		t.Error("layout still shows the old Library nav label")
+	}
+}
+
 func TestFormatNumber(t *testing.T) {
 	tests := []struct {
 		in   int

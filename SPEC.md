@@ -1,7 +1,7 @@
 # SPEC.md — FG Character Extractor
 
 **Status:** Living specification (Spec-Driven Development)
-**Baseline:** CLI implemented (v0.2.0) · **Phase 2:** `--serve` skeleton implemented · **Phase 3:** loader, browse, and preview implemented · **Phase 4:** selection, filenames, extraction, and ZIP implemented · **Phase 5:** token auth, hardening, tests, and docs implemented · **Phase 6:** single-character XML download implemented · **Phase 7:** single-selection ZIP clarity implemented · **Phase 8:** `cmd/` + `internal/` project layout implemented · **Phases 9–13:** preview, class, ZIP, filename, and finish-script work implemented · **Phase 14:** Zerolog diagnostics implemented · **Phase 15:** Go 1.27.4 toolchain implemented · **Phase 16:** dependency refresh and stable e2e shutdown implemented · **Phase 21:** preview skill totals implemented
+**Baseline:** CLI implemented (v0.2.0) · **Phase 2:** `--serve` skeleton implemented · **Phase 3:** loader, browse, and preview implemented · **Phase 4:** selection, filenames, extraction, and ZIP implemented · **Phase 5:** token auth, hardening, tests, and docs implemented · **Phase 6:** single-character XML download implemented · **Phase 7:** single-selection ZIP clarity implemented · **Phase 8:** `cmd/` + `internal/` project layout implemented · **Phases 9–13:** preview, class, ZIP, filename, and finish-script work implemented · **Phase 14:** Zerolog diagnostics implemented · **Phase 15:** Go 1.27.4 toolchain implemented · **Phase 16:** dependency refresh and stable e2e shutdown implemented · **Phase 21:** preview skill totals implemented · **Phase 22:** campaign switching implemented · **Phase 23:** Campaign and Characters pages implemented
 **Last updated:** 2026-12-07
 **Design contract:** [DESIGN.md](DESIGN.md) · **Agent rules:** [AGENTS.md](AGENTS.md) · [docs-site/AGENTS.md](docs-site/AGENTS.md)
 **View engine:** [`templ`](https://templ.guide/) v0.3.1118 (pinned with a `tool` directive)
@@ -63,7 +63,7 @@ fg-char-extract --serve [--addr host:port] [filename]
 
 Version defaults to `dev`; release builds inject it with
 `-ldflags="-X main.version=<tag>"`. Release tags carry the component prefix
-(`fg-char-extract-v0.3.0`), but `--version` and the UI footer show only the
+(`fg-char-extract-v0.3.0`), but `--version` and the UI header show only the
 semantic version (`v0.3.0`, D-52). The `main` package lives in
 `cmd/fg-char-extract`, so the flag targets it when building
 `./cmd/fg-char-extract` (D-36). Output files are written to the current
@@ -118,8 +118,8 @@ The project follows the Standard Go Project Layout with domain boundaries
 | `internal/character/` | `Character`, `CharacterClass`, `CharacterSkill`/`skillTotal`, `Parse`, `skipElement`, `Campaign`/`LoadCampaign`/`ByID`, `Encode`, `CampaignStem`, `Filename`, `NormalizeFilename`, `WriteFile`, `WriteToWorkingDir` |
 | `internal/extract/` | `Target`, `Select`, `ResolveDir`, `BuildTargets`, `BuildDownloadTargets`, collision suffixes, `Write`, `Zip`, `Paths` |
 | `internal/auth/` | `GenerateToken`, `TokensEqual`, `AuthenticatedURL`, `Authorize`, `SameOriginRequest`, `SetSecurityHeaders`, `RenderUnauthorized` |
-| `internal/server/` | `Config`, `New`, `Serve`, router, campaign state, loader/browse/preview/extract/download/save-dialog handlers, static handler, listener/port selection, shutdown |
-| `internal/views/*.templ` | typed components (`Layout`, `Loader`, `Browse`, `CharacterList`, `CharacterDetail`, `SaveDialog`, `ExtractResult`, `ErrorPanel`) |
+| `internal/server/` | `Config`, `New`, `Serve`, router, campaign state/replacement, loader/switch/campaign/browse/preview/extract/download/save-dialog handlers, static handler, listener/port selection, shutdown |
+| `internal/views/*.templ` | typed components (`Layout`, `Loader`, `Campaign`, `Browse`, `CharacterList`, `CharacterDetail`, `SaveDialog`, `ExtractResult`, `ErrorPanel`) |
 | `internal/views/*_templ.go` | generated Go views (committed) |
 | `web/embed.go`, `web/static/` | `web.Static()` embedding `tokens.css`, `app.css`, `app.js`, vendored htmx 4.0.2, logo (D-35) |
 | `internal/**/*_test.go` | unit tests beside the code they cover: `package x_test` at public boundaries, white-box only for unexported helpers |
@@ -181,7 +181,7 @@ behavior or XML output.
 | Single-character download | optional GET from the preview; returns the filtered XML with no disk write |
 | Selection download | optional, user-triggered `POST /download`; always a ZIP, including one-character selections; never automatic |
 | Auth | none on loopback; random bearer token on non-loopback |
-| Navigation | minimal product nav: Library, Documentation, GitHub |
+| Navigation | minimal product nav: Campaign, Characters, Documentation, GitHub (docs-home link chrome) |
 | Binary artwork | project logo + CSS gradients only; no raster FG art |
 | Preview | metadata (name, class summary or level fallback, ID, proficiency bonus, ability modifiers, current/needed XP) + raw filtered XML |
 | Class display | List badge and preview row join each class as `<name> <level>` with ` / ` in document order; entries missing a name or level are skipped, and a character with no usable classes falls back to `Level <total>` |
@@ -224,21 +224,50 @@ Rules:
 
 #### Empty state (no campaign)
 
-1. Start with `--serve` and no file; log the URL.
-2. Loader page: title “Load a Campaign”, path field, “Load” button, and
-   “Browse…” button.
+1. Start with `--serve` and no file; log the URL. The header nav shows
+   **Campaign** (`/campaign`) and **Characters** (`/`).
+2. `GET /campaign` renders the loader: title “Load a Campaign”, path field,
+   “Load” button, and “Browse…” button. `GET /` redirects (`303`) to
+   `/campaign`, so no empty character page exists.
 3. “Browse…” opens the in-app server file browser at the working directory.
 4. Browser lists parent, directories, and `*.xml` files. Directories navigate;
    a file row has a “Use this file” action that loads it.
-5. A successful load redirects to the library. A failed load re-renders the
-   loader with an error and keeps the server alive.
+5. A successful load redirects to `/` (Characters). A failed load re-renders
+   the loader with an error and keeps the server alive.
 
-#### Library state (campaign loaded)
+#### Campaign page (campaign loaded)
 
-1. Header: logo, “Library”, “Documentation” (published docs site), “GitHub”;
-   footer: the disclaimer and `Version <build version>`.
+1. `GET /campaign` shows one `fgce-panel`: the campaign path, the character
+   count, a note that loading another campaign discards selection and filename
+   edits, and a secondary **Load another…** action linking to `GET /load`.
+2. Campaign metadata lives only here; the Characters page does not repeat the
+   path or the switch action.
+
+#### Switching campaigns
+
+1. The campaign page offers the secondary **Load another…** action linking to
+   `GET /load`.
+2. `GET /load` renders the loader prefilled with the current campaign path, a
+   warning that replacing discards the current selection and any filename
+   edits, and a hidden `replace=1`.
+3. Submitting the switch form replaces the campaign atomically under the
+   existing mutex and redirects to `/`. The page reload resets the selection.
+4. `POST /campaign` without `replace=1` keeps the `409` contract, so a stale tab
+   cannot clobber a loaded campaign by accident.
+5. **Browse…** stays available while a campaign is loaded; its **Use this file**
+   form carries `replace=1` and returns to `/load` on error, so the browser can
+   pick the replacement.
+6. A failed replacement re-renders the switch loader with the error, the
+   prefilled path, and `replace=1`; the current campaign stays loaded.
+
+#### Characters page (campaign loaded)
+
+1. Header: logo left, **Campaign** / **Characters** (active) / Documentation /
+   GitHub centered, and `Version <build version>` at the top right; footer: the
+   disclaimer only.
 2. Two-column layout: character list (left) and preview (right); stacked below
-   900px.
+   900px. The list heading shows only “Characters” and the character count; the
+   campaign path and switch action live on the Campaign page.
 3. List row: checkbox, name (fallback ID), class badge (class summary or
    `Level <total>` when no classes exist), ID in muted text, an editable
    filename field prefilled with `<campaign-stem>_<ID>_<Level>.xml`, and a “Browse…”
@@ -296,7 +325,7 @@ wrap them in `Layout`.
 
 Phase 2 implements `GET /` (server skeleton showing campaign status) and
 `GET /static/*`; unknown paths render an HTML 404, and wrong methods return 405.
-Phase 3 adds `GET /` loader/library states, `POST /campaign`, `GET /browse`, and
+Phase 3 adds `GET /` campaign/characters states, `POST /campaign`, `GET /browse`, and
 `GET /characters/{id}` with `HX-Request` negotiation. Phase 4 adds
 `GET /save-dialog`, `POST /extract`, and `POST /download`. Phase 6 adds
 `GET /characters/{id}/download`. Phase 7 documents that `POST /download` always
@@ -305,11 +334,11 @@ the binary version is `dev`.
 
 | ID | Method / Path | HX-Request | Response |
 | --- | --- | --- | --- |
-| API-01 | `GET /` | no | Loader (empty) or full library shell |
+| API-01 | `GET /` | no | Characters page; `303` to `/campaign` when no campaign is loaded |
 | API-02 | `POST /campaign` | no | Load path; `303` to `/` or `400` loader with error |
 | API-03 | `GET /browse?path=` | no | Server-side file browser page |
 | API-04 | `GET /characters/{id}` | yes | `CharacterDetail` fragment |
-| API-05 | `GET /characters/{id}` | no | Full library with selected preview |
+| API-05 | `GET /characters/{id}` | no | Full Characters page with selected preview |
 | API-06 | `POST /extract` | yes | `ExtractResult` fragment |
 | API-07 | `POST /extract` | no | Full page with result panel |
 | API-08 | `POST /download` | — | `application/zip` attachment |
@@ -317,18 +346,32 @@ the binary version is `dev`.
 | API-10 | `GET /save-dialog?dir=&name=&id=` | yes | Save-dialog fragment for one character |
 | API-11 | `GET /characters/{id}/download?name=` | — | `application/xml` attachment for one character |
 | API-12 | any other path | — | 404 HTML page |
+| API-13 | `GET /load` | no | Loader page prefilled for replacing the loaded campaign |
+| API-14 | `GET /campaign` | no | Campaign page: loader when empty, path/count/switch when loaded |
 
 Request/response details:
 
 - `POST /campaign` accepts `application/x-www-form-urlencoded` field `path`.
   Values may be absolute or relative to the process working directory; resolve
-  with `filepath.Abs` and display the resolved path. Loading succeeds only once
-  per process: if a campaign is already loaded, return `409` and keep the
-  current one. Once loaded, `GET /browse` redirects to `/`.
+  with `filepath.Abs` and display the resolved path. If a campaign is already
+  loaded and `replace` is not `1`, return `409` and keep the current one. With
+  `replace=1`, parse the new campaign first, then swap it under the server
+  mutex; a parse failure returns `400` and leaves the current campaign in place.
+  `GET /browse` stays available while a campaign is loaded.
+- `GET /campaign` renders the Campaign page: the loader when no campaign is
+  loaded, otherwise the campaign path, character count, and **Load another…**
+  action. `GET /` renders the Characters page and redirects (`303`) to
+  `/campaign` when no campaign is loaded.
+- `GET /load` renders the loader as a switch form: the current campaign path is
+  prefilled, a warning explains that the selection and filename edits are
+  discarded, the form carries a hidden `replace=1`, and the submit button reads
+  “Replace campaign”. With no campaign loaded it renders the normal empty
+  loader without `replace`.
 - `GET /browse` accepts `path` (directory; defaults to the working directory).
   It lists the parent directory, child directories, and `*.xml` files. A file
-  row is a `POST /campaign` form with the file path. Invalid or unreadable
-  directories return `400` with an error.
+  row is a `POST /campaign` form with the file path; while a campaign is loaded
+  that form also carries `replace=1` and the back link returns to `/load`.
+  Invalid or unreadable directories return `400` with an error.
 - `POST /extract` accepts repeated `id` fields (selected characters), `all=1`
   (every character), or `only=<ID>` (the preview's “Extract this character”
   action; it wins over `id` and `all`), plus `out` (existing output directory;
@@ -371,11 +414,11 @@ Request/response details:
   The detail request forwards the row's current filename as `name` when it
   navigates via htmx; the server falls back to the default name if it is
   invalid.
-- A successful no-JavaScript `POST /extract` renders the full library again with
+- A successful no-JavaScript `POST /extract` renders the full Characters page again with
   the submitted selection, output directory, per-character filenames, and
   directories preserved, plus the result panel.
 - Status codes:
-  - `200` success; `303` after a successful campaign load.
+  - `200` success; `303` after a successful campaign load or replacement.
   - `400` missing/invalid path, missing output directory, invalid filename
     (including a download `name`), no selection, malformed form, or unknown ID.
   - `401` missing/invalid token on non-loopback.
@@ -383,7 +426,7 @@ Request/response details:
     without `Sec-Fetch-Site: same-origin`, or `Sec-Fetch-Site: cross-site`).
   - `404` unknown character, or detail route with no campaign loaded.
   - `405` wrong method.
-  - `409` campaign already loaded.
+  - `409` campaign already loaded and the request did not opt into `replace=1`.
   - `500` view rendering or write failure.
 - `GET` requests are side-effect free. Extraction and loading are `POST`.
 - Cache policy: HTML (full pages, fragments, errors) is `no-store`; only
@@ -703,8 +746,8 @@ save dialog after an htmx swap.
 | FR-01 | `--serve` shall start the UI; without it, CLI extraction shall be unchanged. | `TestParseArgs`, `TestRun` |
 | FR-02 | `--version`/`-v` shall print the version and exit 0 before reading input. | `TestRunVersion`, `TestRunVersionWinsOverUsageError`, `TestVersionReportsInjectedVersion` (e2e) |
 | FR-03 | `--serve` with a filename shall load and parse it before listening; read/parse/duplicate-ID failures exit 1. | `TestServeBadFileBeforeListen`, `TestLoadCampaignDuplicateID` |
-| FR-04 | `--serve` without a filename shall start empty and render the loader. | `TestServeEmptyLoader` |
-| FR-05 | `POST /campaign` shall load a server-side path, reject a second load with 409, and keep the server alive on parse errors. | `TestLoadCampaign`, `TestLoadCampaignRoute`, `TestLoadCampaignRouteInvalidPathKeepsServerAlive` |
+| FR-04 | `--serve` without a filename shall start empty; `GET /campaign` shall render the loader and `GET /` shall redirect there. | `TestServeEmptyLoader`, `TestCampaignPageEmpty`, `TestRouterIndexEmpty` |
+| FR-05 | `POST /campaign` shall load a server-side path, reject a load without `replace=1` when a campaign is loaded with `409`, replace the campaign when `replace=1`, and keep the server alive on parse errors. | `TestLoadCampaign`, `TestLoadCampaignRoute`, `TestLoadCampaignRouteInvalidPathKeepsServerAlive`, `TestLoadCampaignReplaceSwapsCampaign`, `TestLoadCampaignReplaceFailureKeepsCurrent` |
 | FR-06 | `GET /browse` shall list parent, directories, and `*.xml` files and allow selecting one. | `TestBrowse` |
 | FR-07 | `GET /` with a loaded campaign shall list characters in document order with name, class summary (or `Level <total>` fallback), and ID. | `TestIndexListsCharacters`, `TestIndexListsClassSummaries` |
 | FR-08 | `GET /characters/{id}` shall return the filtered standalone XML or 404. | `TestCharacterDetail` |
@@ -726,14 +769,16 @@ save dialog after an htmx swap.
 | FR-24 | `GET /save-dialog` shall return a directory/filename picker fragment for one character. | `TestSaveDialog` |
 | FR-25 | ZIP entries shall use the edited filenames and the same auto-suffix results. | `TestDownloadZip`, `TestDownloadZipCollisions` |
 | FR-26 | `--addr` without `--serve`, unknown flags, and extra filenames shall be usage errors (exit 2); `--help` shall print usage and exit 0. | `TestParseArgs`, `TestRunUsageError`, `TestRunHelp`, `TestCLIUsageErrors` (e2e) |
-| FR-27 | `GET /` shall render the FG shell with the absolute campaign path and character count when a campaign is loaded. | `TestRouterIndexEmpty`, `TestRouterIndexLoaded`, `TestLoadCampaign` |
-| FR-28 | Server-rendered full pages shall show the build version in the footer. | `TestServerShowsVersion`, `TestLayoutShowsVersion`, `TestServeWithCampaign` (e2e) |
+| FR-27 | `GET /campaign` shall render the FG shell with the absolute campaign path and character count when a campaign is loaded; `GET /` shall render the Characters page without campaign chrome. | `TestRouterIndexEmpty`, `TestCampaignPageEmpty`, `TestRouterIndexLoaded` |
+| FR-28 | Server-rendered full pages shall show the build version at the top right of the header. | `TestServerShowsVersion`, `TestLayoutShowsVersion`, `TestServeWithCampaign` (e2e) |
 | FR-29 | `GET /characters/{id}/download` shall return one character's filtered XML as an attachment without writing files; the preview shall offer a plain download link. | `TestCharacterDownload`, `TestCharacterDownloadCustomFilename`, `TestCharacterDownloadInvalidFilename`, `TestCharacterDownloadUnknownID`, `TestCharacterDownloadWithoutCampaign`, `TestDetailDownloadLink`, `TestDetailDownloadLinkUsesEditedFilename` |
 | FR-30 | The preview shall label the proficiency bonus `PROF` and render it with an explicit sign (`+2`, `+0`, `-1`) without changing skill totals or XML output. | `TestCharacterDetailShowsSignedProfBonus`, `TestSignedBonus`, `TestCharacterDetail` |
 | FR-31 | The parser shall capture every class name and per-class level in document order; the list badge and preview shall show the `Name Level` summary joined by ` / `, skipping incomplete entries and falling back to `Level <total>` when none are usable. | `TestParseCapturesClasses`, `TestClassSummary`, `TestCharacterListShowsClassSummary`, `TestCharacterListFallsBackToLevel`, `TestCharacterDetailShowsClassSummary`, `TestCharacterDetailFallsBackToLevel`, `TestIndexListsClassSummaries` |
 | FR-32 | `POST /download` shall name the archive `<campaign-stem>-characters.zip` from the loaded campaign file's extension-stripped basename (fallback `characters.zip`), set the header with `mime.FormatMediaType`, and show the same name in the toolbar note for both startup and loader paths. | `TestCampaignStem`, `TestCampaignZipFilename`, `TestAttachmentDisposition`, `TestDownloadZip`, `TestDownloadSingleCharacterZip`, `TestDownloadZipNameFromCampaignFile`, `TestDownloadZipNameMatchesLoaderAndStartup`, `TestLibraryShowsCampaignZipFilename` |
 | FR-33 | Default output filenames shall use the campaign file's basename as the prefix in CLI mode, the UI list, the save dialog, extraction, ZIP entries, and single-character downloads. | `TestCampaignStem`, `TestCharacterFilename`, `TestRunUsesCampaignBasename`, `TestCampaignBasenameDefaults` |
 | FR-35 | The preview shall list every parsed `<skilllist>` entry in document order as a signed total plus name, marking proficiency 1 and 2 with a visual marker and screen-reader text (“proficient”, “expertise”); the section is omitted when there are no skills, totals use the encoder's `skillTotal` formula, and the exported XML is unchanged. | `TestParseCapturesSkills`, `TestSkillsMatchGoldenTotals`, `TestCharacterDetailShowsSkills`, `TestCharacterDetailOmitsSkillsWhenMissing`, `TestDetailSkillTotalsMatchGolden`, `TestServeWithCampaign` (e2e) |
+| FR-36 | The campaign page shall offer **Load another…**, and `GET /load` shall render the loader prefilled with the current path, a replacement warning, and a hidden `replace=1`; `GET /browse` shall remain usable while loaded and its file form shall carry `replace=1`. | `TestCampaignPageShowsPathCountAndSwitchAction`, `TestLoaderReplacingWarnsAndPreselectsCurrentCampaign`, `TestLoadRouteWhenEmpty`, `TestLoadRouteWhenLoaded`, `TestBrowseWorksWhenLoaded`, `TestTokenAuth`, `TestServeLoaderThenLoad` (e2e) |
+| FR-37 | The header nav shall expose **Campaign** (`/campaign`) and **Characters** (`/`) with the active page marked; the campaign path, character count, and switch action shall live on the Campaign page, while the Characters page keeps only the list, extraction controls, and preview. | `TestLayoutShowsCampaignAndCharactersNav`, `TestCampaignPageShowsPathCountAndSwitchAction`, `TestLibraryOmitsCampaignChrome`, `TestRouterIndexLoaded`, `TestServeLoaderThenLoad` (e2e) |
 
 ### 5.2 Non-Functional
 
@@ -758,10 +803,10 @@ save dialog after an htmx swap.
 | NFR-17 | Filename resolution and auto-suffixing shall be deterministic in document order and case-insensitive per directory. | `TestAssignUniqueNames`, `TestExtractCollisions` |
 | NFR-18 | Without JavaScript, users shall still edit filenames and extract to the global output directory. | `TestExtractFullPagePreservesForm` + manual |
 | NFR-19 | The entry point shall live in `cmd/fg-char-extract` with no Go files at the module root; domain, extraction, auth, server, views, and CLI code shall live under `internal/` with no import cycles and no `pkg/`; fixtures shall live in `testdata/`. | `TestLayout` (`task test-e2e`), `go build ./...` |
-| NFR-20 | Release builds shall inject and report the build version: `-X main.version=<tag>` shall change both `--version` output and the UI footer, and the reported value shall be the short release version (`fg-char-extract-v0.3.0` displays as `v0.3.0`). | `TestNormalizeVersion`, `TestRunVersionStripsReleaseTag`, `TestVersionReportsInjectedVersion`, `TestServeWithCampaign` (e2e), release workflow check |
+| NFR-20 | Release builds shall inject and report the build version: `-X main.version=<tag>` shall change both `--version` output and the UI header, and the reported value shall be the short release version (`fg-char-extract-v0.3.0` displays as `v0.3.0`). | `TestNormalizeVersion`, `TestRunVersionStripsReleaseTag`, `TestVersionReportsInjectedVersion`, `TestServeWithCampaign` (e2e), release workflow check |
 | NFR-21 | Diagnostics shall use one injected `logging.Logger`: Debug/Info records go to stdout, Warn/Error records go to stderr, no record is duplicated, level filtering applies, and color is enabled per stream only on interactive terminals unless `NO_COLOR`, `CLICOLOR=0`, or `TERM=dumb` disables it. Usage and `--version` output stays plain. | `TestLevelRouting`, `TestNoDuplicateRecords`, `TestLevelFiltering`, `TestColorIsIndependentPerStream`, `TestNonTerminalOutputIsPlain`, `TestColorAllowed`, `TestRun`, `TestRunExtractFailureExitsOne`, `TestServerDiagnosticsRouteByLevel` |
 | NFR-22 | The security scan shall report zero gosec findings. Intentional user-path reads, the HTTP-only cookie, and same-origin redirects may be suppressed only with the rule ID and an inline justification; output writes and filename parsing shall not need suppressions. | `task gosec` |
-| NFR-23 | The Quickstart shall embed three 1440×900 viewport screenshots of the local UI captured from `testdata/db.xml`; the home FAQ shall reuse the library capture and Usage Examples shall reuse the save-dialog and loader captures. The committed PNGs shall live under `docs-site/public/images/screenshots/`, contain no personal paths or footer version, and stay under 300 KB each. `task docs-screenshots` shall regenerate them with Playwright or skip cleanly. | `task docs-screenshots`, `task test-scripts`, `task docs-build` |
+| NFR-23 | The Quickstart shall embed four 1440×900 viewport screenshots of the local UI captured from `testdata/db.xml` (Characters, save dialog, Campaign, loader); the home FAQ shall reuse the library capture and Usage Examples shall reuse the campaign, save-dialog, and loader captures. The committed PNGs shall live under `docs-site/public/images/screenshots/`, contain no personal paths or header version, and stay under 300 KB each. `task docs-screenshots` shall regenerate them with Playwright or skip cleanly. | `task docs-screenshots`, `task test-scripts`, `task docs-build` |
 | NFR-24 | The docs site shall version its pages with `starlight-versions` 0.10.2: the docs from `main` at `/` labelled **Latest** and archived snapshots under `/<slug>/`, a version dropdown in the custom header at 360–1440px styled like the nav dropdowns (the only version signal; no “Latest release” chip), and search scoped per version. Archived pages and `src/content/versions/*.json` are committed and frozen; a build shall not create or rewrite them, and archived pages shall not copy shared images. | `node --test docs-site/src/lib/version-url.test.ts`, `scripts/check-docs-versions.test.mjs`, `task docs-build` (`--build` guard + dist checks) |
 | NFR-25 | Release artifacts shall be built with `-trimpath -buildvcs=false` and stripped with `-s -w`; local `task build` keeps DWARF so debuggers resolve symbols. The stripped release binary shall stay under 8 MiB, so a new dependency that drags in reflection or JSON machinery fails the suite instead of silently doubling the download. | `TestReleaseBinaryFitsBudget` (`task test-e2e`), `task build-all` |
 
@@ -781,16 +826,16 @@ with its name and `Barbarian 4` class summary.
 **A-3 Serve without a file**
 Given no positional file,
 when I run `fg-char-extract --serve`,
-then the server starts and `GET /` shows the loader with a path field and a
-Browse action.
+then the server starts, `GET /campaign` shows the loader with a path field and a
+Browse action, and `GET /` redirects to `/campaign`.
 
 **A-4 Browse and load**
 Given the empty server,
 when I browse to `testdata/`, select `db.xml`, and submit,
-then I am redirected to the library and the character list appears.
+then I am redirected to the Characters page and the character list appears.
 
 **A-5 Preview without losing selection**
-Given the library,
+Given the Characters page,
 when I tick two characters and click a third character’s name,
 then the preview swaps to that character and both checkboxes stay ticked.
 
@@ -842,7 +887,7 @@ extracted XML are unchanged.
 **A-31 Class summary**
 Given a character with classes `Barbarian 4` and `Wizard 3`, and another with no
 `<classes>` block at total level 2,
-when I view the library and each preview,
+when I view the Characters page and each preview,
 then the first row and preview read `Class` / `Barbarian 4 / Wizard 3`, while the
 second row and preview fall back to `Level 2`; long badges stay on one line and
 expose their full text.
@@ -990,6 +1035,27 @@ marker plus “proficient”/“expertise” screen-reader text, every rendered 
 equals the matching `<total>` in `testdata/expected_character_id-00001_4.xml`,
 a sheet with no skills omits the section, and the golden XML stays byte-identical.
 
+**A-37 Switch campaigns**
+Given a server with a loaded campaign,
+when I press **Load another…**, see the current path prefilled with the
+replacement warning, and submit a different `db.xml`,
+then the campaign is replaced, the Characters page shows the new roster with the
+selection reset, and a failed replacement re-renders the switch loader with the
+error, the prefilled path, and `replace=1` while the current campaign stays
+loaded. `GET /browse` works while loaded, its **Use this file** form carries
+`replace=1`, and `POST /campaign` without that flag still returns `409`.
+Non-loopback auth gates `/load`, `/browse`, and `POST /campaign` like every
+other route.
+
+**A-38 Campaign and Characters pages**
+Given a loaded campaign,
+when I use the header nav,
+then **Campaign** opens `/campaign` with the absolute path, character count, and
+**Load another…**, while **Characters** opens `/` with only the roster,
+extraction controls, and preview — no campaign path or switch action. The active
+nav link carries `aria-current="page"`, and with no campaign loaded `/`
+redirects to `/campaign`.
+
 ## 7. Test Plan
 
 | Layer | Tests |
@@ -998,21 +1064,21 @@ a sheet with no skills omits the section, and the golden XML stays byte-identica
 | Parser | Name capture (plain and entity-split), missing name fallback, skill capture with computed totals (`TestParseCapturesSkills`), existing golden fixture |
 | Encoder | `Encode` bytes equal `testdata/expected_character_id-00001_4.xml`; `WriteFile` and `WriteToWorkingDir` write the same bytes; ZIP entry bytes match; `TestSkillsMatchGoldenTotals` proves parsed totals equal the encoder's `<total>` values |
 | Filenames | `TestCampaignStem` (extension stripping, spaces, multiple dots, empty stem); `TestCharacterFilename` (campaign prefix, level trimming/default); `TestNormalizeFilename` (defaults, extension normalization, invalid names, reserved names, 255-byte limit); `TestAssignUniqueNames` (case-insensitive collisions, `_1` suffixes, per-directory namespaces) |
-| Views | Render `Layout`, `Loader`, `Browse`, `CharacterDetail`, `CharacterList`, `ExtractResult`, `Library`, and `SaveDialog` to a buffer; assert escaped XML/user data, active row, extraction fields, the signed `PROF` row (`TestSignedBonus`, `TestCharacterDetailShowsSignedProfBonus`), the Skills section with totals and proficiency markers (`TestCharacterDetailShowsSkills`, `TestCharacterDetailOmitsSkillsWhenMissing`), the Download XML `href`/`download`/`aria-label`, the campaign-named Download ZIP note (`TestLibraryShowsCampaignZipFilename`), htmx targets, the htmx config meta, the footer version, and no inline styles |
-| Loader | `TestServeEmptyLoader`, `TestLoadCampaignRoute`, `TestLoadCampaignRouteInvalidPathKeepsServerAlive`, `TestBrowse`, `TestBrowseInvalidPath`, `TestBrowseRedirectsWhenLoaded` |
+| Views | Render `Layout`, `Loader`, `Campaign`, `Browse`, `CharacterDetail`, `CharacterList`, `ExtractResult`, `Library`, and `SaveDialog` to a buffer; assert escaped XML/user data, active row, extraction fields, the signed `PROF` row (`TestSignedBonus`, `TestCharacterDetailShowsSignedProfBonus`), the Skills section with totals and proficiency markers (`TestCharacterDetailShowsSkills`, `TestCharacterDetailOmitsSkillsWhenMissing`), the switch loader (`TestLoaderShowsEmptyState`, `TestLoaderReplacingWarnsAndPreselectsCurrentCampaign`), the Campaign/Characters split and nav (`TestCampaignPageShowsPathCountAndSwitchAction`, `TestLibraryOmitsCampaignChrome`, `TestLayoutShowsCampaignAndCharactersNav`), the Download XML `href`/`download`/`aria-label`, the campaign-named Download ZIP note (`TestLibraryShowsCampaignZipFilename`), htmx targets, the htmx config meta, the header version, and no inline styles |
+| Loader | `TestServeEmptyLoader`, `TestCampaignPageEmpty`, `TestRouterIndexEmpty`, `TestRouterIndexLoaded`, `TestLoadRouteWhenEmpty`, `TestLoadRouteWhenLoaded`, `TestLoadCampaignRoute`, `TestLoadCampaignReplaceSwapsCampaign`, `TestLoadCampaignReplaceFailureKeepsCurrent`, `TestLoadCampaignRouteInvalidPathKeepsServerAlive`, `TestBrowse`, `TestBrowseWorksWhenLoaded`, `TestBrowseInvalidPath` |
 | Handlers | `TestRouterIndexEmpty`, `TestRouterIndexLoaded`, `TestIndexListsCharacters`, `TestCharacterDetail`, `TestDetailSkillTotalsMatchGolden` (rendered totals equal the golden `<total>` values), `TestFragmentNegotiation`, static cache/missing, 404, 405 |
 | Extraction | `TestExtractSelected`, `TestExtractDefaultFilename`, `TestCampaignBasenameDefaults`, `TestExtractPerCharacterDirs`, `TestExtractAll`, `TestExtractOnly`, `TestExtractNoSelection`, `TestExtractUnknownID`, `TestExtractBadOutDir`, `TestExtractInvalidFilenameWritesNothing`, `TestExtractCollisions`, `TestExtractFullPagePreservesForm`, `TestExtractWithoutCampaign` (`t.TempDir()` + `t.Chdir()`) |
 | Download | `TestDownloadSingleCharacterZip` (one selection: ZIP headers, edited/default entry name, CLI bytes, no disk writes), `TestDownloadZip`, `TestDownloadZipNameFromCampaignFile` (naming table for plain, spaced, quoted, non-ASCII, extensionless, and empty-stem paths), `TestDownloadZipNameMatchesLoaderAndStartup`, `TestDownloadZipCollisions`, `TestDownloadZipEntryNamesAreSafe`, `TestCampaignZipFilename`, `TestAttachmentDisposition`, `TestDownloadInvalidFilename` (ZIP bytes, edited names, suffixes, plain entry names, RFC 2231-safe headers); `TestCharacterDownload`, `TestCharacterDownloadCustomFilename`, `TestCharacterDownloadInvalidFilename`, `TestCharacterDownloadUnknownID`, `TestCharacterDownloadWithoutCampaign`, `TestDetailDownloadLink`, `TestDetailDownloadLinkUsesEditedFilename` (single XML bytes, headers, filename validation, 404, plain GET link) |
 | Save dialog | `TestSaveDialog`, `TestSaveDialogInvalidDir`, `TestSaveDialogUnknownID`, plus `TestLibraryExtractionForm` and `TestDetailExtractButton` for markup |
 | Paths | Campaign path resolved to absolute; duplicate IDs rejected; `TestPathValidation` covers NUL paths for browse, save dialog, and campaign loading |
-| Auth | `TestGenerateToken`, `TestTokensEqual`, `TestAuthenticatedURL`, `TestStartupAuth`, `TestTokenAuth` (query token, cookie round-trip, static assets, 401, tampered cookie), `TestLoopbackNoToken` |
+| Auth | `TestGenerateToken`, `TestTokensEqual`, `TestAuthenticatedURL`, `TestStartupAuth`, `TestTokenAuth` (query token, cookie round-trip, static assets, `/load`, `/browse`, and `POST /campaign` gating, 401, tampered cookie), `TestLoopbackNoToken` |
 | Ports | `TestListenExplicit`, `TestListenScansRange` (injected range), `TestListenAllBusy`, `TestListenExplicitBusy` |
 | Security | `TestCSRFOrigin`, `TestSameOriginRequest`, `TestNativeFormPostOriginNull`, `TestSecurityHeaders`, `TestNoInlineStyles`, cache headers |
 | Generated | `task generate-check` fails on stale/missing `*_templ.go`; CI runs it before tests |
 | Server | `TestHTTPServerTimeouts`, `TestLoadCampaign`, `TestServeBadFileBeforeListen`, `TestServeGracefulShutdown`, `TestServerShowsVersion`, `-race` |
 | Layout | `TestLayout`: entry point in `cmd/fg-char-extract`, no Go files at the module root, every library package under `internal/`, no `pkg/`, fixtures in `testdata/` |
-| End to end (`//go:build e2e`) | `TestVersionReportsInjectedVersion` (release-style `-X main.version` build), `TestCLIExtract` (golden bytes from the compiled binary, explicit path and default `db.xml`), `TestCLIUsageErrors`, `TestServeWithCampaign` (page, footer version, startup log, SIGINT shutdown), `TestServeLoaderThenLoad` (loader, bad path keeps the server up, load from the UI), `TestServeBadFileExitsBeforeListen`, `TestServeNonLoopbackRequiresToken`; run with `task test-e2e` |
-| Browser (optional) | `task ui-smoke` (Lightpanda: app.js/htmx boot, accessibility labels, save dialog, extraction; Chrome when installed: native loader and Download ZIP form POSTs), `task ui-visual` (Playwright screenshots at 360/768/1024/1440), and `task docs-screenshots` (Playwright Quickstart library/dialog/loader captures from `testdata/db.xml`); all skip cleanly when the tool is absent |
+| End to end (`//go:build e2e`) | `TestVersionReportsInjectedVersion` (release-style `-X main.version` build), `TestCLIExtract` (golden bytes from the compiled binary, explicit path and default `db.xml`), `TestCLIUsageErrors`, `TestServeWithCampaign` (page, header version, startup log, SIGINT shutdown), `TestServeLoaderThenLoad` (loader at `/campaign`, `/` redirect, bad path keeps the server up, load from the UI, Campaign/Characters pages, switch campaign through `/load`, `409` without `replace=1`), `TestServeBadFileExitsBeforeListen`, `TestServeNonLoopbackRequiresToken`; run with `task test-e2e` |
+| Browser (optional) | `task ui-smoke` (Lightpanda: app.js/htmx boot, accessibility labels, save dialog, extraction; Chrome when installed: native loader and Download ZIP form POSTs), `task ui-visual` (Playwright screenshots at 360/768/1024/1440), and `task docs-screenshots` (Playwright Quickstart library/dialog/campaign/loader captures from `testdata/db.xml`); all skip cleanly when the tool is absent |
 | Scripts | `task test-scripts` (`node --test`): `parseNumber`, `parseArgs`, `linkedIssue`, `selectPRForIssue`, `hasLabel`, and `parseNumberList`; the docs screenshot plan plus committed 1440×900 PNG size checks; `check-docs-versions` helpers (`parsePorcelain`, `newChanges`, `versionedImageCopies`, `checkDistHtml`); `version-url` helpers (`normalizeBase`, `activeVersion`, `versionHref`, `archivedHref`); `docs-base-surface` helpers (`matchDocLinks`, `matchRelativeImports`, `matchCssBaseUrls`, `matchBaseUrlUsages`, `summarize`); `archive-release-docs` helpers (`parseReleaseTag`, `compareDocsVersions`, `addDocsVersion`, `branchName`); helpers stay pure so the tests never call `gh`, launch a browser, or build the site |
 | Manual | Keyboard-only pass, screen-reader spot check, save dialog, four viewport widths, no external requests |
 
@@ -1037,7 +1103,8 @@ cannot verify the rendered DOM or browser referrer policy.
 
 ## 8. Out of Scope
 
-- Automatic file watching or reload; one campaign per process.
+- Automatic file watching or reload; holding multiple campaigns at once.
+  Switching replaces the loaded campaign explicitly (D-55).
 - Switching campaigns after a successful load (restart instead).
 - Uploading `db.xml` contents from the browser; only server-side paths.
 - Downloads other than the preview's single-character XML and the
@@ -1088,7 +1155,7 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
 - [x] Render fragments directly, full pages with `Layout`.
 - [x] Add `tokens.css` + `app.css` from DESIGN.md; `app.js` focus helper.
 - [x] Vendor pinned htmx 4.0.2 + 0BSD license; load with `defer`.
-- [x] Minimal nav: Library, Documentation, GitHub; responsive `<details>` menu below 900px.
+- [x] Minimal nav: Library, Documentation, GitHub; responsive `<details>` menu below 900px. (Superseded by the centered Campaign/Characters nav in Phase 23.)
 - [x] List rows, metadata, `<pre>` XML, empty states, active row.
 
 ### Phase 4 — Selection, filenames, extraction, ZIP `[x]`
@@ -1110,7 +1177,7 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
 - [x] Add parser, encoder, view, loader, browse, extraction, ZIP, auth, port, and
       server tests.
 - [x] Add CI `generate-check` and `go test -race ./...`.
-- [x] Show the build version in the full-page footer.
+- [x] Show the build version at the top right of the full-page header.
 - [x] Run `gofmt`, `go vet ./...`, `task test`, `task build`, and `task ui-smoke`.
 - [x] Keep native form POSTs working under the browser referrer policy:
       `Referrer-Policy: same-origin` plus `Origin: null` acceptance only with
@@ -1268,21 +1335,21 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
       `testdata/db.xml` and without a fixture, wait for `html.fgce-js`, preview
       the first character, tick its row, open the save dialog, and capture
       1440×900 viewport PNGs (NFR-23, issue #51).
-- [x] Write the library, save-dialog, and loader captures straight to
-      `docs-site/public/images/screenshots/`; hide the footer version, show the
+- [x] Write the library, save-dialog, campaign, and loader captures straight to
+      `docs-site/public/images/screenshots/`; hide the header version, show the
       fixture path as `testdata/db.xml`, and hide the dialog's absolute
       current-directory line so no local paths leak.
 - [x] Add `task docs-screenshots` (build dependency, Playwright, clean skip when
       the module or browser binaries are absent) and keep it out of CI.
-- [x] Embed the three images in **Optional Local Web UI** with alt text,
+- [x] Embed the four images in **Optional Local Web UI** with alt text,
       captions, `width`/`height`, `loading="lazy"`, the `/fg-char-extract/`
       base path, and the `.fgce-doc-shot` framing class in
       `@layer starlight.core`.
 - [x] Reuse the library capture in the home FAQ inside a default-open
       `<details>` item (`.fgce-faq-shot`) with the same alt text, dimensions,
       lazy loading, and the `#optional-local-web-ui` Quickstart link.
-- [x] Reuse the save-dialog and loader captures in **Usage Examples → Local Web
-      UI** with the same framing, alt text, and lazy loading.
+- [x] Reuse the campaign, save-dialog, and loader captures in **Usage Examples →
+      Local Web UI** with the same framing, alt text, and lazy loading.
 - [x] Add `scripts/docs-screenshots.test.mjs` for the plan, output directory,
       and committed PNG signature/dimensions/size; run it from
       `task test-scripts`.
@@ -1376,6 +1443,34 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
 - [x] Cover parse, view, server/golden parity, the unchanged golden bytes, and
       the served **Skills** heading in `task test-e2e` (FR-35, A-36, D-54).
 
+### Phase 22 — Campaign switching `[x]`
+- [x] Add `GET /load`: the loader prefilled with the current campaign path, the
+      replacement warning, a hidden `replace=1`, and a **Replace campaign**
+      button; render the normal empty loader when nothing is loaded.
+- [x] Accept `replace=1` in `POST /campaign`: parse first, then swap under the
+      mutex; keep `409` when the flag is absent and keep the current campaign on
+      parse failure, preserving the flag and path on the error retry.
+- [x] Add the library **Load another…** action, stop redirecting `GET /browse`
+      while loaded, and carry `replace=1` from its file form (FR-05, FR-36,
+      API-13, A-37, D-55).
+- [x] Cover both `POST /campaign` modes, `/load`, browse-while-loaded, auth
+      gating, and the e2e load → switch journey.
+
+### Phase 23 — Campaign and Characters pages `[x]`
+- [x] Split the loaded UI into two header-nav pages: **Campaign** at
+      `/campaign` (path, character count, **Load another…**) and **Characters**
+      at `/` (list, extraction toolbar, preview). The active link carries
+      `aria-current="page"`.
+- [x] Remove the campaign path and switch action from the Characters list
+      heading, leaving only “Characters” and the count; this also removes the
+      button/form spacing bug between “Load another…” and “Output directory”.
+- [x] Redirect `GET /` (`303`) to `/campaign` when no campaign is loaded, and
+      render the loader on the Campaign page; full pages keep the Campaign nav
+      active for loader/browse/switch and the Characters nav for the roster.
+- [x] Cover the Campaign page, Characters page, nav, empty redirect, auth
+      gating, and the e2e Campaign/Characters journey (FR-04, FR-27, FR-36,
+      FR-37, API-01, API-14, A-38, D-56).
+
 ## 10. Definition of Done
 
 - [x] All FR/NFR rows have passing automated verification; the remaining manual
@@ -1394,14 +1489,20 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
   dialog, extraction, and the real-Chrome native form POSTs.
 - [x] `task ui-visual` produced and we inspected the 360/768/1024/1440
   screenshots.
-- [x] The Quickstart embeds three reproducible local-UI screenshots generated by
+- [x] The Quickstart embeds four reproducible local-UI screenshots generated by
       `task docs-screenshots`; the committed PNGs are 1440×900, under 300 KB,
-      and free of local paths and footer versions (NFR-23).
-- [x] Server-rendered full pages show the build version in the footer.
+      and free of local paths and build versions (NFR-23).
+- [x] Server-rendered full pages show the build version at the top right of the header.
 - [x] The preview downloads one character's filtered XML without writing files.
 - [x] The preview lists computed skill totals from the shared `skillTotal`
       formula, marks proficiency without relying on color, and omits the section
       when a sheet has no skills (FR-35, D-54).
+- [x] A loaded campaign can be replaced through **Load another…**/`GET /load`
+      with `replace=1`; a request without the flag still gets `409` and a failed
+      replacement keeps the current campaign (FR-05, FR-36, D-55).
+- [x] Campaign metadata lives on `/campaign` and the roster lives on `/`; the
+      header nav marks the active page and an empty `/` redirects to
+      `/campaign` (FR-37, A-38, D-56).
 - [x] Default output filenames use the campaign file's basename as the prefix in
       CLI and server modes, including ZIP entries and single downloads (FR-33).
 - [x] Diagnostics use the internal logger through an injected `logging.Logger`:
@@ -1430,11 +1531,11 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
 | --- | --- | --- |
 | D-01 | Post-extraction behavior | UI chooses which characters to write, with editable filenames and per-character directories; result shows final paths |
 | D-02 | ZIP download | Optional, user-triggered `POST /download`; uses edited filenames; never automatic |
-| D-03 | Live reload | None; one campaign per process, restart to switch |
+| D-03 | Live reload | None; one campaign loaded at a time. Switching replaces it explicitly through `GET /load` and `replace=1` (D-55); no automatic reload |
 | D-04 | Default port | Scan `127.0.0.1:8080–9090`; all busy → exit with `--addr` guidance |
 | D-05 | Explicit `--addr` | Bind exactly; fail if busy; port `0` allowed |
 | D-06 | Preview | Metadata (name, class/level, ID, prof bonus, ability modifiers, current/needed XP) + raw filtered XML in a closed-by-default disclosure |
-| D-07 | Server nav | Minimal: Library, Documentation, GitHub |
+| D-07 | Server nav | Minimal: Campaign, Characters, Documentation, GitHub, using the docs-home nav-link chrome and `aria-current` (D-56) |
 | D-08 | Input selection | CLI path; if omitted, UI path field + in-app server file browser; no upload |
 | D-09 | Output directory | Global field defaults to CWD; optional per-character override via save dialog; must already exist |
 | D-10 | Non-loopback auth | Required token; URL query sets HttpOnly SameSite cookie and redirects |
@@ -1457,7 +1558,7 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
 | D-27 | Non-loopback auth | Generate 32 random bytes (`crypto/rand`) as base64url; log one `?token=` URL; a valid query token sets the `fgce_token` HttpOnly/SameSite=Strict/Path=/ cookie and `303` redirects to the clean URL; cookies and query tokens are compared with `subtle.ConstantTimeCompare`; all routes, including `/static/*`, return a self-contained `401` page without credentials |
 | D-28 | Cross-origin protection | Reject unsafe methods when `Origin` is present and its host/scheme does not match the request, or when `Sec-Fetch-Site: cross-site`; accept `Origin: null` only with `Sec-Fetch-Site: same-origin`; respond `403` |
 | D-29 | Phase 5 headers | Every response sets the §4.8 CSP, `nosniff`, and `same-origin`; `Layout` carries the htmx config meta with `includeIndicatorCSS: false` so no inline styles are needed |
-| D-30 | Version display | Server full pages show `Version <main.version>` in the footer; the value defaults to `dev` and uses the same build injection as the CLI. The displayed value is normalized to the short release version in D-52 |
+| D-30 | Version display | Server full pages show `Version <main.version>` at the top right of the header; the value defaults to `dev` and uses the same build injection as the CLI. The displayed value is normalized to the short release version in D-52 |
 | D-31 | Native form referrer policy | `Referrer-Policy: same-origin` instead of `no-referrer`: Chrome serializes `Origin: null` on native form POSTs from a `no-referrer` document, which broke loader load and ZIP download (#30). Defense in depth accepts `null` only with `Sec-Fetch-Site: same-origin`. `task ui-smoke` verifies native POSTs in real Chrome when available |
 | D-32 | Single-character download | The preview uses a plain `GET /characters/{id}/download?name=…` link with `download` and no `hx-get`. `name` is validated with the extraction rules and empty input uses `<campaign-stem>_<ID>_<Level>.xml`; the preview falls back to the default if the suggested name is invalid, while the endpoint returns `400`. The body is the same `encodeCharacter` document as the CLI/preview, so the action never writes to disk. `app.js` forwards the row's current filename to the detail request (#31) |
 | D-33 | One-character selection download | Keep `POST /download` ZIP-only for every selection size and keep the “Download ZIP” label. macOS Safari's “Open safe files” auto-extracts one-entry ZIPs and can discard the archive, so the toolbar adds an accessible note that names the actual archive and points to the Safari setting (#32; the name became campaign-based in D-40). A one-character test covers the ZIP headers and entry bytes. |
@@ -1474,13 +1575,15 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
 | D-44 | Go toolchain baseline | Go 1.27.4 is the declared and provisioned toolchain (`go.mod` plus `devbox.json`); workflows keep reading `go-version-file: go.mod`. Raising the baseline is toolchain-only by itself: generated views, workflows, and behavior stay unchanged. The dependency refresh enabled by the new baseline is recorded in D-45 (#48) |
 | D-45 | Dependency refresh | `templ` moves to v0.3.1118, `golang.org/x/term` to v0.48.0, and their transitive modules to the versions resolved by `go mod tidy`; `gosec@latest` is added to `devbox.json`. Views are regenerated with the new generator, and the e2e readiness request drains its body before closing so `Shutdown` does not wait on an unread connection. Application behavior and the level-to-stream contract are unchanged (#48, #50) |
 | D-46 | Security scan hardening | gosec v2.30.0 (built with the repo Go toolchain) replaces the stale Go 1.26 devbox binary as the canonical scan. Character writes go through `os.Root` with `0600` files, integer parsing checks its errors, and the token redirect is rebuilt as a relative same-origin path. Intentional user-path reads (campaign, browse), the HTTP-only auth cookie, and the redirect helper carry inline `#nosec` justifications; `task gosec` enforces rule IDs and reasons and gates CI |
-| D-47 | Documentation UI screenshots | Capture three 1440×900 viewport PNGs with `scripts/docs-screenshots.mjs` (Playwright, `testdata/db.xml`, `html.fgce-js` ready marker): library with the first character previewed and selected, the save dialog over the dimmed library, and the empty loader. Writes go straight to `docs-site/public/images/screenshots/` so refreshes are a reviewable docs diff. The script rewrites the resolved campaign path to the fixture argument, removes the footer version, and removes the dialog's absolute current-directory line because CSP forbids inline style injection; the screenshot keeps a directory list built from a scratch `dist/` tree instead. `quickstart.mdx` embeds the images with alt text, captions, dimensions, `loading="lazy"`, and the base-path URL, framed by `.fgce-doc-shot` in `@layer starlight.core`; the home FAQ reuses the library capture inside a default-open `<details>` item with `.fgce-faq-shot` and links to `quickstart/#optional-local-web-ui`, and Usage Examples reuses the loader and save-dialog captures. `task docs-screenshots` is local-only and skips when Playwright or its browsers are missing; `scripts/docs-screenshots.test.mjs` keeps the plan and committed PNGs under check (#51) |
+| D-47 | Documentation UI screenshots | Capture four 1440×900 viewport PNGs with `scripts/docs-screenshots.mjs` (Playwright, `testdata/db.xml`, `html.fgce-js` ready marker): the Characters page with the first character previewed and selected, the save dialog over the dimmed Characters page, the loaded Campaign page, and the empty Campaign page loader. Writes go straight to `docs-site/public/images/screenshots/` so refreshes are a reviewable docs diff. The script removes the header version and the dialog's absolute current-directory line because CSP forbids inline style injection; the screenshot keeps a directory list built from a scratch `dist/` tree instead. The Campaign capture rewrites the resolved path to `testdata/db.xml` so no checkout path leaks. `quickstart.mdx` embeds the images with alt text, captions, dimensions, `loading="lazy"`, and the base-path URL, framed by `.fgce-doc-shot` in `@layer starlight.core`; the home FAQ reuses the library capture inside a default-open `<details>` item with `.fgce-faq-shot` and links to `quickstart/#optional-local-web-ui`, and Usage Examples reuses the campaign, loader, and save-dialog captures. `task docs-screenshots` is local-only and skips when Playwright or its browsers are missing; `scripts/docs-screenshots.test.mjs` keeps the plan and committed PNGs under check (#51) |
 | D-48 | Docs versioning | Use `starlight-versions` 0.10.2 with Canary at `/` and released snapshots under `/<slug>/`; the latest archived release is one switcher click away because the plugin cannot mark an archive as the default (upstream HiDeoo/starlight-versions#54). Only `0.2` exists now and it is a one-page historical reconstruction from the `fg-char-extract-v0.2.0` README, not a copy of the current docs; `v0.3` is archived at release time. The custom header draws the switcher as a nav dropdown from `docs-versions.json` instead of the plugin's `VersionSelect` (a native `<select>` whose popup the browser paints, so it cannot take the header chrome); it labels the current docs `Latest`, and that switcher is the only version signal, with no “Latest release” chip. Because the plugin rewrites Markdown links but not component props, `src/lib/version-url.ts` resolves header, footer, card, and home links against the selected version, and the nav lists only the pages the version ships. Documentation screenshots render through `DocFigure.astro` so archived builds keep images shared. `scripts/check-docs-versions.mjs` guards the result: `task docs-build` snapshots the version dirs, builds, fails on new generated files, and verifies the switcher (`data-fgce-version-menu` links), archive notice, per-version search metadata, and absence of image copies (#54) |
 | D-49 | Latest-release-default docs | Spike #55 recommends a **single staged build** (“A′”): stage the newest archived release as the docs root and the current docs as the `canary` version, then build once at `/fg-char-extract`. This keeps one Pages artifact, one Pagefind index, and the plugin's native selector/notice/version-scoped search while serving stable at `/` and Canary at `/canary/`. The measured rewrite surface is 22 current-doc links and 27 relative imports plus the inverse transform for the stable archive; the 22 `BASE_URL` component references and 9 shared CSS image URLs need no change. `version-url.ts` must recognize `canary` while keeping `LATEST_RELEASE_VERSION` as the newest non-Canary release. The prototype produced 23 HTML files, 0 broken internal links, correct canonical URLs, and a 5.0 MB artifact. A dual build also works but doubles the artifact, build time, and selector logic. Upstream starlight-versions#54 only addresses “latest” banners, not archive-at-root routing, so it is insufficient alone. Production stays on D-48 until the follow-up implementation lands; see `docs-site/LATEST-RELEASE-DEFAULT.md` (#55) |
 | D-50 | Automated release docs PR | `docs-site/src/lib/docs-versions.json` is the single archive list (newest first) for `astro.config.mjs`, `DOCS_VERSIONS`, and the sidebar archive group. After release-please creates a release, `release-please.yml` runs `scripts/archive-release-docs.mjs --tag <tag>`: it maps `fg-char-extract-v0.3.0` to `0.3` / `v0.3`, inserts the entry, builds the docs from the tag in a temporary worktree so `starlight-versions` generates `src/content/docs/<slug>/` and `src/content/versions/<slug>.json`, and copies them into the checkout. The job pushes `docs/release-<slug>` and opens a PR; it does not deploy. Merging the PR triggers the normal Pages workflow, which updates the archive and the version switcher. Patch releases (`v0.3.1`) reuse `0.3` and produce no docs PR. The optional `RELEASE_DOCS_TOKEN` lets the bot branch trigger PR checks; with only `GITHUB_TOKEN`, GitHub suppresses those events, so the release job runs the archive build (links validator) and the release/version helper tests itself. Prereleases and malformed tags fail the job instead of creating a wrong archive (#55) |
 | D-51 | Smaller, reproducible release binary | Replace `github.com/rs/zerolog` with a self-contained `internal/logging` console writer. It keeps the documented contract — `time.Kitchen` timestamp, `DBG`/`INF`/`WRN`/`ERR` markers, alphabetized `key=value` fields with `error` first, per-stream color, level routing, and the injected `logging.Logger` — and the same `Str`/`Strs`/`Int`/`Err`/`Msg` call shape. The saving comes from zerolog's package-level `InterfaceMarshalFunc = json.Marshal` initializer, which linked Go's reflection-based JSON encoder even though no record ever passed an interface value (verified: 267 KB of `encoding/json` in a one-line program). Removing it drops ~253 KB of JSON code plus zerolog/slog, and the stripped binary fell from 8.02 MB to 7.32 MB. Parse the ignored-tag rule (`^(public|holder.*)$`) with `strings.HasPrefix` instead of a regexp; `html/template` (imported by templ) keeps `regexp` linked either way, so this is a readability change, not a size one. Release builds add `-trimpath -buildvcs=false` and `-s -w` (11.8 MB → 7.3 MB, −38%), while `task build` keeps DWARF; `TestReleaseBinaryFitsBudget` enforces the 8 MiB ceiling. Runtime memory is unchanged (~9 MB RSS); the 32 MB `crypto/internal/fips140/drbg` region is demand-paged BSS and stays while `net/http` and `crypto/rand` are used |
-| D-52 | Short version display | `internal/cli` normalizes the injected version before printing or rendering it: a release tag such as `fg-char-extract-v0.3.0` becomes `v0.3.0` by stripping the component prefix up to `-v<digit>`, while `dev`, already-short `vX.Y.Z`, prerelease suffixes (`v0.4.0-rc.1`), and plain `0.3.0` pass through unchanged. The same value feeds `--version` and `server.Config.Version`, so the footer matches the CLI and the dev cache policy still keys off `dev`. The release workflow asserts the stripped value (`${tag_name#fg-char-extract-}`) instead of the full tag. The tag itself is unchanged, so release-please, the docs archive mapping, and the artifact names stay as they are (D-30, D-36) |
+| D-52 | Short version display | `internal/cli` normalizes the injected version before printing or rendering it: a release tag such as `fg-char-extract-v0.3.0` becomes `v0.3.0` by stripping the component prefix up to `-v<digit>`, while `dev`, already-short `vX.Y.Z`, prerelease suffixes (`v0.4.0-rc.1`), and plain `0.3.0` pass through unchanged. The same value feeds `--version` and `server.Config.Version`, so the header matches the CLI and the dev cache policy still keys off `dev`. The release workflow asserts the stripped value (`${tag_name#fg-char-extract-}`) instead of the full tag. The tag itself is unchanged, so release-please, the docs archive mapping, and the artifact names stay as they are (D-30, D-36) |
 | D-54 | One skill-total formula | `character.skillTotal(abilityBonus, prof, profBonus)` is the only implementation of the 5e total. The parser computes `CharacterSkill.Total` at the character end tag (so `<profbonus>`/`<abilities>` order does not matter) and `Encode` uses the same helper when injecting `<total>`; the preview projects `Character.Skills` instead of re-deriving anything. Proficiency 1/2 render a decorative marker plus screen-reader text (“proficient”, “expertise”) so the level is never color-only, and the section is omitted when the sheet has no skills. The feature is presentation-only: token order, whitespace, and golden XML are unchanged (#73) |
+| D-55 | Explicit campaign replacement | Keep one campaign in memory, but allow a controlled swap. The library's **Load another…** action opens `GET /load`, which reuses the loader with the current path prefilled, a warning that selection and filename edits are discarded, a hidden `replace=1`, and a “Replace campaign” button. `POST /campaign` parses the new campaign first and only then swaps it under the existing mutex, so a bad path returns `400` and leaves the current campaign in place; without `replace=1` the documented `409` still protects a loaded campaign from a stale tab. `GET /browse` no longer redirects and its file form carries `replace=1`, so the switch loader can browse to the replacement; the error page returns to `/load` and preserves the flag on retry. Token auth and same-origin checks are unchanged because they run before routing (#74) |
+| D-56 | Campaign and Characters pages | The loaded UI splits along the header nav: **Campaign** (`/campaign`) owns campaign metadata — absolute path, character count, and **Load another…** — while **Characters** (`/`) owns the roster, extraction toolbar, and preview. `GET /` redirects `303` to `/campaign` when nothing is loaded, so there is one canonical loader; `GET /load` remains the switch form. Full pages use a three-zone header — brand left, nav centered, version top right — and mark the active nav link with `aria-current="page"`; the links reuse the docs-home chrome (15px padded uppercase items, 13px below 1440px, gold hover/active; below 900px the hamburger panel), while loader/browse/switch pages keep **Campaign** active and the roster and character deep links keep **Characters** active. Campaign metadata is no longer repeated in the list heading, which also removes the old “Load another…”-to-“Output directory” spacing defect. The split is presentational and route-level: campaign state, extraction, downloads, and `replace=1` behavior are unchanged (#74) |
 
 No open questions remain. New questions should be added here with a proposed
 default before implementation changes.

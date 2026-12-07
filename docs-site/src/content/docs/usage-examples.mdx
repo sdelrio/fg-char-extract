@@ -71,10 +71,22 @@ Open the URL to:
 - Download the selection as `<campaign-stem>-characters.zip` (for example `db-characters.zip`)
   without writing files, even when only one character is selected. On macOS Safari, disable
   **Open “safe” files after downloading** to keep the archive.
+- Switch campaigns without restarting the server with **Load another…** on the **Campaign** page;
+  the confirmation discards the current selection and filename edits.
+
+<DocFigure
+  src="images/screenshots/quickstart-campaign.png"
+  alt="The Campaign page showing the loaded db.xml path, one character, a replacement note, and the Load another… action."
+  width={1440}
+  height={900}
+>
+  The Campaign page shows the loaded path and roster size; **Load another…** replaces the campaign
+  while keeping one campaign loaded at a time.
+</DocFigure>
 
 <DocFigure
   src="images/screenshots/quickstart-save-dialog.png"
-  alt="The save dialog centered over the dimmed character library, with a directory list, an editable filename, and Cancel and Use this location actions."
+  alt="The save dialog centered over the dimmed Characters page, with a directory list, an editable filename, and Cancel and Use this location actions."
   width={1440}
   height={900}
 >
@@ -82,17 +94,17 @@ Open the URL to:
   character; confirming only fills that row’s fields.
 </DocFigure>
 
-Start without a positional file to use the loader and in-app `db.xml` browser. `--addr` binds a
-specific address. Non-loopback binds print one authenticated URL; open it once to set the session
-cookie. Cross-origin form posts are rejected.
+Start without a positional file to open the **Campaign** page loader and in-app `db.xml` browser.
+`--addr` binds a specific address. Non-loopback binds print one authenticated URL; open it once to
+set the session cookie. Cross-origin form posts are rejected.
 
 <DocFigure
   src="images/screenshots/quickstart-loader.png"
-  alt="The empty campaign loader with a campaign path field with a placeholder, a Load button, and a Browse button."
+  alt="The Campaign page loader with a campaign path field with a placeholder, a Load button, and a Browse button."
   width={1440}
   height={900}
 >
-  Starting without a file opens the loader, where you can type a server-side
+  Starting without a file opens the Campaign page loader, where you can type a server-side
   path or browse for <code>db.xml</code>.
 </DocFigure>
 
