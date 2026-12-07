@@ -28,12 +28,13 @@ function pngSize(data) {
 	return { width: data.readUInt32BE(16), height: data.readUInt32BE(20) };
 }
 
-test("screenshot plan covers the three documented UI states", () => {
+test("screenshot plan covers the four documented UI states", () => {
 	assert.deepEqual(
 		SCREENSHOTS.map((shot) => shot.name),
 		[
 			"quickstart-library.png",
 			"quickstart-save-dialog.png",
+			"quickstart-campaign.png",
 			"quickstart-loader.png",
 		],
 	);

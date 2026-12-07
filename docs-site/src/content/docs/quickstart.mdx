@@ -223,7 +223,7 @@ fg-char-extract --serve "$HOME/SmiteWorks/Fantasy Grounds/campaigns/MyAwesomeCam
 
 <DocFigure
   src="images/screenshots/quickstart-library.png"
-  alt="The local web UI showing a character list with a Barbarian 4 badge, editable filename fields, the Jugador Uno preview, and the Extract and Download actions."
+  alt="The Characters page showing a character list with a Barbarian 4 badge, editable filename fields, the Jugador Uno preview, and the Extract and Download actions."
   width={1440}
   height={900}
 >
@@ -242,14 +242,35 @@ disk. The optional **Download ZIP** button uses the same edited filenames and ne
 it names the archive after the loaded campaign file (`.../MyAwesomeCampaign/db.xml` →
 `db-characters.zip`) and still returns a ZIP when one character is selected. On macOS Safari,
 disable **Open “safe” files after downloading** to keep the archive instead of letting Safari
-auto-extract it. The header switches between **Campaign** and **Characters**: Campaign shows the
-loaded path, its character count, and **Load another…**; Characters holds the roster and preview.
-To switch campaigns without restarting the server, use **Load another…** and confirm the
-replacement.
+auto-extract it.
+
+### Campaign and Characters Pages
+
+The header has two pages:
+
+- **Characters** (shown above) lists the roster, provides the extraction toolbar, and previews the
+  selected sheet.
+- **Campaign** shows the loaded `db.xml` path, the character count, and the **Load another…**
+  action.
+
+<DocFigure
+  src="images/screenshots/quickstart-campaign.png"
+  alt="The Campaign page showing the loaded db.xml path, one character, a replacement note, and the Load another… action."
+  width={1440}
+  height={900}
+>
+  The Campaign page shows where the roster came from; **Load another…** replaces it without a
+  restart.
+</DocFigure>
+
+Use **Load another…** to switch campaigns without restarting the server. The switch form is
+prefilled with the current path and warns that the current selection and filename edits are
+discarded. If the replacement cannot be loaded, the current campaign stays active; a stale tab
+that submits without the confirmation still receives `409`.
 
 <DocFigure
   src="images/screenshots/quickstart-save-dialog.png"
-  alt="The save dialog centered over the dimmed character library, with a directory list, an editable filename, and Cancel and Use this location actions."
+  alt="The save dialog centered over the dimmed Characters page, with a directory list, an editable filename, and Cancel and Use this location actions."
   width={1440}
   height={900}
 >
@@ -257,17 +278,18 @@ replacement.
   character; confirming only fills that row’s fields.
 </DocFigure>
 
-If you start without a file, the loader lets you type a server-side path or browse for `db.xml`.
+If you start without a file, the Campaign page opens with the loader, where you can type a
+server-side path or browse for `db.xml`.
 Binding a non-loopback address requires the one-time token printed at startup; open the
 authenticated URL once to set the cookie.
 
 <DocFigure
   src="images/screenshots/quickstart-loader.png"
-  alt="The empty campaign loader with a campaign path field with a placeholder, a Load button, and a Browse button."
+  alt="The Campaign page loader with a campaign path field with a placeholder, a Load button, and a Browse button."
   width={1440}
   height={900}
 >
-  Starting without a file shows the loader, where you can type a server-side
+  Starting without a file opens the Campaign page loader, where you can type a server-side
   path or browse for <code>db.xml</code>.
 </DocFigure>
 

@@ -21,9 +21,9 @@ export const SCREENSHOT_VIEWPORT = { width: 1440, height: 900 };
 export const SCREENSHOTS = [
 	{
 		name: "quickstart-library.png",
-		alt: "The local web UI showing a character list with a Barbarian 4 badge, filename fields, the preview panel for Jugador Uno, and the Extract and Download actions.",
+		alt: "The Characters page showing a character list with a Barbarian 4 badge, filename fields, the Jugador Uno preview with abilities and skills, and the Extract and Download actions.",
 		caption:
-			"After `--serve testdata/db.xml`: tick characters, edit filenames, preview a sheet, then extract or download.",
+			"After `--serve testdata/db.xml` the Characters page lets you tick characters, edit filenames, preview a sheet, then extract or download.",
 		viewport: SCREENSHOT_VIEWPORT,
 	},
 	{
@@ -34,10 +34,17 @@ export const SCREENSHOTS = [
 		viewport: SCREENSHOT_VIEWPORT,
 	},
 	{
-		name: "quickstart-loader.png",
-		alt: "The empty campaign loader with a campaign path field, a Load button, and a Browse button.",
+		name: "quickstart-campaign.png",
+		alt: "The Campaign page showing the loaded db.xml path, one character, a replacement note, and the Load another… action.",
 		caption:
-			"Starting without a file shows the loader, where you can type a server-side path or browse for db.xml.",
+			"The Campaign page shows the loaded path and roster size; Load another… replaces the campaign without a restart.",
+		viewport: SCREENSHOT_VIEWPORT,
+	},
+	{
+		name: "quickstart-loader.png",
+		alt: "The Campaign page loader with a campaign path field, a Load button, and a Browse button.",
+		caption:
+			"Starting without a file opens the Campaign page loader, where you can type a server-side path or browse for db.xml.",
 		viewport: SCREENSHOT_VIEWPORT,
 	},
 ];
@@ -47,7 +54,8 @@ export const SCREENSHOTS = [
 // is restored to this value before capturing.
 const NEUTRAL_OUTPUT = "character-exports";
 // The server resolves startup paths to absolute paths. Show the fixture as it
-// was passed to `--serve` so the image never exposes a checkout location.
+// was passed to `--serve` on the Campaign page so the image never exposes a
+// checkout location.
 const FIXTURE_PATH = "testdata/db.xml";
 
 export function screenshotsDir(root = repoRoot()) {
@@ -115,14 +123,6 @@ async function capture(browser, dir, scratchDir) {
 		await page.goto(app.url);
 		await page.waitForSelector("html.fgce-js");
 		await page.waitForSelector(".fgce-character-list .fgce-character-row");
-		await page.evaluate((fixture) => {
-			const path = document.querySelector(
-				".fgce-list-heading .fgce-helper code",
-			);
-			if (path) {
-				path.textContent = fixture;
-			}
-		}, FIXTURE_PATH);
 
 		// Preview the first character and tick its row so the screenshot shows
 		// the selected state and the preview actions.
@@ -143,6 +143,19 @@ async function capture(browser, dir, scratchDir) {
 			document.getElementById("output-dir").value = value;
 		}, NEUTRAL_OUTPUT);
 		await screenshot(page, dir, "quickstart-save-dialog.png");
+
+		// Campaign page: rewrite the resolved path to the fixture argument so the
+		// image never exposes a checkout location.
+		await page.goto(`${app.url}campaign`);
+		await page.waitForSelector(".fgce-campaign");
+		await page.evaluate((fixture) => {
+			const path = document.querySelector(".fgce-campaign .fgce-status dd code");
+			if (path) {
+				path.textContent = fixture;
+			}
+		}, FIXTURE_PATH);
+		await hideChrome(page);
+		await screenshot(page, dir, "quickstart-campaign.png");
 		await page.close();
 
 		loaderApp = await startApp({ fixture: null });
