@@ -115,13 +115,13 @@ The project follows the Standard Go Project Layout with domain boundaries
 | --- | --- |
 | `cmd/fg-char-extract/main.go` | entry point: `var version` and `main`; wiring only |
 | `internal/cli/` | `CLI`, `New`, `Run`, `parseArgs`, usage, exit codes, CLI/server dispatch |
-| `internal/character/` | `Character`, `CharacterClass`, `CharacterSkill`/`skillTotal`, `Parse`, `skipElement`, `Campaign`/`LoadCampaign`/`ByID`, `Encode`, `CampaignStem`, `Filename`, `NormalizeFilename`, `WriteFile`, `WriteToWorkingDir` |
+| `internal/character/` | `Character`, `CharacterClass`, `CharacterSkill`/`skillTotal`, `Parse`, `skipElement`, `Campaign`/`LoadCampaign`/`ByID`, `Encode`, `CampaignStem`, `Filename`, `FilenameFromPattern`, `NormalizeFilename`, `WriteFile`, `WriteToWorkingDir` |
 | `internal/extract/` | `Target`, `Select`, `ResolveDir`, `BuildTargets`, `BuildDownloadTargets`, collision suffixes, `Write`, `Zip`, `Paths` |
 | `internal/auth/` | `GenerateToken`, `TokensEqual`, `AuthenticatedURL`, `Authorize`, `SameOriginRequest`, `SetSecurityHeaders`, `RenderUnauthorized` |
-| `internal/server/` | `Config`, `New`, `Serve`, router, campaign state/replacement, loader/switch/campaign/browse/preview/extract/download/save-dialog/output-dialog handlers, static handler, listener/port selection, shutdown |
-| `internal/views/*.templ` | typed components (`Layout`, `Loader`, `Campaign`, `Browse`, `CharacterList`, `CharacterDetail`, `SaveDialog`, `OutputDialog`, `ExtractResult`, `ErrorPanel`) |
+| `internal/server/` | `Config`, `New`, `Serve`, router, campaign state/replacement, loader/switch/campaign/browse/preview/extract/download/save-dialog/output-dialog/filenames handlers, static handler, listener/port selection, shutdown |
+| `internal/views/*.templ` | typed components (`Layout`, `Loader`, `Campaign`, `Browse`, `CharacterList`, `CharacterDetail`, `SaveDialog`, `OutputDialog`, `BulkRenameDialog`, `ExtractResult`, `ErrorPanel`) |
 | `internal/views/*_templ.go` | generated Go views (committed) |
-| `web/embed.go`, `web/static/` | `web.Static()` embedding `tokens.css`, `app.css`, `app.js`, vendored htmx 4.0.2, logo (D-35) |
+| `web/embed.go`, `web/static/` | `web.Static()` embedding `tokens.css`, `app.css`, `app.js`, `character-filter.js`, `character-sort.js`, `character-filename.js`, vendored htmx 4.0.2, logo (D-35) |
 | `internal/**/*_test.go` | unit tests beside the code they cover: `package x_test` at public boundaries, white-box only for unexported helpers |
 | `test/e2e/` | compiled-binary journeys behind the `e2e` build tag (D-36) |
 | `testdata/` | `db.xml` fixture and expected output |
@@ -176,7 +176,7 @@ behavior or XML output.
 | Input selection | server-side path field + in-app file browser; no upload |
 | Campaign switching | restart the process; no reload button or file watching |
 | Extraction target | UI field with a JavaScript-only directory picker, default current working directory; per-character override via save dialog; must already exist |
-| Output filenames | per-character editable, default `<campaign-stem>_<ID>_<Level>.xml`; duplicates auto-suffixed |
+| Output filenames | per-character editable, default `<campaign-stem>_<ID>_<Level>.xml`; a JavaScript-only bulk rename applies a token pattern to the selection; duplicates auto-suffixed |
 | Selection state | checkboxes in the form; no server-side session or persistence |
 | Single-character download | optional GET from the preview; returns the filtered XML with no disk write |
 | Selection download | optional, user-triggered `POST /download`; always a ZIP, including one-character selections; never automatic |
@@ -302,22 +302,33 @@ Rules:
    value, and “Use this location”. Confirming fills hidden `dir_<ID>` and
    `file_<ID>` fields. Without JavaScript the Browse action is hidden and the
    inline filename field remains usable with the global output directory.
-8. Toolbar: global output directory field, “Extract selected”, “Extract all”,
-   and “Download ZIP”, with the note “Always saves <campaign-basename>-characters.zip.
+8. Toolbar: global output directory field with **Browse…**, “Extract selected”,
+   “Extract all”, **Bulk rename…**, and “Download ZIP”, with the note “Always
+   saves <campaign-basename>-characters.zip.
    On macOS Safari, disable ‘Open safe files after downloading’ to keep the
    archive.” The shown name is the same one the response header uses. The
    download action is explicit and never runs as part of extraction. “Extract
    all” keeps its campaign-wide meaning and says so in its `title`, so it is not
    confused with “Select shown” followed by “Extract selected”.
-9. The global output directory defaults to the absolute working directory and
+9. **Bulk rename…** is JavaScript-only and disabled until at least one character
+   is selected. It opens a dialog titled “Rename selected characters” that
+   states the selected count, offers a **Filename pattern** field with the
+   tokens `{name}`, `{id}`, `{level}`, and `{campaign}`, explains that `.xml` is
+   appended automatically, and previews the first three expansions. Apply posts
+   the live selection and per-row edits to `POST /filenames`; the server expands
+   and validates every name and re-renders the library with selection,
+   directories, output directory, other rows' edits, and the current preview
+   preserved. It never extracts or writes files. Without JavaScript the control
+   is absent and per-row filename fields remain the only rename path.
+10. The global output directory defaults to the absolute working directory and
    has its own secondary **Browse…** action: a JavaScript-only picker titled
    “Choose output directory” with the current path, parent/directory rows,
    **Use this directory**, and **Cancel**. Confirming fills `#output-dir` with
    the absolute path, closes the dialog, and returns focus; it never submits the
    form or writes files. The directory must already exist and be writable.
-10. Result panel: success/error, count, resolved directory and final filename for
+11. Result panel: success/error, count, resolved directory and final filename for
    each written character (after auto-suffixing). No navigation away.
-11. Empty preview: “Select a character to preview the sheet.”
+12. Empty preview: “Select a character to preview the sheet.”
 
 Phase 3 implements the loader, the server-side browser, the character list, and
 the read-only preview. Phase 4 adds the extraction form: checkboxes, per-row
@@ -332,7 +343,9 @@ JavaScript-only roster toolbar: search, live count, **Select shown**, and
 selection, filenames, directories, or the active filter. Phase 26 adds a
 JavaScript-only **Browse…** action beside the global output directory, backed by
 `GET /output-dialog`, that fills `#output-dir` without submitting the form.
-Detail links
+Phase 27 adds a JavaScript-only **Bulk rename…** dialog that expands a
+constrained filename pattern for the selection through `POST /filenames` and
+re-renders the library without writing files. Detail links
 still swap only `#detail`; extraction swaps only `#extract-result`, so checkbox
 and filename state outside those targets survive. Browse controls are rendered for
 JavaScript users only (`html.fgce-js`), while the inline filename fields and the
@@ -355,7 +368,8 @@ Phase 3 adds `GET /` campaign/characters states, `POST /campaign`, `GET /browse`
 `GET /save-dialog`, `POST /extract`, and `POST /download`. Phase 6 adds
 `GET /characters/{id}/download`. Phase 7 documents that `POST /download` always
 returns a ZIP, including a one-character selection. Phase 26 adds
-`GET /output-dialog` for the global output-directory picker. `dev` mode is
+`GET /output-dialog` for the global output-directory picker, and Phase 27 adds
+`POST /filenames` for the bulk rename. `dev` mode is
 selected when the binary version is `dev`.
 
 | ID | Method / Path | HX-Request | Response |
@@ -375,6 +389,7 @@ selected when the binary version is `dev`.
 | API-13 | `GET /load` | no | Loader page prefilled for replacing the loaded campaign |
 | API-14 | `GET /campaign` | no | Campaign page: loader when empty, path/count/switch when loaded |
 | API-15 | `GET /output-dialog?dir=` | yes | Directory-only picker fragment for the global output directory |
+| API-16 | `POST /filenames` | no | Full Characters page with the pattern applied to the selection |
 
 Request/response details:
 
@@ -436,6 +451,17 @@ Request/response details:
   A missing, NUL, or non-directory path returns `400` with the error inside the
   dialog and a usable listing of the working directory; an unreadable directory
   returns a generic `500` that hides the path.
+- `POST /filenames` accepts the live extraction form (`id`, `out`, `file_<ID>`,
+  `dir_<ID>`) plus `preview` and `pattern`. It resolves the selection with
+  `extract.Select`, expands `{name}`, `{id}`, `{level}`, and `{campaign}` for
+  each selected character, appends `.xml`, validates every result with
+  `character.NormalizeFilename`, and re-renders the full Characters page with
+  the selection, per-row edits, directories, output directory, and preview
+  preserved. It never extracts or writes. A blank pattern, unknown token, path
+  separator, `.xml`, reserved name, or name over 255 bytes returns `400` naming
+  the offending row and changes nothing; filtered-out selections count. Token
+  values are trimmed and `/`, `\`, and control characters become `-`; an empty
+  `{name}` falls back to the ID and an empty `{campaign}` to `character`.
 - `GET /characters/{id}/download` accepts an optional `name` (validated with the
   §4.7 filename rules; empty uses `<campaign-stem>_<ID>_<Level>.xml`) and returns the
   same filtered document as the preview/CLI. It sets
@@ -455,7 +481,8 @@ Request/response details:
 - Status codes:
   - `200` success; `303` after a successful campaign load or replacement.
   - `400` missing/invalid path, missing output directory, invalid filename
-    (including a download `name`), no selection, malformed form, unknown ID, or
+    (including a download `name`), invalid bulk-rename pattern, no rename
+    selection, no extraction selection, malformed form, unknown ID, or
     an invalid/non-directory `dir` for `/save-dialog` and `/output-dialog`.
   - `401` missing/invalid token on non-loopback.
   - `403` cross-origin unsafe request (`Origin` mismatch, `Origin: null`
@@ -464,7 +491,8 @@ Request/response details:
   - `405` wrong method.
   - `409` campaign already loaded and the request did not opt into `replace=1`.
   - `500` view rendering, extraction write, or output-dialog read failure.
-- `GET` requests are side-effect free. Extraction and loading are `POST`.
+- `GET` requests are side-effect free. Extraction and loading are `POST`; bulk
+  rename is `POST` because it re-renders form state, but it never writes.
 - Cache policy: HTML (full pages, fragments, errors) is `no-store`; only
   `/static/*` is cacheable. Do not add `immutable` without versioned URLs.
 - ZIP responses set
@@ -496,6 +524,10 @@ func Filename(campaignBase string, c *Character) string
 // NormalizeFilename validates an override, defaults empty input, and appends
 // .xml when no extension was supplied.
 func NormalizeFilename(raw, campaignBase string, c *Character) (string, error)
+
+// FilenameFromPattern expands {campaign}, {id}, {level}, and {name}, appends
+// .xml, and validates the result with NormalizeFilename.
+func FilenameFromPattern(pattern, campaignBase string, c *Character) (string, error)
 
 // WriteFile writes one character into dir under name.
 func WriteFile(dir, name string, c *Character) error
@@ -558,6 +590,16 @@ func Zip(targets []Target) ([]byte, error)
 - If the name has no extension, append `.xml`. If it has an extension, it must
   be `.xml` case-insensitively; otherwise return a validation error.
 - Preserve the user's case and basename; do not rewrite other characters.
+- Bulk rename expands a constrained pattern instead of a literal name. Supported
+  tokens are `{campaign}`, `{id}`, `{level}`, and `{name}`; `.xml` is appended
+  automatically. The pattern is trimmed and rejected when blank, when it
+  contains `/`, `\`, NUL, or `.xml`, or when it uses any other token. Token
+  values are trimmed and `/`, `\`, and control characters become `-`; an empty
+  `{name}` falls back to the ID, an empty `{level}` to `0`, and an empty
+  `{campaign}` to `character`. The expanded name then goes through the same
+  `NormalizeFilename` validation (reserved names, dots, 255-byte limit). No
+  collision suffix is assigned at rename time; extraction and ZIP still
+  auto-suffix.
 
 **Collision rules**
 
@@ -691,6 +733,16 @@ chrome, §7 components, §8 motion, and §9 htmx 4 rules.
   focus to the field; it never submits the extraction form or writes files.
   Both dialogs are labelled by their title and focus the first navigable row
   (or the confirm action) after an htmx swap.
+- **Bulk rename…** is a secondary JavaScript-only button in the extraction
+  actions, disabled until at least one character is selected and absent without
+  JavaScript. Its dialog reuses the FG panel shell: title “Rename selected
+  characters”, a scope line with the selected count, a monospace **Filename
+  pattern** field focused on open, a token legend, the automatic-`.xml` note,
+  an example, a `aria-live="polite"` preview of the first three expansions, a
+  `role="alert"` error line, **Cancel**, and **Apply** (disabled when nothing is
+  selected or the preview is invalid). It lives outside the extraction form so
+  Enter cannot submit `/extract`; Escape closes it and focus returns to the
+  invoking button.
 - Without JavaScript, Browse buttons are hidden (or inert) and the inline
   filename fields work with the global output directory.
 - Result rows show the final filename after auto-suffixing, in monospace, with
@@ -762,7 +814,8 @@ save dialog after an htmx swap.
   `CharacterDetail(CharacterDetailData)`, and `ErrorPanel(string)`. Phase 4 adds
   `SaveDialog(SaveDialogData)` and `ExtractResult(ExtractResultData)`; Phase 26
   adds `OutputDialog(OutputDialogData)` and the shared `dialogDirectories`
-  parent/child navigation. List rows
+  parent/child navigation; Phase 27 adds `BulkRenameDialog(BulkRenameData)`.
+  List rows
   use a small view model (`CharacterItem`) so `internal/views` never imports parser
   types; it carries selection, filename, directory, and save-dialog fields.
 - Fragment handlers render components directly
@@ -790,14 +843,17 @@ save dialog after an htmx swap.
 - `.templ` files stay presentation-only. Parsing, validation, path resolution,
   filename derivation, and filesystem writes stay in Go.
 - `app.js` is limited to focus/announcement glue, the save- and output-dialog
-  field fill, forwarding the row's current filename to preview/download
+  field fill, the bulk-rename dialog preview and form-state handoff, forwarding
+  the row's current filename to preview/download
   requests, roster
   filter/sort/selection wiring, and lazy Prism highlighting of an opened XML
   disclosure; no business logic, no framework. The pure search/count rules live
-  in `web/static/js/character-filter.js` and the pure sort comparators in
-  `web/static/js/character-sort.js`, so `node --test` can exercise them without
-  a browser; `app.js` only toggles `hidden`, moves row nodes, reads/writes
-  checkboxes, and updates the status line.
+  in `web/static/js/character-filter.js`, the pure sort comparators in
+  `web/static/js/character-sort.js`, and the pure pattern expansion in
+  `web/static/js/character-filename.js`, so `node --test` can exercise them
+  without a browser; `app.js` only toggles `hidden`, moves row nodes,
+  reads/writes checkboxes, copies the selection into the dialog, updates the
+  status line, and enables/disables the rename controls.
 
 ## 5. Requirements
 
@@ -844,6 +900,7 @@ save dialog after an htmx swap.
 | FR-37 | The header nav shall expose **Campaign** (`/campaign`) and **Characters** (`/`) with the active page marked; the campaign path, character count, and switch action shall live on the Campaign page, while the Characters page keeps only the list, extraction controls, and preview. | `TestLayoutShowsCampaignAndCharactersNav`, `TestCampaignPageShowsPathCountAndSwitchAction`, `TestLibraryOmitsCampaignChrome`, `TestRouterIndexLoaded`, `TestServeLoaderThenLoad` (e2e) |
 | FR-38 | The Characters page shall provide a JavaScript-only **Sort characters** select (document order, name A–Z/Z–A, level high→low/low→high, class A–Z) that moves the existing rows without cloning them, applies stable name/ID/document-order tie-breakers, re-applies the active filter after sorting, and preserves selection, filename, and directory state. The control shall be hidden for fewer than two rows and absent without JavaScript. | `TestCharacterListRendersSortControl`, `TestCharacterListHidesSortForSingleRow`, `TestCharacterListRendersSortKeys`, `character-sort.test.mjs`, `task ui-smoke` |
 | FR-39 | The Characters page shall offer a JavaScript-only **Browse…** action beside the global output directory. `GET /output-dialog?dir=` shall return a directory-only picker fragment titled “Choose output directory” with the current path, parent/directory rows, **Use this directory**, and **Cancel**; confirming shall fill `#output-dir` with the absolute path, close the dialog, and return focus without submitting or writing. A missing, NUL, or non-directory path shall return `400` with a usable working-directory listing, and an unreadable directory shall return a generic `500`. | `TestOutputDialog`, `TestOutputDialogInvalidDir`, `TestOutputDialogUnreadableDir`, `TestLibraryShowsOutputDirectoryBrowse`, `TestOutputDialogRendersDirectoryPicker`, `task ui-smoke` |
+| FR-40 | The Characters page shall offer a JavaScript-only **Bulk rename…** dialog that applies a filename pattern to the selected characters. The pattern supports `{name}`, `{id}`, `{level}`, and `{campaign}`, appends `.xml`, previews the first three expansions, and disables **Apply** when nothing is selected or a preview is invalid. `POST /filenames` shall expand and validate every selected name, preserve selection, non-selected edits, directories, output directory, and the current preview, and never write or extract. Invalid patterns, unknown IDs, and an empty selection shall return `400` and change nothing. | `TestBulkRenameDialog`, `TestBulkRenameSelected`, `TestBulkRenameNoSelection`, `TestBulkRenameInvalid`, `TestBulkRenameSanitizesName`, `TestBulkRenameWritesNothing`, `TestFilenameFromPattern`, `character-filename.test.mjs`, `task ui-smoke` |
 
 ### 5.2 Non-Functional
 
@@ -876,6 +933,7 @@ save dialog after an htmx swap.
 | NFR-25 | Release artifacts shall be built with `-trimpath -buildvcs=false` and stripped with `-s -w`; local `task build` keeps DWARF so debuggers resolve symbols. The stripped release binary shall stay under 8 MiB, so a new dependency that drags in reflection or JSON machinery fails the suite instead of silently doubling the download. | `TestReleaseBinaryFitsBudget` (`task test-e2e`), `task build-all` |
 | NFR-26 | Roster filtering shall be progressive enhancement: the toolbar, live count, and empty-filter row are `fgce-js-only`, no-JavaScript pages show no filter controls or stale counts, count changes are announced through a polite live region debounced by 150 ms, filter state is never persisted, and the toolbar shall be omitted for fewer than two characters. | `TestCharacterListFilterIsProgressiveEnhancement`, `TestCharacterListHidesRosterToolsForFewerThanTwoRows`, `task ui-smoke` |
 | NFR-27 | Roster sorting shall be progressive enhancement: the sort select is `fgce-js-only`, its screen-reader description explains that display order is temporary, moving rows shall not clone or re-render them, hidden filtered rows keep their state, and sort state is never persisted or reflected in the URL. | `TestCharacterListRendersSortControl`, `character-sort.test.mjs`, `task ui-smoke` |
+| NFR-28 | Bulk rename shall be progressive enhancement: the button and dialog are `fgce-js-only`, the pattern lives outside `#extract-form` so Enter never submits extraction, the preview is a polite live region, errors use `role="alert"`, Apply is disabled for an empty selection or invalid preview, and the dialog never persists the last pattern. The no-JavaScript path keeps per-row filename fields. | `TestBulkRenameDialog`, `TestLibraryShowsBulkRename`, `character-filename.test.mjs`, `task ui-smoke` |
 
 ## 6. Acceptance Scenarios
 
@@ -1047,6 +1105,17 @@ NUL, or non-directory path shows the error inside the dialog with a usable
 directory listing. Without JavaScript the Browse action is absent and the text
 field works unchanged.
 
+**A-41 Bulk filename pattern**
+Given a loaded roster with Alice (`id-a`) and Bob (`id-b`) and only Alice ticked,
+when I open **Bulk rename…**, type `{name}_{id}`, see `Alice_id-a.xml` in the
+preview, and press **Apply**,
+then Alice's filename field reads `Alice_id-a.xml`, Bob's edited filename,
+directories, the output directory, the tick, and the open preview are unchanged,
+no file is written or extracted, and the total still reads `1 character`.
+An invalid pattern (unknown token, slash, `.xml`, blank, reserved name, or over
+255 bytes) disables Apply, and posting it anyway returns `400` naming the row
+without changing any field. Without JavaScript the button is absent.
+
 **A-15 Port fallback**
 Given 8080 is occupied,
 when I start with the default address,
@@ -1163,13 +1232,14 @@ redirects to `/campaign`.
 | Parser | Name capture (plain and entity-split), missing name fallback, skill capture with computed totals (`TestParseCapturesSkills`), existing golden fixture |
 | Encoder | `Encode` bytes equal `testdata/expected_character_id-00001_4.xml`; `WriteFile` and `WriteToWorkingDir` write the same bytes; ZIP entry bytes match; `TestSkillsMatchGoldenTotals` proves parsed totals equal the encoder's `<total>` values |
 | Filenames | `TestCampaignStem` (extension stripping, spaces, multiple dots, empty stem); `TestCharacterFilename` (campaign prefix, level trimming/default); `TestNormalizeFilename` (defaults, extension normalization, invalid names, reserved names, 255-byte limit); `TestAssignUniqueNames` (case-insensitive collisions, `_1` suffixes, per-directory namespaces) |
-| Views | Render `Layout`, `Loader`, `Campaign`, `Browse`, `CharacterDetail`, `CharacterList`, `ExtractResult`, `Library`, `SaveDialog`, and `OutputDialog` to a buffer; assert escaped XML/user data, active row, extraction fields, the signed `PROF` row (`TestSignedBonus`, `TestCharacterDetailShowsSignedProfBonus`), the Skills section with totals and proficiency markers (`TestCharacterDetailShowsSkills`, `TestCharacterDetailOmitsSkillsWhenMissing`), the switch loader (`TestLoaderShowsEmptyState`, `TestLoaderReplacingWarnsAndPreselectsCurrentCampaign`), the Campaign/Characters split and nav (`TestCampaignPageShowsPathCountAndSwitchAction`, `TestLibraryOmitsCampaignChrome`, `TestLayoutShowsCampaignAndCharactersNav`), the roster filter toolbar, search haystack, and no-JS hooks (`TestCharacterListRendersFilterToolbar`, `TestCharacterListFilterIsProgressiveEnhancement`, `TestCharacterListHidesRosterToolsForFewerThanTwoRows`, `TestCharacterSearch`, `TestLibraryExplainsExtractAll`), the roster sort control and sort keys (`TestCharacterListRendersSortControl`, `TestCharacterListHidesSortForSingleRow`, `TestCharacterListRendersSortKeys`), the output-directory picker rows and error state (`TestOutputDialogRendersDirectoryPicker`, `TestOutputDialogErrorKeepsNavigationUsable`), the Download XML `href`/`download`/`aria-label`, the campaign-named Download ZIP note (`TestLibraryShowsCampaignZipFilename`), htmx targets, the htmx config meta, the header version, and no inline styles |
+| Views | Render `Layout`, `Loader`, `Campaign`, `Browse`, `CharacterDetail`, `CharacterList`, `ExtractResult`, `Library`, `SaveDialog`, and `OutputDialog` to a buffer; assert escaped XML/user data, active row, extraction fields, the signed `PROF` row (`TestSignedBonus`, `TestCharacterDetailShowsSignedProfBonus`), the Skills section with totals and proficiency markers (`TestCharacterDetailShowsSkills`, `TestCharacterDetailOmitsSkillsWhenMissing`), the switch loader (`TestLoaderShowsEmptyState`, `TestLoaderReplacingWarnsAndPreselectsCurrentCampaign`), the Campaign/Characters split and nav (`TestCampaignPageShowsPathCountAndSwitchAction`, `TestLibraryOmitsCampaignChrome`, `TestLayoutShowsCampaignAndCharactersNav`), the roster filter toolbar, search haystack, and no-JS hooks (`TestCharacterListRendersFilterToolbar`, `TestCharacterListFilterIsProgressiveEnhancement`, `TestCharacterListHidesRosterToolsForFewerThanTwoRows`, `TestCharacterSearch`, `TestLibraryExplainsExtractAll`), the roster sort control and sort keys (`TestCharacterListRendersSortControl`, `TestCharacterListHidesSortForSingleRow`, `TestCharacterListRendersSortKeys`), the output-directory picker rows and error state (`TestOutputDialogRendersDirectoryPicker`, `TestOutputDialogErrorKeepsNavigationUsable`), the bulk-rename dialog, token help, and toolbar button (`TestBulkRenameDialog`, `TestBulkRenameDialogEscapesPattern`, `TestBulkRenameDialogUsesPostedPattern`, `TestLibraryShowsBulkRename`), the Download XML `href`/`download`/`aria-label`, the campaign-named Download ZIP note (`TestLibraryShowsCampaignZipFilename`), htmx targets, the htmx config meta, the header version, and no inline styles |
 | Loader | `TestServeEmptyLoader`, `TestCampaignPageEmpty`, `TestRouterIndexEmpty`, `TestRouterIndexLoaded`, `TestLoadRouteWhenEmpty`, `TestLoadRouteWhenLoaded`, `TestLoadCampaignRoute`, `TestLoadCampaignReplaceSwapsCampaign`, `TestLoadCampaignReplaceFailureKeepsCurrent`, `TestLoadCampaignRouteInvalidPathKeepsServerAlive`, `TestBrowse`, `TestBrowseWorksWhenLoaded`, `TestBrowseInvalidPath` |
 | Handlers | `TestRouterIndexEmpty`, `TestRouterIndexLoaded`, `TestIndexListsCharacters`, `TestCharacterDetail`, `TestDetailSkillTotalsMatchGolden` (rendered totals equal the golden `<total>` values), `TestFragmentNegotiation`, static cache/missing, 404, 405 |
 | Extraction | `TestExtractSelected`, `TestExtractDefaultFilename`, `TestCampaignBasenameDefaults`, `TestExtractPerCharacterDirs`, `TestExtractAll`, `TestExtractOnly`, `TestExtractNoSelection`, `TestExtractUnknownID`, `TestExtractBadOutDir`, `TestExtractInvalidFilenameWritesNothing`, `TestExtractCollisions`, `TestExtractFullPagePreservesForm`, `TestExtractWithoutCampaign` (`t.TempDir()` + `t.Chdir()`) |
 | Download | `TestDownloadSingleCharacterZip` (one selection: ZIP headers, edited/default entry name, CLI bytes, no disk writes), `TestDownloadZip`, `TestDownloadZipNameFromCampaignFile` (naming table for plain, spaced, quoted, non-ASCII, extensionless, and empty-stem paths), `TestDownloadZipNameMatchesLoaderAndStartup`, `TestDownloadZipCollisions`, `TestDownloadZipEntryNamesAreSafe`, `TestCampaignZipFilename`, `TestAttachmentDisposition`, `TestDownloadInvalidFilename` (ZIP bytes, edited names, suffixes, plain entry names, RFC 2231-safe headers); `TestCharacterDownload`, `TestCharacterDownloadCustomFilename`, `TestCharacterDownloadInvalidFilename`, `TestCharacterDownloadUnknownID`, `TestCharacterDownloadWithoutCampaign`, `TestDetailDownloadLink`, `TestDetailDownloadLinkUsesEditedFilename` (single XML bytes, headers, filename validation, 404, plain GET link) |
 | Save dialog | `TestSaveDialog`, `TestSaveDialogInvalidDir`, `TestSaveDialogUnknownID`, plus `TestLibraryExtractionForm` and `TestDetailExtractButton` for markup |
 | Output dialog | `TestOutputDialog` (valid directory, parent/directory rows, no file rows, escaped paths, read-only), `TestOutputDialogInvalidDir` (missing, NUL, non-directory), `TestOutputDialogUnreadableDir` (generic 500), `TestLibraryShowsOutputDirectoryBrowse` (button, htmx attributes, JavaScript-only hook, empty dialog shell) |
+| Bulk rename | `TestBulkRenameSelected` (new names, non-selected edits, selection, directories, output directory, preview), `TestBulkRenameNoSelection`, `TestBulkRenameInvalid` (unknown token, slash, backslash, `.xml`, blank, reserved, 255-byte overflow), `TestBulkRenameSanitizesName` (slash/backslash replacement, name fallback, campaign stem), `TestBulkRenameUnknownID`, `TestBulkRenameWritesNothing`; `TestFilenameFromPattern` covers the pure expansion, and `character-filename.test.mjs` mirrors it in JavaScript |
 | Paths | Campaign path resolved to absolute; duplicate IDs rejected; `TestPathValidation` covers NUL paths for browse, save dialog, output dialog, and campaign loading |
 | Auth | `TestGenerateToken`, `TestTokensEqual`, `TestAuthenticatedURL`, `TestStartupAuth`, `TestTokenAuth` (query token, cookie round-trip, static assets, `/load`, `/browse`, `/output-dialog`, and `POST /campaign` gating, 401, tampered cookie), `TestLoopbackNoToken` |
 | Ports | `TestListenExplicit`, `TestListenScansRange` (injected range), `TestListenAllBusy`, `TestListenExplicitBusy` |
@@ -1178,9 +1248,9 @@ redirects to `/campaign`.
 | Server | `TestHTTPServerTimeouts`, `TestLoadCampaign`, `TestServeBadFileBeforeListen`, `TestServeGracefulShutdown`, `TestServerShowsVersion`, `-race` |
 | Layout | `TestLayout`: entry point in `cmd/fg-char-extract`, no Go files at the module root, every library package under `internal/`, no `pkg/`, fixtures in `testdata/` |
 | End to end (`//go:build e2e`) | `TestVersionReportsInjectedVersion` (release-style `-X main.version` build), `TestCLIExtract` (golden bytes from the compiled binary, explicit path and default `db.xml`), `TestCLIUsageErrors`, `TestServeWithCampaign` (page, header version, startup log, SIGINT shutdown), `TestServeLoaderThenLoad` (loader at `/campaign`, `/` redirect, bad path keeps the server up, load from the UI, Campaign/Characters pages, switch campaign through `/load`, `409` without `replace=1`), `TestServeBadFileExitsBeforeListen`, `TestServeNonLoopbackRequiresToken`; run with `task test-e2e` |
-| Browser (optional) | `task ui-smoke` (Lightpanda: app.js/htmx boot, accessibility labels, output-directory picker (confirm fills the field, focus returns, no `/extract` request), save dialog, extraction, roster filter and live count, selection preserved while filtered, multi-row sort with selection/filter preserved; Chrome when installed: native loader and Download ZIP form POSTs), `task ui-visual` (Playwright screenshots at 360/768/1024/1440), and `task docs-screenshots` (Playwright Quickstart library/dialog/campaign/loader captures from `testdata/db.xml`); all skip cleanly when the tool is absent |
-| Scripts | `task test-scripts` (`node --test`): `parseNumber`, `parseArgs`, `linkedIssue`, `selectPRForIssue`, `hasLabel`, and `parseNumberList`; the roster filter's `normalizeQuery`, `matchesSearch`, and `statusText` (`character-filter.test.mjs`); the roster sort's document/name/level/class comparators and tie-breakers (`character-sort.test.mjs`); the docs screenshot plan plus committed 1440×900 PNG size checks; `check-docs-versions` helpers (`parsePorcelain`, `newChanges`, `versionedImageCopies`, `checkDistHtml`); `version-url` helpers (`normalizeBase`, `activeVersion`, `versionHref`, `archivedHref`); `docs-base-surface` helpers (`matchDocLinks`, `matchRelativeImports`, `matchCssBaseUrls`, `matchBaseUrlUsages`, `summarize`); `archive-release-docs` helpers (`parseReleaseTag`, `compareDocsVersions`, `addDocsVersion`, `branchName`); helpers stay pure so the tests never call `gh`, launch a browser, or build the site |
-| Manual | Keyboard-only pass, screen-reader spot check, save and output dialogs, four viewport widths, no external requests |
+| Browser (optional) | `task ui-smoke` (Lightpanda: app.js/htmx boot, accessibility labels, output-directory picker (confirm fills the field, focus returns, no `/extract` request), bulk rename (preview, apply, preserved selection, no extraction), save dialog, extraction, roster filter and live count, selection preserved while filtered, multi-row sort with selection/filter preserved; Chrome when installed: native loader and Download ZIP form POSTs), `task ui-visual` (Playwright screenshots at 360/768/1024/1440), and `task docs-screenshots` (Playwright Quickstart library/dialog/campaign/loader captures from `testdata/db.xml`); all skip cleanly when the tool is absent |
+| Scripts | `task test-scripts` (`node --test`): `parseNumber`, `parseArgs`, `linkedIssue`, `selectPRForIssue`, `hasLabel`, and `parseNumberList`; the roster filter's `normalizeQuery`, `matchesSearch`, and `statusText` (`character-filter.test.mjs`); the roster sort's document/name/level/class comparators and tie-breakers (`character-sort.test.mjs`); the bulk filename pattern's `expandPattern`, `sanitizeToken`, and `previewPattern` (`character-filename.test.mjs`); the docs screenshot plan plus committed 1440×900 PNG size checks; `check-docs-versions` helpers (`parsePorcelain`, `newChanges`, `versionedImageCopies`, `checkDistHtml`); `version-url` helpers (`normalizeBase`, `activeVersion`, `versionHref`, `archivedHref`); `docs-base-surface` helpers (`matchDocLinks`, `matchRelativeImports`, `matchCssBaseUrls`, `matchBaseUrlUsages`, `summarize`); `archive-release-docs` helpers (`parseReleaseTag`, `compareDocsVersions`, `addDocsVersion`, `branchName`); helpers stay pure so the tests never call `gh`, launch a browser, or build the site |
+| Manual | Keyboard-only pass, screen-reader spot check, save, output, and bulk-rename dialogs, four viewport widths, no external requests |
 
 Tests shall not depend on port 8080 being free. Tests that change directory must
 not run in parallel. Port-scan tests should inject a small range or use
@@ -1192,7 +1262,9 @@ in the test page because htmx 4 iterates response headers; the patch is test
 harness code, not production code. It also types into the roster filter, checks
 the live count and empty-filter row, proves that a filtered-out selection
 stays checked, and sorts a multi-character fixture while checking that the
-selection and filter survive. When Chrome or Chromium is installed,
+selection and filter survive. It also applies a bulk filename pattern, checks
+the preview and the renamed field, and proves the rename did not extract.
+When Chrome or Chromium is installed,
 `task ui-smoke` also drives a real browser to submit the loader and selection
 download forms natively, covering the `Origin: null` regression from issue #30.
 `task ui-visual` uses the Playwright CLI and writes review screenshots under
@@ -1212,10 +1284,12 @@ cannot verify the rendered DOM or browser referrer policy.
 - Uploading `db.xml` contents from the browser; only server-side paths.
 - Downloads other than the preview's single-character XML and the
   selected-character ZIP.
-- Custom file extensions or filename templates; output is always `.xml`.
+- Custom file extensions or arbitrary filename templates; output is always
+  `.xml`, and bulk rename is limited to the `{campaign}`, `{id}`, `{level}`, and
+  `{name}` tokens without paths, extensions, conditionals, or regexes.
 - Creating missing output directories.
-- Remembering the last output directory, remembering per-character directories,
-  or creating directories from the picker.
+- Remembering the last output directory, per-character directories, or the last
+  filename pattern; creating directories from the picker.
 - Authentication database, multi-user sessions, TLS, or reverse-proxy setup.
 - Editing character data or writing back to `db.xml`.
 - Persisting checkbox selection, extraction history, or settings.
@@ -1616,6 +1690,24 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
       extend `task ui-smoke` to prove no `/extract` request happens (FR-39,
       API-15, A-40, D-58).
 
+### Phase 27 — Bulk filename patterns `[x]`
+- [x] Add `FilenameFromPattern` with `{campaign}`, `{id}`, `{level}`, and
+      `{name}` expansion, token sanitizing, `.xml` appending, and
+      `NormalizeFilename` validation (`TestFilenameFromPattern`).
+- [x] Add the JavaScript-only **Bulk rename…** dialog with the pattern field,
+      token legend, live preview, `role="alert"` error, and Apply state, plus
+      the pure `character-filename.js` mirror (`TestBulkRenameDialog`,
+      `character-filename.test.mjs`).
+- [x] Add `POST /filenames` that reuses `extract.Select` and
+      `applyExtractForm` to re-render the library with selection, edits,
+      directories, output directory, and preview preserved (`TestBulkRenameSelected`,
+      `TestBulkRenameSanitizesName`, `TestBulkRenameWritesNothing`).
+- [x] Reject empty selections, unknown IDs, and invalid patterns with `400` and
+      no partial changes (`TestBulkRenameNoSelection`, `TestBulkRenameInvalid`,
+      `TestBulkRenameUnknownID`).
+- [x] Extend `task ui-smoke` to preview, apply, and verify a pattern without
+      extracting (FR-40, NFR-28, API-16, A-41, D-59).
+
 ## 10. Definition of Done
 
 - [x] All FR/NFR rows have passing automated verification; the remaining manual
@@ -1714,7 +1806,7 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
 | D-38 | Preview proficiency label | Shorten the metadata label to `PROF` and always show the sign via `signedBonus`/`%+d`, including `+0` for zero, so every value reads consistently. This is presentation-only: parsing and skill totals still use the raw integer, and the extracted XML is unchanged (#36) |
 | D-39 | Class display | Parse every `<classes>` entry into `CharacterClass{Name, Level}` in document order and keep the character-level `<level>` as the total used by filenames. The list badge and preview join usable entries as `<name> <level>` with ` / `; entries missing either value are skipped, and no usable entries fall back to the previous `Level <total>` text to avoid blank badges. Badges stay single-line with ellipsis and expose the full summary through `title`. Parsing and extracted XML are otherwise unchanged (#37) |
 | D-40 | Campaign-named ZIP | Name the selection archive after the loaded campaign file's extension-stripped basename (`db.xml` → `db-characters.zip`, `Curse of Strahd.xml` → `Curse of Strahd-characters.zip`), keeping case and inner dots. A blank stem (`.xml`) falls back to `characters.zip`; names are not truncated, since real campaign paths are short and browsers handle the browser-side length. `character.CampaignStem` owns the rule so #38 can reuse it, and `POST /download` builds the header with `mime.FormatMediaType` (RFC 2231) instead of interpolation, preventing header injection. `LibraryData.ZipFilename` renders the same name in the toolbar note, so the header and note cannot drift (#41) |
-| D-41 | Default filename prefix | Reuse `character.CampaignStem` for the default output filename prefix, keeping case, spaces, and inner dots. `Filename` falls back to `character` when the stem is empty (`.xml`), while the archive falls back to `characters.zip`. The stem is passed explicitly as a string instead of being stored on `Character`, and CLI and server derive it the same way (issue #38) |
+| D-41 | Default filename prefix | Reuse `character.CampaignStem` for the default output filename prefix, keeping case, spaces, and inner dots. `Filename` falls back to `character` when the stem is empty (`.xml`), while the archive falls back to `characters.zip`. The stem is passed explicitly as a string instead of being stored on `Character`, and CLI and server derive it the same way (issue #38). The constrained bulk-rename pattern exception is D-59 |
 | D-42 | Post-review finish script | `scripts/finish-issue.mjs` performs the §5.2 cleanup outside an agent session, so a long manual review cannot expire the session cache just to merge. It resolves the PR from the issue's closing references (open first, then newest merged) so reruns are idempotent, requires a clean tree, refuses a `main` head or non-`main` base, and only switches branches when the merged head is currently checked out. Squash merging stays a `gh pr merge --squash` call; the script then closes the issue if GitHub did not, removes `in-progress` only when present, deletes the branch unless `--keep-branch`, and removes each `blocked_by` edge with verification. `--dry-run` prints the same plan using read-only calls. Pure helpers are covered by `node --test` (`task test-scripts`); the script never calls `gh` from tests |
 | D-43 | Diagnostic logging | `internal/logging` builds one `zerolog` logger around a `splitWriter`: Debug/Info records go to stdout and Warn/Error records to stderr. `MultiLevelWriter` duplicates every record, so it is not used. `ConsoleWriter` keeps the human-readable `time.Kitchen` format and the default level is Info. Color is resolved per stream: an explicit option wins for tests, otherwise color requires a terminal and is disabled by `NO_COLOR` (any value), `CLICOLOR=0`, or `TERM=dumb`; non-TTY output stays plain instead of JSON so piped output remains readable. No new CLI flags are added; the environment variables are the color controls. The logger is injected through `server.Config.Logger` and the CLI `Extract` hook, avoiding process-global state. Usage and `--version` output stay `fmt` lines on their existing streams, and `character.WriteFile` is logging-free so the domain stays independent of the logger (#40). **Superseded by D-51**: the level contract is unchanged, but the logger no longer uses zerolog |
 | D-44 | Go toolchain baseline | Go 1.27.4 is the declared and provisioned toolchain (`go.mod` plus `devbox.json`); workflows keep reading `go-version-file: go.mod`. Raising the baseline is toolchain-only by itself: generated views, workflows, and behavior stay unchanged. The dependency refresh enabled by the new baseline is recorded in D-45 (#48) |
@@ -1732,6 +1824,7 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
 | D-56 | Campaign and Characters pages | The loaded UI splits along the header nav: **Campaign** (`/campaign`) owns campaign metadata — absolute path, character count, and **Load another…** — while **Characters** (`/`) owns the roster, extraction toolbar, and preview. `GET /` redirects `303` to `/campaign` when nothing is loaded, so there is one canonical loader; `GET /load` remains the switch form. Full pages use a three-zone header — brand left, nav centered, version top right — and mark the active nav link with `aria-current="page"`; the links reuse the docs-home chrome (15px padded uppercase items, 13px below 1440px, gold hover/active; below 900px the hamburger panel), while loader/browse/switch pages keep **Campaign** active and the roster and character deep links keep **Characters** active. Campaign metadata is no longer repeated in the list heading, which also removes the old “Load another…”-to-“Output directory” spacing defect. The split is presentational and route-level: campaign state, extraction, downloads, and `replace=1` behavior are unchanged (#74) |
 | D-57 | Client-side roster sorting | Each list row carries `data-sort-name`, `data-sort-id`, `data-sort-level`, and `data-sort-class` rendered from the same values as the visible name, ID, level, and badge. The JavaScript-only select sorts a copy of the row descriptors and moves the existing `<li>` nodes into a `DocumentFragment` before the empty-filter row, so checkbox, filename, and directory inputs are never cloned or re-rendered. Name and class comparisons are case-insensitive; levels parse as integers with empty/missing values treated as `0`; every non-document mode falls back to display name, then ID, then original document order, and `document` restores that original index order. After a move, the active filter is re-applied so hidden rows stay hidden. The pure comparators live in `character-sort.js` and are Node-tested; `app.js` owns only the DOM wiring. The select is hidden for fewer than two rows, hidden without JavaScript, and never persisted or reflected in the URL (#78) |
 | D-58 | Global output-directory picker | The typed output path stays authoritative, and a JavaScript-only **Browse…** button beside it opens `GET /output-dialog?dir=`, a directory-only fragment rendered into `<dialog id="output-dialog">`. It reuses the shared `listDirectories` helper and `dialogDirectories` view with the save dialog but lists no files and needs no loaded campaign. `app.js` appends the current `#output-dir` value to the request, opens the dialog after the htmx swap, and focuses the first navigable row; **Use this directory** closes the dialog, copies the absolute path into `#output-dir`, and focuses the field without submitting or writing. A missing, NUL, or non-directory path returns `400` with the error inside the dialog and a working-directory listing; a read failure returns a bare `500` that does not echo the path. The route is GET-only and inherits token, same-origin, security-header, `404`, and `405` behavior. Creating directories, remembering the last path, and choosing files stay out of scope (#79) |
+| D-59 | Bulk filename patterns | Renaming uses a constrained token pattern instead of arbitrary templates, narrowing the blanket template exclusion in §8/D-41 for this one bulk action. The JavaScript-only dialog lives outside `#extract-form` so Enter cannot submit extraction, mirrors the live selection, `file_*`, `dir_*`, `out`, and `preview` into hidden inputs, and previews the first three expansions with the pure `character-filename.js`. `POST /filenames` resolves the selection with `extract.Select`, expands `{campaign}`, `{id}`, `{level}`, and `{name}` through `character.FilenameFromPattern`, sanitizes token values (`/`, `\`, control → `-`), appends `.xml`, and reuses `NormalizeFilename` for reserved names, dots, and the 255-byte limit; then it re-renders the library with the posted form state and preview and never writes or extracts. Unknown tokens, separators, `.xml`, blank patterns, reserved names, oversized names, unknown IDs, and an empty selection return `400` naming the row. Collision suffixes stay an extraction/ZIP concern, and the server remains authoritative while the JavaScript mirror is Node-tested (#80) |
 
 No open questions remain. New questions should be added here with a proposed
 default before implementation changes.

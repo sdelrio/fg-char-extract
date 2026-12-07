@@ -2,9 +2,9 @@
 // Optional browser smoke test for the local UI.
 //
 // Uses Lightpanda for the rendered DOM, app.js boot, accessibility labels, and
-// an htmx click-through of the save dialog and extraction flow, then real
-// Chrome (when installed) for native form POSTs. Run with `task ui-smoke`; it
-// skips cleanly when Lightpanda is not installed.
+// an htmx click-through of the output picker, bulk rename, save dialog, and
+// extraction flow, then real Chrome (when installed) for native form POSTs.
+// Run with `task ui-smoke`; it skips cleanly when Lightpanda is not installed.
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
@@ -344,6 +344,81 @@ try {
 	await page.evaluate(
 		`document.getElementById('output-dir').value = ${JSON.stringify(outDir)}`,
 	);
+
+	// Bulk rename must apply a pattern to the selected row without extracting.
+	const bulkDisplay = await page.evaluate(
+		"getComputedStyle(document.querySelector('[data-bulk-rename]')).display",
+	);
+	assert(bulkDisplay !== "none", "Bulk rename control is hidden under JavaScript");
+	const applyDisabled = await page.evaluate(
+		"document.querySelector('[data-bulk-apply]').disabled",
+	);
+	assert(applyDisabled, "Bulk rename Apply is enabled with no selection");
+
+	await page.evaluate(`(() => {
+		const box = document.querySelector('input[name=id]');
+		box.checked = true;
+		box.dispatchEvent(new Event('change', { bubbles: true }));
+	})()`);
+	const bulkEnabled = await page.evaluate(
+		"!document.querySelector('[data-bulk-rename]').disabled",
+	);
+	assert(bulkEnabled, "Bulk rename stayed disabled after selecting a row");
+	await page.evaluate("document.querySelector('[data-bulk-rename]').click()");
+	await page.waitFor(
+		"document.getElementById('bulk-rename-dialog').open && document.querySelector('[data-bulk-rename-content]')",
+		"bulk rename dialog",
+	);
+	const bulkTitle = await page.evaluate(
+		"document.querySelector('#bulk-rename-title').textContent",
+	);
+	assert(
+		bulkTitle === "Rename selected characters",
+		`unexpected bulk rename title: ${bulkTitle}`,
+	);
+	const bulkScope = await page.evaluate(
+		"document.querySelector('[data-bulk-scope]').textContent",
+	);
+	assert(
+		bulkScope === "Applies to 1 selected character",
+		`unexpected bulk rename scope: ${bulkScope}`,
+	);
+	const bulkDefault = await page.evaluate(
+		"document.querySelector('[data-bulk-pattern]').value",
+	);
+	assert(
+		bulkDefault === "{campaign}_{id}_{level}",
+		`unexpected default pattern: ${bulkDefault}`,
+	);
+
+	await page.evaluate(`(() => {
+		const input = document.querySelector('[data-bulk-pattern]');
+		input.value = '{name}_{level}';
+		input.dispatchEvent(new Event('input', { bubbles: true }));
+	})()`);
+	await page.waitFor(
+		"document.querySelector('[data-bulk-preview]').textContent.includes('Jugador Uno_4.xml')",
+		"bulk rename preview",
+	);
+	const applyEnabled = await page.evaluate(
+		"!document.querySelector('[data-bulk-apply]').disabled",
+	);
+	assert(applyEnabled, "Bulk rename Apply stayed disabled for a valid pattern");
+
+	await page.evaluate("document.querySelector('[data-bulk-apply]').click()");
+	await page.waitFor(
+		"location.pathname === '/filenames' && document.getElementById('file-id-00001').value === 'Jugador Uno_4.xml'",
+		"renamed filename",
+	);
+	const renamedChecked = await page.evaluate(
+		"document.querySelector('input[name=id]').checked",
+	);
+	assert(renamedChecked, "bulk rename cleared the row selection");
+	const extractedAfterRename = await page.evaluate(
+		"document.body.textContent.includes('Extracted 1 character')",
+	);
+	assert(!extractedAfterRename, "bulk rename extracted characters");
+	console.log("  - bulk rename applied a pattern without extracting");
 
 	await page.evaluate("document.querySelector('[data-save-dialog]').click()");
 	await page.waitFor(

@@ -50,7 +50,7 @@ func Layout(data PageData) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "\"><script src=\"/static/js/prism-core.min.js\" defer data-manual></script><script src=\"/static/js/prism-markup.min.js\" defer></script><script src=\"/static/js/htmx.min.js\" defer></script><script src=\"/static/js/character-filter.js\" defer></script><script src=\"/static/js/character-sort.js\" defer></script><script src=\"/static/js/app.js\" defer></script></head><body class=\"fgce-app\"><div class=\"fgce-bg\" aria-hidden=\"true\"></div><header class=\"fgce-topbar\"><a class=\"fgce-brand\" href=\"/\"><img class=\"fgce-logo\" src=\"/static/images/logo.svg\" alt=\"FG Character Extractor\" width=\"300\" height=\"72\"></a><nav class=\"fgce-nav\" aria-label=\"Main\"><a href=\"/campaign\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "\"><script src=\"/static/js/prism-core.min.js\" defer data-manual></script><script src=\"/static/js/prism-markup.min.js\" defer></script><script src=\"/static/js/htmx.min.js\" defer></script><script src=\"/static/js/character-filter.js\" defer></script><script src=\"/static/js/character-sort.js\" defer></script><script src=\"/static/js/character-filename.js\" defer></script><script src=\"/static/js/app.js\" defer></script></head><body class=\"fgce-app\"><div class=\"fgce-bg\" aria-hidden=\"true\"></div><header class=\"fgce-topbar\"><a class=\"fgce-brand\" href=\"/\"><img class=\"fgce-logo\" src=\"/static/images/logo.svg\" alt=\"FG Character Extractor\" width=\"300\" height=\"72\"></a><nav class=\"fgce-nav\" aria-label=\"Main\"><a href=\"/campaign\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -82,7 +82,7 @@ func Layout(data PageData) templ.Component {
 			var templ_7745c5c3_Var4 string
 			templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(data.Version)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/views/layout.templ`, Line: 45, Col: 55}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/views/layout.templ`, Line: 46, Col: 55}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
 			if templ_7745c5c3_Err != nil {
@@ -120,7 +120,7 @@ func Layout(data PageData) templ.Component {
 		var templ_7745c5c3_Var5 string
 		templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(data.Eyebrow)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/views/layout.templ`, Line: 73, Col: 42}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/views/layout.templ`, Line: 74, Col: 42}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
 		if templ_7745c5c3_Err != nil {
@@ -133,7 +133,7 @@ func Layout(data PageData) templ.Component {
 		var templ_7745c5c3_Var6 string
 		templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(data.Title)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/views/layout.templ`, Line: 74, Col: 44}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/views/layout.templ`, Line: 75, Col: 44}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
 		if templ_7745c5c3_Err != nil {

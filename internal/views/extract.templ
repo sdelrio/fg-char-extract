@@ -136,3 +136,53 @@ templ dialogDirectories(parentHref string, dirs []BrowseEntry, target, autofocus
 		}
 	</nav>
 }
+
+// BulkRenameDialog lets JavaScript users apply a filename pattern to the
+// current selection. The form lives outside #extract-form so Enter cannot
+// submit the extraction, and app.js mirrors the live form state into it.
+templ BulkRenameDialog(data BulkRenameData) {
+	<form
+		class="fgce-dialog-body"
+		data-bulk-rename-content
+		data-bulk-rename-form
+		data-campaign-stem={ data.CampaignStem }
+		method="post"
+		action="/filenames"
+	>
+		<h2 id="bulk-rename-title" class="fgce-panel-title">Rename selected characters</h2>
+		<p class="fgce-helper" data-bulk-scope>Applies to 0 selected characters</p>
+		<div data-bulk-form-state></div>
+		<div class="fgce-dialog-file">
+			<label class="fgce-label" for="bulk-pattern">Filename pattern</label>
+			<input
+				class="fgce-input"
+				id="bulk-pattern"
+				name="pattern"
+				type="text"
+				value={ bulkPattern(data) }
+				autocomplete="off"
+				spellcheck="false"
+				data-bulk-pattern
+				data-autofocus
+			/>
+		</div>
+		<ul class="fgce-token-list">
+			<li><code>{ "{name}" }</code> character name (falls back to the ID)</li>
+			<li><code>{ "{id}" }</code> character ID</li>
+			<li><code>{ "{level}" }</code> character level</li>
+			<li><code>{ "{campaign}" }</code> campaign file stem</li>
+		</ul>
+		<p class="fgce-helper">
+			.xml is appended automatically; patterns cannot contain paths or extensions.
+		</p>
+		<p class="fgce-helper">
+			Example: <code>{ "{name}" }_{ "{id}" }</code> → <code>Alice_id-00001.xml</code>
+		</p>
+		<p class="fgce-bulk-preview" aria-live="polite" data-bulk-preview></p>
+		<p class="fgce-error" role="alert" data-bulk-error hidden></p>
+		<div class="fgce-form-actions">
+			<button class="fgce-button fgce-button--secondary" type="button" data-bulk-cancel>Cancel</button>
+			<button class="fgce-button fgce-button--primary" type="submit" data-bulk-apply disabled>Apply</button>
+		</div>
+	</form>
+}

@@ -172,6 +172,83 @@ func NormalizeFilename(raw, campaignBase string, c *Character) (string, error) {
 	return name, nil
 }
 
+// FilenameFromPattern expands the constrained bulk-rename tokens {campaign},
+// {id}, {level}, and {name} for one character, appends .xml, and validates the
+// result with NormalizeFilename. Patterns cannot contain path separators or an
+// extension, and token values are sanitized so they can never create a folder.
+func FilenameFromPattern(pattern, campaignBase string, c *Character) (string, error) {
+	trimmed := strings.TrimSpace(pattern)
+	if trimmed == "" {
+		return "", fmt.Errorf("enter a filename pattern")
+	}
+	if strings.ContainsRune(trimmed, 0) {
+		return "", fmt.Errorf("the pattern contains a NUL byte")
+	}
+	if strings.ContainsAny(trimmed, `/\`) {
+		return "", fmt.Errorf("patterns cannot contain path separators")
+	}
+	if strings.Contains(strings.ToLower(trimmed), ".xml") {
+		return "", fmt.Errorf("do not include .xml; the extension is added automatically")
+	}
+
+	name := strings.TrimSpace(c.Name)
+	if name == "" {
+		name = c.ID
+	}
+	level := strings.TrimSpace(c.Level)
+	if level == "" {
+		level = "0"
+	}
+	values := map[string]string{
+		"campaign": sanitizeToken(campaignBase),
+		"id":       sanitizeToken(c.ID),
+		"level":    sanitizeToken(level),
+		"name":     sanitizeToken(name),
+	}
+	if values["campaign"] == "" {
+		values["campaign"] = defaultCampaignBase
+	}
+
+	var expanded strings.Builder
+	for i := 0; i < len(trimmed); {
+		switch trimmed[i] {
+		case '{':
+			end := strings.IndexByte(trimmed[i+1:], '}')
+			if end < 0 {
+				return "", fmt.Errorf("close the %s token", trimmed[i:])
+			}
+			token := trimmed[i+1 : i+1+end]
+			value, ok := values[token]
+			if !ok {
+				return "", fmt.Errorf("unknown pattern token {%s}", token)
+			}
+			expanded.WriteString(value)
+			i += end + 2
+		case '}':
+			return "", fmt.Errorf("unexpected } in the pattern")
+		default:
+			expanded.WriteByte(trimmed[i])
+			i++
+		}
+	}
+
+	return NormalizeFilename(expanded.String()+".xml", campaignBase, c)
+}
+
+// sanitizeToken trims one token value and replaces path separators and control
+// characters so a value can never escape the output directory.
+func sanitizeToken(value string) string {
+	var cleaned strings.Builder
+	for _, r := range strings.TrimSpace(value) {
+		if r == '/' || r == '\\' || r == 0 || r < 0x20 || r == 0x7f {
+			cleaned.WriteByte('-')
+			continue
+		}
+		cleaned.WriteRune(r)
+	}
+	return cleaned.String()
+}
+
 // WriteFile writes one character into dir under name.
 func WriteFile(dir, name string, c *Character) error {
 	root, err := os.OpenRoot(dir)

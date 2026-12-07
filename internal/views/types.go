@@ -171,6 +171,7 @@ type OutputDialogData struct {
 // LibraryData is the loaded-campaign page: list plus selected preview.
 type LibraryData struct {
 	CampaignPath string
+	CampaignStem string
 	Characters   []CharacterItem
 	SelectedID   string
 	Detail       CharacterDetailData
@@ -178,6 +179,27 @@ type LibraryData struct {
 	ZipFilename  string
 	HasResult    bool
 	Result       ExtractResultData
+	BulkPattern  string
+	BulkError    string
+}
+
+// BulkRenameData is the input for the bulk filename-pattern dialog.
+type BulkRenameData struct {
+	DefaultPattern string
+	CampaignStem   string
+	Pattern        string
+}
+
+// DefaultBulkPattern is the pattern the bulk-rename dialog starts with.
+const DefaultBulkPattern = "{campaign}_{id}_{level}"
+
+// bulkPattern returns the pattern field value, falling back to the default
+// after a normal page render.
+func bulkPattern(data BulkRenameData) string {
+	if pattern := strings.TrimSpace(data.Pattern); pattern != "" {
+		return pattern
+	}
+	return data.DefaultPattern
 }
 
 // characterSummary renders a short, plural-aware count.

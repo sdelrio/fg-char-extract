@@ -55,6 +55,14 @@ templ Library(data LibraryData) {
 						hx-indicator="#extract-progress"
 					>Extract all</button>
 					<button
+						class="fgce-button fgce-button--secondary fgce-js-only"
+						type="button"
+						data-bulk-rename
+						aria-haspopup="dialog"
+						disabled
+						title="Select at least one character to rename."
+					>Bulk rename…</button>
+					<button
 						class="fgce-button fgce-button--green"
 						type="submit"
 						formaction="/download"
@@ -70,6 +78,9 @@ templ Library(data LibraryData) {
 					Always saves { data.ZipFilename }. On macOS Safari, disable “Open safe files after downloading” to keep the archive.
 				</p>
 			</form>
+			if data.BulkError != "" {
+				@ErrorPanel(data.BulkError)
+			}
 			<div id="extract-result" class="fgce-extract-result" aria-live="polite">
 				if data.HasResult {
 					@ExtractResult(data.Result)
@@ -77,6 +88,13 @@ templ Library(data LibraryData) {
 			</div>
 			<dialog id="save-dialog" class="fgce-dialog" aria-labelledby="save-dialog-title"></dialog>
 			<dialog id="output-dialog" class="fgce-dialog" aria-labelledby="output-dialog-title"></dialog>
+			<dialog id="bulk-rename-dialog" class="fgce-dialog" aria-labelledby="bulk-rename-title">
+				@BulkRenameDialog(BulkRenameData{
+					DefaultPattern: DefaultBulkPattern,
+					CampaignStem:   data.CampaignStem,
+					Pattern:        data.BulkPattern,
+				})
+			</dialog>
 		</section>
 		<section id="detail" class="fgce-detail" aria-live="polite" aria-busy="false">
 			@CharacterDetail(data.Detail)

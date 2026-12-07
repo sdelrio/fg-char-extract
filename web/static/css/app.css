@@ -990,6 +990,39 @@ code {
 	gap: 8px;
 }
 
+/* Bulk rename */
+
+.fgce-token-list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 14px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	color: var(--fgce-muted);
+	font-size: 13px;
+}
+
+.fgce-token-list code {
+	color: var(--fgce-text);
+}
+
+.fgce-bulk-preview {
+	margin: 0;
+	padding: 10px 12px;
+	background: rgba(0, 0, 0, 0.3);
+	border: 1px solid rgba(131, 131, 131, 0.28);
+	border-radius: 6px;
+	color: var(--fgce-text);
+	font-family: var(--fgce-font-mono);
+	font-size: 13px;
+	overflow-wrap: anywhere;
+}
+
+.fgce-bulk-preview:empty {
+	display: none;
+}
+
 /* Footer */
 
 .fgce-footer {

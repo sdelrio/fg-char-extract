@@ -44,6 +44,11 @@ func TestTokenAuth(t *testing.T) {
 		if rec.Code != http.StatusUnauthorized {
 			t.Errorf("POST /campaign status = %d, want 401", rec.Code)
 		}
+
+		rec = postForm(t, s, "/filenames", url.Values{"pattern": {"{name}"}})
+		if rec.Code != http.StatusUnauthorized {
+			t.Errorf("POST /filenames status = %d, want 401", rec.Code)
+		}
 	})
 
 	t.Run("static assets require the token", func(t *testing.T) {

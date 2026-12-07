@@ -66,6 +66,7 @@ func New(cfg Config) *Server {
 	mux.Handle("GET /characters/{id}", http.HandlerFunc(s.handleCharacter))
 	mux.Handle("GET /characters/{id}/download", http.HandlerFunc(s.handleCharacterDownload))
 	mux.Handle("POST /extract", http.HandlerFunc(s.handleExtract))
+	mux.Handle("POST /filenames", http.HandlerFunc(s.handleBulkRename))
 	mux.Handle("POST /download", http.HandlerFunc(s.handleDownload))
 	mux.Handle("GET /", http.HandlerFunc(s.handleIndex))
 	s.mux = mux
@@ -381,6 +382,7 @@ func newLibraryData(campaign *character.Campaign, selectedID string, detail view
 	campaignBase := character.CampaignStem(campaign.Path)
 	return views.LibraryData{
 		CampaignPath: campaign.Path,
+		CampaignStem: campaignBase,
 		Characters:   characterItems(campaign.Characters, campaignBase, outputDir),
 		SelectedID:   selectedID,
 		Detail:       detail,

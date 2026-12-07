@@ -18,12 +18,14 @@ import (
 // extractFormState is the submitted extraction form, kept so no-JavaScript
 // full-page responses can re-render the same selection and values.
 type extractFormState struct {
-	IDs   []string
-	All   bool
-	Only  string
-	Out   string
-	Files map[string]string
-	Dirs  map[string]string
+	IDs     []string
+	All     bool
+	Only    string
+	Out     string
+	Files   map[string]string
+	Dirs    map[string]string
+	Pattern string
+	Preview string
 }
 
 // handleExtract writes the selected characters using validated destinations.

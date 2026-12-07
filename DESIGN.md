@@ -450,6 +450,19 @@ a 0.15s ease transition. Active presses without moving layout; disabled is 45% o
   submits the extraction form or writes files. On an invalid path the dialog
   shows the error and still lists the working directory so the parent row can
   navigate away.
+- The extraction actions gain a secondary JavaScript-only **Bulk rename…**
+  button, disabled until a row is ticked. Its dialog reuses the dialog shell:
+  title “Rename selected characters”, a scope line (“Applies to 2 selected
+  characters”), a monospace **Filename pattern** field focused on open, a
+  compact token legend for `{name}`, `{id}`, `{level}`, and `{campaign}`, the
+  automatic-`.xml` note, a worked example, a monospace preview line for the
+  first three expansions, and a `role="alert"` error line. **Cancel** is ghost;
+  **Apply** is primary teal and disabled for an empty selection or invalid
+  preview.
+- The pattern field lives outside the extraction form, so Enter never submits
+  `/extract`; `app.js` copies the live selection and edited filenames,
+  directories, output directory, and preview into hidden inputs before
+  submitting to `/filenames`.
 - Without JavaScript, Browse buttons stay hidden (`fgce-js-only`, shown only
   when `app.js` adds `fgce-js` to `<html>`) and the inline fields work with the
   global output directory.

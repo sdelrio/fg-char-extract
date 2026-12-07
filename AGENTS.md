@@ -5,8 +5,9 @@ Go CLI + local web UI (`github.com/sdelrio/fg-char-extract`, Go 1.27.4) that rea
 - Skips tags matching `^(public|holder.*)$`.
 - Injects `skilllist` `<total>` = ability bonus + `prof` × `profbonus` through the shared `skillTotal` helper, which also feeds the preview's Skills section.
 - Wraps output in `<root version="3.1" release="7|CoreRPG:3"><character>…`.
-- `--serve` starts the local UI: `GET /campaign` (loader/campaign info), `GET /` (characters), `POST /campaign`, `GET /load` (switch campaign), `GET /browse`, `GET /characters/{id}`, `GET /characters/{id}/download`, `GET /save-dialog`, `GET /output-dialog`, `POST /extract`, and `POST /download`. The header nav switches between Campaign and Characters using the docs-home link chrome. Non-loopback binds require a startup token; loopback stays token-free. The ZIP download is named `<campaign-stem>-characters.zip` (for example `db-characters.zip`) from the loaded campaign file's basename. A loaded campaign is replaced only with `replace=1` from `/load`; requests without it keep the `409` contract.
+- `--serve` starts the local UI: `GET /campaign` (loader/campaign info), `GET /` (characters), `POST /campaign`, `GET /load` (switch campaign), `GET /browse`, `GET /characters/{id}`, `GET /characters/{id}/download`, `GET /save-dialog`, `GET /output-dialog`, `POST /filenames` (bulk rename), `POST /extract`, and `POST /download`. The header nav switches between Campaign and Characters using the docs-home link chrome. Non-loopback binds require a startup token; loopback stays token-free. The ZIP download is named `<campaign-stem>-characters.zip` (for example `db-characters.zip`) from the loaded campaign file's basename. A loaded campaign is replaced only with `replace=1` from `/load`; requests without it keep the `409` contract.
 - The Characters page has a JavaScript-only roster toolbar: a **Filter characters** search field (name, ID, or class), a **Sort characters** select (document order, name, level, class), a polite live count, **Select shown**, and **Clear**. Filtering only toggles row visibility, sorting only moves the existing rows, and neither resets hidden selections or form state; the empty-filter row offers **Clear filter**. The whole toolbar and empty-filter row are omitted when the campaign has fewer than two characters.
+- **Bulk rename…** is a JavaScript-only dialog in the extraction actions (disabled until a row is selected) that expands a `{campaign}`, `{id}`, `{level}`, `{name}` pattern for the selection, previews the first three names, and posts the live form state to `POST /filenames`. The server validates every name with `character.FilenameFromPattern`/`NormalizeFilename` and re-renders the library with selection, edits, directories, output directory, and preview preserved; it never writes or extracts.
 
 ## Layout
 ```
@@ -16,10 +17,10 @@ internal/character/         # Character, CharacterSkill/skillTotal, Parse, skipE
 internal/extract/           # Target, Select, ResolveDir, BuildTargets/BuildDownloadTargets, collision suffixes, Write, Zip, Paths
 internal/auth/              # GenerateToken, Authorize, SameOriginRequest, SetSecurityHeaders, RenderUnauthorized
 internal/logging/           # New/NewWithOptions, self-contained console Logger, per-stream TTY/NO_COLOR color
-internal/server/            # Config, New, Serve, campaign state/replacement, router, handlers (loader, switch, campaign page, browse, preview, extract, download, save dialog, output dialog), static handler, port scan, shutdown
-internal/views/             # templ sources + committed *_templ.go (Layout, Loader, Campaign, Browse, list/detail with filter/sort toolbar, save dialog, output dialog, result, errors)
-web/                        # embed.go (web.Static()) + embedded static tree: tokens.css, app.css, prism.css, app.js, character-filter.js, character-sort.js, htmx 4.0.2 + version/license, Prism core/markup + version/license, logo
-scripts/                    # finish-issue.mjs post-merge cleanup, update-htmx.mjs, archive-release-docs.mjs, character-filter.test.mjs, character-sort.test.mjs, optional ui-smoke/ui-visual browser harnesses
+internal/server/            # Config, New, Serve, campaign state/replacement, router, handlers (loader, switch, campaign page, browse, preview, extract, download, save dialog, output dialog, bulk rename), static handler, port scan, shutdown
+internal/views/             # templ sources + committed *_templ.go (Layout, Loader, Campaign, Browse, list/detail with filter/sort toolbar, save/output/bulk dialogs, result, errors)
+web/                        # embed.go (web.Static()) + embedded static tree: tokens.css, app.css, prism.css, app.js, character-filter.js, character-sort.js, character-filename.js, htmx 4.0.2 + version/license, Prism core/markup + version/license, logo
+scripts/                    # finish-issue.mjs post-merge cleanup, update-htmx.mjs, archive-release-docs.mjs, character-filter/sort/filename.test.mjs, optional ui-smoke/ui-visual browser harnesses
 test/e2e/                   # compiled-binary journeys behind the e2e build tag
 testdata/                   # db.xml input + expected_character_*.xml golden files
 docs-site/                  # Astro 7 + Starlight docs -> GitHub Pages; versioned Canary + archives
@@ -30,11 +31,11 @@ Taskfile.yml                # canonical task runner
 ```
 Tests live next to the code they cover:
 ```
-internal/character/*_test.go # parse + name capture, encoder golden, filename rules, file writes, campaign load
+internal/character/*_test.go # parse + name capture, encoder golden, filename rules and bulk patterns, file writes, campaign load
 internal/extract/*_test.go   # collision suffixes (white-box), directory resolution
 internal/auth/*_test.go      # token, authorize, same-origin, security headers, 401 page
 internal/logging/*_test.go   # level routing, filtering, duplication, color env and per-stream behavior
-internal/server/*_test.go    # router, loader/browse/detail, extraction, ZIP + single-XML download, save and output dialogs, auth wiring; server_internal_test.go is the white-box suite (listener, timeouts, shutdown, startup auth)
+internal/server/*_test.go    # router, loader/browse/detail, extraction, ZIP + single-XML download, save/output dialogs, bulk rename, auth wiring; server_internal_test.go is the white-box suite (listener, timeouts, shutdown, startup auth)
 internal/views/*_test.go     # rendered components
 internal/cli/*_test.go       # parseArgs (white-box), Run exit codes, CLI golden regression
 test/e2e/e2e_test.go         # layout guard, version injection, CLI golden, --serve boot, loader POST, token URL
@@ -76,7 +77,7 @@ Extraction tests use `t.TempDir()`/`t.Chdir()` and check exact bytes, final coll
 `task test-scripts` runs `node --test` on the maintenance scripts, the release docs helpers, and the docs-site link helpers; those tests cover pure helpers only (no `gh`, no browser, no network) and must run under Node 24 so the `.ts` spec is type-stripped natively.
 `task gosec` pins gosec v2.30.0 and builds it with the repo's Go toolchain; it must report 0 issues. Every suppression must name its rule and justify it with a `--` reason.
 After a manual review, finish a PR-mode issue with `node scripts/finish-issue.mjs <issue>` (or `--pr <number>`). It squash-merges the reviewed PR, closes the issue if needed, removes the `in-progress` label, drops the `blocked_by` edges this issue owned, and syncs `main`; `--dry-run` prints the plan. It needs a clean working tree and refuses `main` as the PR head.
-Optional browser checks: `task ui-smoke` uses Lightpanda (CDP) to verify app.js/htmx boot, accessibility labels, the output-directory picker (confirm fills the field, focus returns, no `/extract` request), the save dialog, and an extraction write; it skips when `lightpanda` is absent. Lightpanda needs a test-harness `Headers.prototype[Symbol.iterator]` polyfill for htmx 4. When Chrome or Chromium is installed, the same task also drives a real browser through CDP to submit the loader and `Download ZIP` forms natively; that check skips when no Chrome is found. `task ui-visual` uses the Playwright CLI for screenshots at the DESIGN.md widths, writes them to `dist/ui-screenshots/`, and skips when Playwright or its browsers are absent. `task docs-screenshots` uses Playwright to regenerate the committed Quickstart images in `docs-site/public/images/screenshots/` from `testdata/db.xml`; it skips the same way and never runs in CI. Curl remains for HTTP/header checks; neither browser task replaces the Go suite.
+Optional browser checks: `task ui-smoke` uses Lightpanda (CDP) to verify app.js/htmx boot, accessibility labels, the output-directory picker (confirm fills the field, focus returns, no `/extract` request), bulk rename (preview, apply, preserved selection, no extraction), the save dialog, and an extraction write; it skips when `lightpanda` is absent. Lightpanda needs a test-harness `Headers.prototype[Symbol.iterator]` polyfill for htmx 4. When Chrome or Chromium is installed, the same task also drives a real browser through CDP to submit the loader and `Download ZIP` forms natively; that check skips when no Chrome is found. `task ui-visual` uses the Playwright CLI for screenshots at the DESIGN.md widths, writes them to `dist/ui-screenshots/`, and skips when Playwright or its browsers are absent. `task docs-screenshots` uses Playwright to regenerate the committed Quickstart images in `docs-site/public/images/screenshots/` from `testdata/db.xml`; it skips the same way and never runs in CI. Curl remains for HTTP/header checks; neither browser task replaces the Go suite.
 
 ## Conventions
 - Idiomatic stdlib Go, tabs, ~80–100 cols. Wrap errors with `%w`; log with an

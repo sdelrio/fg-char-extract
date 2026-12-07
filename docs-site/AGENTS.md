@@ -54,9 +54,10 @@ This directory holds the Astro + Starlight site published to
 - Describe the app as a **single binary with no external runtime**, not “zero
   dependencies”. Document `--serve` as the current UI (Campaign and Characters
   pages in the header nav, loader, campaign switching, browse, preview,
-  single-character XML download, extract, always-ZIP selection download including
-  one-character selections, and the campaign-named archive such as
-  `db-characters.zip`) and mention the non-loopback token requirement.
+  single-character XML download, bulk filename patterns, extract, always-ZIP
+  selection download including one-character selections, and the
+  campaign-named archive such as `db-characters.zip`) and mention the
+  non-loopback token requirement.
 - Regenerating UI screenshots: run `task docs-screenshots` from the module root;
   it uses Playwright, rewrites `public/images/screenshots/`, and skips when the
   browser tooling is absent. Do not edit those PNGs by hand.

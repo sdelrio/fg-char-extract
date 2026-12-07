@@ -216,6 +216,75 @@ func TestNormalizeFilename(t *testing.T) {
 	}
 }
 
+func TestFilenameFromPattern(t *testing.T) {
+	c := &character.Character{ID: "id-1", Name: "Alice", Level: "4"}
+	longOK := strings.Repeat("a", 251)
+	longTooLong := strings.Repeat("a", 252)
+
+	tests := []struct {
+		name         string
+		pattern      string
+		campaignBase string
+		c            *character.Character
+		want         string
+		wantErr      bool
+	}{
+		{name: "default tokens", pattern: "{campaign}_{id}_{level}", campaignBase: "db", c: c, want: "db_id-1_4.xml"},
+		{name: "name and id", pattern: "{name}_{id}", campaignBase: "db", c: c, want: "Alice_id-1.xml"},
+		{name: "literal text", pattern: "session-{name}", campaignBase: "db", c: c, want: "session-Alice.xml"},
+		{name: "literal spaces", pattern: "my {name}", campaignBase: "db", c: c, want: "my Alice.xml"},
+		{name: "empty name falls back to id", pattern: "{name}_{id}", campaignBase: "db",
+			c: &character.Character{ID: "id-2", Level: "1"}, want: "id-2_id-2.xml"},
+		{name: "trims name", pattern: "{name}", campaignBase: "db",
+			c: &character.Character{ID: "id-2", Name: "  Bob  ", Level: "1"}, want: "Bob.xml"},
+		{name: "empty level falls back to zero", pattern: "{id}_{level}", campaignBase: "db",
+			c: &character.Character{ID: "id-2"}, want: "id-2_0.xml"},
+		{name: "blank campaign falls back", pattern: "{campaign}", campaignBase: "  ",
+			c: c, want: "character.xml"},
+		{name: "campaign stem with spaces", pattern: "{campaign}_{id}", campaignBase: "Curse of Strahd",
+			c: c, want: "Curse of Strahd_id-1.xml"},
+		{name: "sanitizes forward slashes", pattern: "{name}", campaignBase: "db",
+			c: &character.Character{ID: "id-2", Name: "A/B", Level: "1"}, want: "A-B.xml"},
+		{name: "sanitizes backslashes", pattern: "{name}", campaignBase: "db",
+			c: &character.Character{ID: "id-2", Name: `A\B`, Level: "1"}, want: "A-B.xml"},
+		{name: "sanitizes control characters", pattern: "{name}", campaignBase: "db",
+			c: &character.Character{ID: "id-2", Name: "A\tB\x00C", Level: "1"}, want: "A-B-C.xml"},
+		{name: "rejects blank", pattern: "   ", campaignBase: "db", c: c, wantErr: true},
+		{name: "rejects unknown token", pattern: "{nope}", campaignBase: "db", c: c, wantErr: true},
+		{name: "rejects unclosed token", pattern: "{name", campaignBase: "db", c: c, wantErr: true},
+		{name: "rejects stray brace", pattern: "name}", campaignBase: "db", c: c, wantErr: true},
+		{name: "rejects slash", pattern: "a/b", campaignBase: "db", c: c, wantErr: true},
+		{name: "rejects backslash", pattern: `a\b`, campaignBase: "db", c: c, wantErr: true},
+		{name: "rejects xml extension", pattern: "{name}.xml", campaignBase: "db", c: c, wantErr: true},
+		{name: "rejects uppercase xml", pattern: "{name}.XML", campaignBase: "db", c: c, wantErr: true},
+		{name: "rejects reserved name", pattern: "CON", campaignBase: "db", c: c, wantErr: true},
+		{name: "rejects leading dot", pattern: ".{name}", campaignBase: "db", c: c, wantErr: true},
+		{name: "accepts 255 bytes", pattern: longOK, campaignBase: "db", c: c,
+			want: longOK + ".xml"},
+		{name: "rejects oversized name", pattern: longTooLong, campaignBase: "db", c: c, wantErr: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tt := tt
+			t.Parallel()
+			got, err := character.FilenameFromPattern(tt.pattern, tt.campaignBase, tt.c)
+			if tt.wantErr {
+				if err == nil {
+					t.Fatalf("FilenameFromPattern(%q) = %q, want error", tt.pattern, got)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("FilenameFromPattern(%q) failed: %v", tt.pattern, err)
+			}
+			if got != tt.want {
+				t.Errorf("FilenameFromPattern(%q) = %q, want %q", tt.pattern, got, tt.want)
+			}
+		})
+	}
+}
+
 func TestWriteCharacterFile(t *testing.T) {
 	c := firstCharacter(t)
 	dir := t.TempDir()
