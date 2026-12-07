@@ -58,6 +58,23 @@
 		return document.getElementById("save-dialog");
 	}
 
+	function outputDialog() {
+		return document.getElementById("output-dialog");
+	}
+
+	// openDialog shows a dialog that htmx just filled and moves focus to the
+	// component's [data-autofocus] target.
+	function openDialog(dialog) {
+		if (!dialog.open) {
+			if (typeof dialog.showModal === "function") {
+				dialog.showModal();
+			} else {
+				dialog.setAttribute("open", "");
+			}
+		}
+		focusAutofocus(dialog);
+	}
+
 	function findRow(id) {
 		if (!id) {
 			return null;
@@ -253,6 +270,16 @@
 			return;
 		}
 
+		if (source.matches("[data-output-dialog]")) {
+			const outputInput = document.getElementById("output-dir");
+			const dir = outputInput ? outputInput.value.trim() : "";
+			if (dir) {
+				url.searchParams.set("dir", dir);
+			}
+			ctx.request.action = url.pathname + url.search;
+			return;
+		}
+
 		if (!source.matches("[data-save-dialog]")) {
 			return;
 		}
@@ -287,14 +314,14 @@
 		const dialog = saveDialog();
 		if (dialog && (root === dialog || dialog.contains(root)) &&
 			dialog.querySelector("[data-save-dialog-content]")) {
-			if (!dialog.open) {
-				if (typeof dialog.showModal === "function") {
-					dialog.showModal();
-				} else {
-					dialog.setAttribute("open", "");
-				}
-			}
-			focusAutofocus(dialog);
+			openDialog(dialog);
+			return;
+		}
+
+		const picker = outputDialog();
+		if (picker && (root === picker || picker.contains(root)) &&
+			picker.querySelector("[data-output-dialog-content]")) {
+			openDialog(picker);
 			return;
 		}
 
@@ -305,6 +332,29 @@
 		const target = event.target;
 		if (!target || typeof target.closest !== "function") {
 			return;
+		}
+
+		const picker = outputDialog();
+		if (picker) {
+			if (target.closest("[data-output-cancel]")) {
+				if (picker.open) {
+					picker.close();
+				}
+				return;
+			}
+
+			const directory = target.closest("[data-output-confirm]");
+			if (directory) {
+				const field = document.getElementById("output-dir");
+				if (picker.open) {
+					picker.close();
+				}
+				if (field) {
+					field.value = directory.getAttribute("data-dir") || "";
+					field.focus();
+				}
+				return;
+			}
 		}
 
 		const dialog = saveDialog();

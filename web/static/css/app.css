@@ -782,6 +782,17 @@ code {
 	margin-bottom: 16px;
 }
 
+.fgce-output-input-row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.fgce-output-input-row .fgce-input {
+	flex: 1;
+	min-width: 0;
+}
+
 .fgce-extract-form {
 	display: grid;
 	gap: 16px;
@@ -1067,6 +1078,7 @@ code {
 
 	.fgce-form-actions,
 	.fgce-file-row,
+	.fgce-output-input-row,
 	.fgce-filename-row {
 		align-items: stretch;
 		flex-direction: column;

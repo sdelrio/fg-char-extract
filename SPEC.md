@@ -118,8 +118,8 @@ The project follows the Standard Go Project Layout with domain boundaries
 | `internal/character/` | `Character`, `CharacterClass`, `CharacterSkill`/`skillTotal`, `Parse`, `skipElement`, `Campaign`/`LoadCampaign`/`ByID`, `Encode`, `CampaignStem`, `Filename`, `NormalizeFilename`, `WriteFile`, `WriteToWorkingDir` |
 | `internal/extract/` | `Target`, `Select`, `ResolveDir`, `BuildTargets`, `BuildDownloadTargets`, collision suffixes, `Write`, `Zip`, `Paths` |
 | `internal/auth/` | `GenerateToken`, `TokensEqual`, `AuthenticatedURL`, `Authorize`, `SameOriginRequest`, `SetSecurityHeaders`, `RenderUnauthorized` |
-| `internal/server/` | `Config`, `New`, `Serve`, router, campaign state/replacement, loader/switch/campaign/browse/preview/extract/download/save-dialog handlers, static handler, listener/port selection, shutdown |
-| `internal/views/*.templ` | typed components (`Layout`, `Loader`, `Campaign`, `Browse`, `CharacterList`, `CharacterDetail`, `SaveDialog`, `ExtractResult`, `ErrorPanel`) |
+| `internal/server/` | `Config`, `New`, `Serve`, router, campaign state/replacement, loader/switch/campaign/browse/preview/extract/download/save-dialog/output-dialog handlers, static handler, listener/port selection, shutdown |
+| `internal/views/*.templ` | typed components (`Layout`, `Loader`, `Campaign`, `Browse`, `CharacterList`, `CharacterDetail`, `SaveDialog`, `OutputDialog`, `ExtractResult`, `ErrorPanel`) |
 | `internal/views/*_templ.go` | generated Go views (committed) |
 | `web/embed.go`, `web/static/` | `web.Static()` embedding `tokens.css`, `app.css`, `app.js`, vendored htmx 4.0.2, logo (D-35) |
 | `internal/**/*_test.go` | unit tests beside the code they cover: `package x_test` at public boundaries, white-box only for unexported helpers |
@@ -175,7 +175,7 @@ behavior or XML output.
 | No CLI file | server starts empty and shows a loader screen |
 | Input selection | server-side path field + in-app file browser; no upload |
 | Campaign switching | restart the process; no reload button or file watching |
-| Extraction target | UI field, default current working directory; per-character override via save dialog; must already exist |
+| Extraction target | UI field with a JavaScript-only directory picker, default current working directory; per-character override via save dialog; must already exist |
 | Output filenames | per-character editable, default `<campaign-stem>_<ID>_<Level>.xml`; duplicates auto-suffixed |
 | Selection state | checkboxes in the form; no server-side session or persistence |
 | Single-character download | optional GET from the preview; returns the filtered XML with no disk write |
@@ -309,8 +309,12 @@ Rules:
    download action is explicit and never runs as part of extraction. “Extract
    all” keeps its campaign-wide meaning and says so in its `title`, so it is not
    confused with “Select shown” followed by “Extract selected”.
-9. The global output directory defaults to the absolute working directory. It
-   and any per-character directory must already exist and be writable.
+9. The global output directory defaults to the absolute working directory and
+   has its own secondary **Browse…** action: a JavaScript-only picker titled
+   “Choose output directory” with the current path, parent/directory rows,
+   **Use this directory**, and **Cancel**. Confirming fills `#output-dir` with
+   the absolute path, closes the dialog, and returns focus; it never submits the
+   form or writes files. The directory must already exist and be writable.
 10. Result panel: success/error, count, resolved directory and final filename for
    each written character (after auto-suffixing). No navigation away.
 11. Empty preview: “Select a character to preview the sheet.”
@@ -325,7 +329,10 @@ note about macOS Safari's automatic ZIP extraction (issue #32). Phase 24 adds a
 JavaScript-only roster toolbar: search, live count, **Select shown**, and
 **Clear**, with hidden rows keeping their form state. Phase 25 adds a
 **Sort characters** select that reorders the existing rows without resetting
-selection, filenames, directories, or the active filter. Detail links
+selection, filenames, directories, or the active filter. Phase 26 adds a
+JavaScript-only **Browse…** action beside the global output directory, backed by
+`GET /output-dialog`, that fills `#output-dir` without submitting the form.
+Detail links
 still swap only `#detail`; extraction swaps only `#extract-result`, so checkbox
 and filename state outside those targets survive. Browse controls are rendered for
 JavaScript users only (`html.fgce-js`), while the inline filename fields and the
@@ -347,8 +354,9 @@ Phase 3 adds `GET /` campaign/characters states, `POST /campaign`, `GET /browse`
 `GET /characters/{id}` with `HX-Request` negotiation. Phase 4 adds
 `GET /save-dialog`, `POST /extract`, and `POST /download`. Phase 6 adds
 `GET /characters/{id}/download`. Phase 7 documents that `POST /download` always
-returns a ZIP, including a one-character selection. `dev` mode is selected when
-the binary version is `dev`.
+returns a ZIP, including a one-character selection. Phase 26 adds
+`GET /output-dialog` for the global output-directory picker. `dev` mode is
+selected when the binary version is `dev`.
 
 | ID | Method / Path | HX-Request | Response |
 | --- | --- | --- | --- |
@@ -366,6 +374,7 @@ the binary version is `dev`.
 | API-12 | any other path | — | 404 HTML page |
 | API-13 | `GET /load` | no | Loader page prefilled for replacing the loaded campaign |
 | API-14 | `GET /campaign` | no | Campaign page: loader when empty, path/count/switch when loaded |
+| API-15 | `GET /output-dialog?dir=` | yes | Directory-only picker fragment for the global output directory |
 
 Request/response details:
 
@@ -419,6 +428,14 @@ Request/response details:
   directory), `name` (current filename), and `id`. It returns a fragment with
   directory navigation and a filename field. It lists directories only, does not
   read or write the selected file, and only helps the client fill the form.
+- `GET /output-dialog` accepts `dir` (starting directory; defaults to the
+  working directory) and returns a directory-only picker fragment titled
+  “Choose output directory” with the current path, parent/directory rows,
+  **Use this directory**, and **Cancel**. It requires no loaded campaign, lists
+  no files, and never writes; it only helps the client fill `#output-dir`.
+  A missing, NUL, or non-directory path returns `400` with the error inside the
+  dialog and a usable listing of the working directory; an unreadable directory
+  returns a generic `500` that hides the path.
 - `GET /characters/{id}/download` accepts an optional `name` (validated with the
   §4.7 filename rules; empty uses `<campaign-stem>_<ID>_<Level>.xml`) and returns the
   same filtered document as the preview/CLI. It sets
@@ -438,14 +455,15 @@ Request/response details:
 - Status codes:
   - `200` success; `303` after a successful campaign load or replacement.
   - `400` missing/invalid path, missing output directory, invalid filename
-    (including a download `name`), no selection, malformed form, or unknown ID.
+    (including a download `name`), no selection, malformed form, unknown ID, or
+    an invalid/non-directory `dir` for `/save-dialog` and `/output-dialog`.
   - `401` missing/invalid token on non-loopback.
   - `403` cross-origin unsafe request (`Origin` mismatch, `Origin: null`
     without `Sec-Fetch-Site: same-origin`, or `Sec-Fetch-Site: cross-site`).
   - `404` unknown character, or detail route with no campaign loaded.
   - `405` wrong method.
   - `409` campaign already loaded and the request did not opt into `replace=1`.
-  - `500` view rendering or write failure.
+  - `500` view rendering, extraction write, or output-dialog read failure.
 - `GET` requests are side-effect free. Extraction and loading are `POST`.
 - Cache policy: HTML (full pages, fragments, errors) is `no-store`; only
   `/static/*` is cacheable. Do not add `immutable` without versioned URLs.
@@ -665,6 +683,14 @@ chrome, §7 components, §8 motion, and §9 htmx 4 rules.
   backdrop: title “Save <name>”, directory path, parent/directory rows, filename
   field, “Use this location”, and “Cancel”. It never writes; app.js only copies
   the chosen directory/name into the row's hidden and visible inputs.
+- The global output directory has the same small secondary **Browse…** action,
+  also hidden without JavaScript. Its picker reuses the dialog shell and the
+  shared parent/directory rows but lists directories only: title “Choose output
+  directory”, current path, parent/directory rows, **Use this directory**, and
+  **Cancel**. Confirming fills `#output-dir`, closes the dialog, and returns
+  focus to the field; it never submits the extraction form or writes files.
+  Both dialogs are labelled by their title and focus the first navigable row
+  (or the confirm action) after an htmx swap.
 - Without JavaScript, Browse buttons are hidden (or inert) and the inline
   filename fields work with the global output directory.
 - Result rows show the final filename after auto-suffixing, in monospace, with
@@ -734,7 +760,9 @@ save dialog after an htmx swap.
   and footer. Phase 3 extends the same package with `Loader(LoaderData)`,
   `Browse(BrowseData)`, `CharacterList([]CharacterItem, selectedID string)`,
   `CharacterDetail(CharacterDetailData)`, and `ErrorPanel(string)`. Phase 4 adds
-  `SaveDialog(SaveDialogData)` and `ExtractResult(ExtractResultData)`. List rows
+  `SaveDialog(SaveDialogData)` and `ExtractResult(ExtractResultData)`; Phase 26
+  adds `OutputDialog(OutputDialogData)` and the shared `dialogDirectories`
+  parent/child navigation. List rows
   use a small view model (`CharacterItem`) so `internal/views` never imports parser
   types; it carries selection, filename, directory, and save-dialog fields.
 - Fragment handlers render components directly
@@ -761,8 +789,9 @@ save dialog after an htmx swap.
   FG tokens. No CDN and no `templ.Raw`.
 - `.templ` files stay presentation-only. Parsing, validation, path resolution,
   filename derivation, and filesystem writes stay in Go.
-- `app.js` is limited to focus/announcement glue, the save-dialog field fill,
-  forwarding the row's current filename to preview/download requests, roster
+- `app.js` is limited to focus/announcement glue, the save- and output-dialog
+  field fill, forwarding the row's current filename to preview/download
+  requests, roster
   filter/sort/selection wiring, and lazy Prism highlighting of an opened XML
   disclosure; no business logic, no framework. The pure search/count rules live
   in `web/static/js/character-filter.js` and the pure sort comparators in
@@ -814,6 +843,7 @@ save dialog after an htmx swap.
 | FR-36 | The campaign page shall offer **Load another…**, and `GET /load` shall render the loader prefilled with the current path, a replacement warning, and a hidden `replace=1`; `GET /browse` shall remain usable while loaded and its file form shall carry `replace=1`. | `TestCampaignPageShowsPathCountAndSwitchAction`, `TestLoaderReplacingWarnsAndPreselectsCurrentCampaign`, `TestLoadRouteWhenEmpty`, `TestLoadRouteWhenLoaded`, `TestBrowseWorksWhenLoaded`, `TestTokenAuth`, `TestServeLoaderThenLoad` (e2e) |
 | FR-37 | The header nav shall expose **Campaign** (`/campaign`) and **Characters** (`/`) with the active page marked; the campaign path, character count, and switch action shall live on the Campaign page, while the Characters page keeps only the list, extraction controls, and preview. | `TestLayoutShowsCampaignAndCharactersNav`, `TestCampaignPageShowsPathCountAndSwitchAction`, `TestLibraryOmitsCampaignChrome`, `TestRouterIndexLoaded`, `TestServeLoaderThenLoad` (e2e) |
 | FR-38 | The Characters page shall provide a JavaScript-only **Sort characters** select (document order, name A–Z/Z–A, level high→low/low→high, class A–Z) that moves the existing rows without cloning them, applies stable name/ID/document-order tie-breakers, re-applies the active filter after sorting, and preserves selection, filename, and directory state. The control shall be hidden for fewer than two rows and absent without JavaScript. | `TestCharacterListRendersSortControl`, `TestCharacterListHidesSortForSingleRow`, `TestCharacterListRendersSortKeys`, `character-sort.test.mjs`, `task ui-smoke` |
+| FR-39 | The Characters page shall offer a JavaScript-only **Browse…** action beside the global output directory. `GET /output-dialog?dir=` shall return a directory-only picker fragment titled “Choose output directory” with the current path, parent/directory rows, **Use this directory**, and **Cancel**; confirming shall fill `#output-dir` with the absolute path, close the dialog, and return focus without submitting or writing. A missing, NUL, or non-directory path shall return `400` with a usable working-directory listing, and an unreadable directory shall return a generic `500`. | `TestOutputDialog`, `TestOutputDialogInvalidDir`, `TestOutputDialogUnreadableDir`, `TestLibraryShowsOutputDirectoryBrowse`, `TestOutputDialogRendersDirectoryPicker`, `task ui-smoke` |
 
 ### 5.2 Non-Functional
 
@@ -1006,6 +1036,17 @@ restores the original sequence. The select is hidden for a one-character
 roster, absent without JavaScript, and reloading the page restores document
 order.
 
+**A-40 Global output-directory picker**
+Given the Characters page with the output directory set to an existing folder,
+when I press **Browse…** beside the output field,
+then a “Choose output directory” dialog opens at that folder with parent and
+directory rows and no file rows; confirming **Use this directory** fills the
+output field with the absolute path, closes the dialog, returns focus to the
+field, and neither submits the extraction form nor writes files. An invalid,
+NUL, or non-directory path shows the error inside the dialog with a usable
+directory listing. Without JavaScript the Browse action is absent and the text
+field works unchanged.
+
 **A-15 Port fallback**
 Given 8080 is occupied,
 when I start with the default address,
@@ -1122,23 +1163,24 @@ redirects to `/campaign`.
 | Parser | Name capture (plain and entity-split), missing name fallback, skill capture with computed totals (`TestParseCapturesSkills`), existing golden fixture |
 | Encoder | `Encode` bytes equal `testdata/expected_character_id-00001_4.xml`; `WriteFile` and `WriteToWorkingDir` write the same bytes; ZIP entry bytes match; `TestSkillsMatchGoldenTotals` proves parsed totals equal the encoder's `<total>` values |
 | Filenames | `TestCampaignStem` (extension stripping, spaces, multiple dots, empty stem); `TestCharacterFilename` (campaign prefix, level trimming/default); `TestNormalizeFilename` (defaults, extension normalization, invalid names, reserved names, 255-byte limit); `TestAssignUniqueNames` (case-insensitive collisions, `_1` suffixes, per-directory namespaces) |
-| Views | Render `Layout`, `Loader`, `Campaign`, `Browse`, `CharacterDetail`, `CharacterList`, `ExtractResult`, `Library`, and `SaveDialog` to a buffer; assert escaped XML/user data, active row, extraction fields, the signed `PROF` row (`TestSignedBonus`, `TestCharacterDetailShowsSignedProfBonus`), the Skills section with totals and proficiency markers (`TestCharacterDetailShowsSkills`, `TestCharacterDetailOmitsSkillsWhenMissing`), the switch loader (`TestLoaderShowsEmptyState`, `TestLoaderReplacingWarnsAndPreselectsCurrentCampaign`), the Campaign/Characters split and nav (`TestCampaignPageShowsPathCountAndSwitchAction`, `TestLibraryOmitsCampaignChrome`, `TestLayoutShowsCampaignAndCharactersNav`), the roster filter toolbar, search haystack, and no-JS hooks (`TestCharacterListRendersFilterToolbar`, `TestCharacterListFilterIsProgressiveEnhancement`, `TestCharacterListHidesRosterToolsForFewerThanTwoRows`, `TestCharacterSearch`, `TestLibraryExplainsExtractAll`), the roster sort control and sort keys (`TestCharacterListRendersSortControl`, `TestCharacterListHidesSortForSingleRow`, `TestCharacterListRendersSortKeys`), the Download XML `href`/`download`/`aria-label`, the campaign-named Download ZIP note (`TestLibraryShowsCampaignZipFilename`), htmx targets, the htmx config meta, the header version, and no inline styles |
+| Views | Render `Layout`, `Loader`, `Campaign`, `Browse`, `CharacterDetail`, `CharacterList`, `ExtractResult`, `Library`, `SaveDialog`, and `OutputDialog` to a buffer; assert escaped XML/user data, active row, extraction fields, the signed `PROF` row (`TestSignedBonus`, `TestCharacterDetailShowsSignedProfBonus`), the Skills section with totals and proficiency markers (`TestCharacterDetailShowsSkills`, `TestCharacterDetailOmitsSkillsWhenMissing`), the switch loader (`TestLoaderShowsEmptyState`, `TestLoaderReplacingWarnsAndPreselectsCurrentCampaign`), the Campaign/Characters split and nav (`TestCampaignPageShowsPathCountAndSwitchAction`, `TestLibraryOmitsCampaignChrome`, `TestLayoutShowsCampaignAndCharactersNav`), the roster filter toolbar, search haystack, and no-JS hooks (`TestCharacterListRendersFilterToolbar`, `TestCharacterListFilterIsProgressiveEnhancement`, `TestCharacterListHidesRosterToolsForFewerThanTwoRows`, `TestCharacterSearch`, `TestLibraryExplainsExtractAll`), the roster sort control and sort keys (`TestCharacterListRendersSortControl`, `TestCharacterListHidesSortForSingleRow`, `TestCharacterListRendersSortKeys`), the output-directory picker rows and error state (`TestOutputDialogRendersDirectoryPicker`, `TestOutputDialogErrorKeepsNavigationUsable`), the Download XML `href`/`download`/`aria-label`, the campaign-named Download ZIP note (`TestLibraryShowsCampaignZipFilename`), htmx targets, the htmx config meta, the header version, and no inline styles |
 | Loader | `TestServeEmptyLoader`, `TestCampaignPageEmpty`, `TestRouterIndexEmpty`, `TestRouterIndexLoaded`, `TestLoadRouteWhenEmpty`, `TestLoadRouteWhenLoaded`, `TestLoadCampaignRoute`, `TestLoadCampaignReplaceSwapsCampaign`, `TestLoadCampaignReplaceFailureKeepsCurrent`, `TestLoadCampaignRouteInvalidPathKeepsServerAlive`, `TestBrowse`, `TestBrowseWorksWhenLoaded`, `TestBrowseInvalidPath` |
 | Handlers | `TestRouterIndexEmpty`, `TestRouterIndexLoaded`, `TestIndexListsCharacters`, `TestCharacterDetail`, `TestDetailSkillTotalsMatchGolden` (rendered totals equal the golden `<total>` values), `TestFragmentNegotiation`, static cache/missing, 404, 405 |
 | Extraction | `TestExtractSelected`, `TestExtractDefaultFilename`, `TestCampaignBasenameDefaults`, `TestExtractPerCharacterDirs`, `TestExtractAll`, `TestExtractOnly`, `TestExtractNoSelection`, `TestExtractUnknownID`, `TestExtractBadOutDir`, `TestExtractInvalidFilenameWritesNothing`, `TestExtractCollisions`, `TestExtractFullPagePreservesForm`, `TestExtractWithoutCampaign` (`t.TempDir()` + `t.Chdir()`) |
 | Download | `TestDownloadSingleCharacterZip` (one selection: ZIP headers, edited/default entry name, CLI bytes, no disk writes), `TestDownloadZip`, `TestDownloadZipNameFromCampaignFile` (naming table for plain, spaced, quoted, non-ASCII, extensionless, and empty-stem paths), `TestDownloadZipNameMatchesLoaderAndStartup`, `TestDownloadZipCollisions`, `TestDownloadZipEntryNamesAreSafe`, `TestCampaignZipFilename`, `TestAttachmentDisposition`, `TestDownloadInvalidFilename` (ZIP bytes, edited names, suffixes, plain entry names, RFC 2231-safe headers); `TestCharacterDownload`, `TestCharacterDownloadCustomFilename`, `TestCharacterDownloadInvalidFilename`, `TestCharacterDownloadUnknownID`, `TestCharacterDownloadWithoutCampaign`, `TestDetailDownloadLink`, `TestDetailDownloadLinkUsesEditedFilename` (single XML bytes, headers, filename validation, 404, plain GET link) |
 | Save dialog | `TestSaveDialog`, `TestSaveDialogInvalidDir`, `TestSaveDialogUnknownID`, plus `TestLibraryExtractionForm` and `TestDetailExtractButton` for markup |
-| Paths | Campaign path resolved to absolute; duplicate IDs rejected; `TestPathValidation` covers NUL paths for browse, save dialog, and campaign loading |
-| Auth | `TestGenerateToken`, `TestTokensEqual`, `TestAuthenticatedURL`, `TestStartupAuth`, `TestTokenAuth` (query token, cookie round-trip, static assets, `/load`, `/browse`, and `POST /campaign` gating, 401, tampered cookie), `TestLoopbackNoToken` |
+| Output dialog | `TestOutputDialog` (valid directory, parent/directory rows, no file rows, escaped paths, read-only), `TestOutputDialogInvalidDir` (missing, NUL, non-directory), `TestOutputDialogUnreadableDir` (generic 500), `TestLibraryShowsOutputDirectoryBrowse` (button, htmx attributes, JavaScript-only hook, empty dialog shell) |
+| Paths | Campaign path resolved to absolute; duplicate IDs rejected; `TestPathValidation` covers NUL paths for browse, save dialog, output dialog, and campaign loading |
+| Auth | `TestGenerateToken`, `TestTokensEqual`, `TestAuthenticatedURL`, `TestStartupAuth`, `TestTokenAuth` (query token, cookie round-trip, static assets, `/load`, `/browse`, `/output-dialog`, and `POST /campaign` gating, 401, tampered cookie), `TestLoopbackNoToken` |
 | Ports | `TestListenExplicit`, `TestListenScansRange` (injected range), `TestListenAllBusy`, `TestListenExplicitBusy` |
 | Security | `TestCSRFOrigin`, `TestSameOriginRequest`, `TestNativeFormPostOriginNull`, `TestSecurityHeaders`, `TestNoInlineStyles`, cache headers |
 | Generated | `task generate-check` fails on stale/missing `*_templ.go`; CI runs it before tests |
 | Server | `TestHTTPServerTimeouts`, `TestLoadCampaign`, `TestServeBadFileBeforeListen`, `TestServeGracefulShutdown`, `TestServerShowsVersion`, `-race` |
 | Layout | `TestLayout`: entry point in `cmd/fg-char-extract`, no Go files at the module root, every library package under `internal/`, no `pkg/`, fixtures in `testdata/` |
 | End to end (`//go:build e2e`) | `TestVersionReportsInjectedVersion` (release-style `-X main.version` build), `TestCLIExtract` (golden bytes from the compiled binary, explicit path and default `db.xml`), `TestCLIUsageErrors`, `TestServeWithCampaign` (page, header version, startup log, SIGINT shutdown), `TestServeLoaderThenLoad` (loader at `/campaign`, `/` redirect, bad path keeps the server up, load from the UI, Campaign/Characters pages, switch campaign through `/load`, `409` without `replace=1`), `TestServeBadFileExitsBeforeListen`, `TestServeNonLoopbackRequiresToken`; run with `task test-e2e` |
-| Browser (optional) | `task ui-smoke` (Lightpanda: app.js/htmx boot, accessibility labels, save dialog, extraction, roster filter and live count, selection preserved while filtered, multi-row sort with selection/filter preserved; Chrome when installed: native loader and Download ZIP form POSTs), `task ui-visual` (Playwright screenshots at 360/768/1024/1440), and `task docs-screenshots` (Playwright Quickstart library/dialog/campaign/loader captures from `testdata/db.xml`); all skip cleanly when the tool is absent |
+| Browser (optional) | `task ui-smoke` (Lightpanda: app.js/htmx boot, accessibility labels, output-directory picker (confirm fills the field, focus returns, no `/extract` request), save dialog, extraction, roster filter and live count, selection preserved while filtered, multi-row sort with selection/filter preserved; Chrome when installed: native loader and Download ZIP form POSTs), `task ui-visual` (Playwright screenshots at 360/768/1024/1440), and `task docs-screenshots` (Playwright Quickstart library/dialog/campaign/loader captures from `testdata/db.xml`); all skip cleanly when the tool is absent |
 | Scripts | `task test-scripts` (`node --test`): `parseNumber`, `parseArgs`, `linkedIssue`, `selectPRForIssue`, `hasLabel`, and `parseNumberList`; the roster filter's `normalizeQuery`, `matchesSearch`, and `statusText` (`character-filter.test.mjs`); the roster sort's document/name/level/class comparators and tie-breakers (`character-sort.test.mjs`); the docs screenshot plan plus committed 1440×900 PNG size checks; `check-docs-versions` helpers (`parsePorcelain`, `newChanges`, `versionedImageCopies`, `checkDistHtml`); `version-url` helpers (`normalizeBase`, `activeVersion`, `versionHref`, `archivedHref`); `docs-base-surface` helpers (`matchDocLinks`, `matchRelativeImports`, `matchCssBaseUrls`, `matchBaseUrlUsages`, `summarize`); `archive-release-docs` helpers (`parseReleaseTag`, `compareDocsVersions`, `addDocsVersion`, `branchName`); helpers stay pure so the tests never call `gh`, launch a browser, or build the site |
-| Manual | Keyboard-only pass, screen-reader spot check, save dialog, four viewport widths, no external requests |
+| Manual | Keyboard-only pass, screen-reader spot check, save and output dialogs, four viewport widths, no external requests |
 
 Tests shall not depend on port 8080 being free. Tests that change directory must
 not run in parallel. Port-scan tests should inject a small range or use
@@ -1172,6 +1214,8 @@ cannot verify the rendered DOM or browser referrer policy.
   selected-character ZIP.
 - Custom file extensions or filename templates; output is always `.xml`.
 - Creating missing output directories.
+- Remembering the last output directory, remembering per-character directories,
+  or creating directories from the picker.
 - Authentication database, multi-user sessions, TLS, or reverse-proxy setup.
 - Editing character data or writing back to `db.xml`.
 - Persisting checkbox selection, extraction history, or settings.
@@ -1557,6 +1601,21 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
       `task test-scripts`, and extend `task ui-smoke` with a multi-row sort
       journey (FR-38, NFR-27, A-39, D-57).
 
+### Phase 26 — Global output-directory picker `[x]`
+- [x] Add a JavaScript-only **Browse…** action beside the global output
+      directory and the `<dialog id="output-dialog">` shell
+      (`TestLibraryShowsOutputDirectoryBrowse`).
+- [x] Add `GET /output-dialog?dir=` returning a directory-only picker with
+      shared parent/directory rows, **Use this directory**, and **Cancel**
+      (`TestOutputDialog`, `TestOutputDialogRendersDirectoryPicker`).
+- [x] Return `400` with a usable working-directory listing for missing, NUL, or
+      non-directory paths and a generic `500` for read failures
+      (`TestOutputDialogInvalidDir`, `TestOutputDialogUnreadableDir`).
+- [x] Wire `app.js` to open the dialog after the swap, copy the confirmed
+      directory into `#output-dir`, and return focus without submitting;
+      extend `task ui-smoke` to prove no `/extract` request happens (FR-39,
+      API-15, A-40, D-58).
+
 ## 10. Definition of Done
 
 - [x] All FR/NFR rows have passing automated verification; the remaining manual
@@ -1672,6 +1731,7 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
 | D-55 | Explicit campaign replacement | Keep one campaign in memory, but allow a controlled swap. The library's **Load another…** action opens `GET /load`, which reuses the loader with the current path prefilled, a warning that selection and filename edits are discarded, a hidden `replace=1`, and a “Replace campaign” button. `POST /campaign` parses the new campaign first and only then swaps it under the existing mutex, so a bad path returns `400` and leaves the current campaign in place; without `replace=1` the documented `409` still protects a loaded campaign from a stale tab. `GET /browse` no longer redirects and its file form carries `replace=1`, so the switch loader can browse to the replacement; the error page returns to `/load` and preserves the flag on retry. Token auth and same-origin checks are unchanged because they run before routing (#74) |
 | D-56 | Campaign and Characters pages | The loaded UI splits along the header nav: **Campaign** (`/campaign`) owns campaign metadata — absolute path, character count, and **Load another…** — while **Characters** (`/`) owns the roster, extraction toolbar, and preview. `GET /` redirects `303` to `/campaign` when nothing is loaded, so there is one canonical loader; `GET /load` remains the switch form. Full pages use a three-zone header — brand left, nav centered, version top right — and mark the active nav link with `aria-current="page"`; the links reuse the docs-home chrome (15px padded uppercase items, 13px below 1440px, gold hover/active; below 900px the hamburger panel), while loader/browse/switch pages keep **Campaign** active and the roster and character deep links keep **Characters** active. Campaign metadata is no longer repeated in the list heading, which also removes the old “Load another…”-to-“Output directory” spacing defect. The split is presentational and route-level: campaign state, extraction, downloads, and `replace=1` behavior are unchanged (#74) |
 | D-57 | Client-side roster sorting | Each list row carries `data-sort-name`, `data-sort-id`, `data-sort-level`, and `data-sort-class` rendered from the same values as the visible name, ID, level, and badge. The JavaScript-only select sorts a copy of the row descriptors and moves the existing `<li>` nodes into a `DocumentFragment` before the empty-filter row, so checkbox, filename, and directory inputs are never cloned or re-rendered. Name and class comparisons are case-insensitive; levels parse as integers with empty/missing values treated as `0`; every non-document mode falls back to display name, then ID, then original document order, and `document` restores that original index order. After a move, the active filter is re-applied so hidden rows stay hidden. The pure comparators live in `character-sort.js` and are Node-tested; `app.js` owns only the DOM wiring. The select is hidden for fewer than two rows, hidden without JavaScript, and never persisted or reflected in the URL (#78) |
+| D-58 | Global output-directory picker | The typed output path stays authoritative, and a JavaScript-only **Browse…** button beside it opens `GET /output-dialog?dir=`, a directory-only fragment rendered into `<dialog id="output-dialog">`. It reuses the shared `listDirectories` helper and `dialogDirectories` view with the save dialog but lists no files and needs no loaded campaign. `app.js` appends the current `#output-dir` value to the request, opens the dialog after the htmx swap, and focuses the first navigable row; **Use this directory** closes the dialog, copies the absolute path into `#output-dir`, and focuses the field without submitting or writing. A missing, NUL, or non-directory path returns `400` with the error inside the dialog and a working-directory listing; a read failure returns a bare `500` that does not echo the path. The route is GET-only and inherits token, same-origin, security-header, `404`, and `405` behavior. Creating directories, remembering the last path, and choosing files stay out of scope (#79) |
 
 No open questions remain. New questions should be added here with a proposed
 default before implementation changes.

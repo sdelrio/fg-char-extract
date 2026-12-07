@@ -239,35 +239,112 @@ func (s *Server) handleSaveDialog(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	entries, err := os.ReadDir(dir)
+	parentHref, dirs, err := listDirectories(dir, func(entry string) string {
+		return saveDialogHref(entry, name, c.ID)
+	})
 	if err != nil {
 		s.renderSaveDialogError(w, r, http.StatusBadRequest, c, name,
 			"Could not open that directory. Choose an existing folder.")
 		return
 	}
 
-	data := views.SaveDialogData{
+	s.renderHTML(w, r, http.StatusOK, views.SaveDialog(views.SaveDialogData{
 		ID:            c.ID,
 		CharacterName: characterDisplayName(c),
 		Filename:      name,
 		Dir:           dir,
+		ParentHref:    parentHref,
+		Dirs:          dirs,
+	}))
+}
+
+// handleOutputDialog renders the global output-directory picker. It lists
+// directories only, never chooses a filename, and never submits or writes.
+func (s *Server) handleOutputDialog(w http.ResponseWriter, r *http.Request) {
+	workDir, err := os.Getwd()
+	if err != nil {
+		s.renderOutputDialogError(w, r, http.StatusInternalServerError,
+			"Could not determine the working directory.")
+		return
 	}
+
+	dir, err := extract.ResolveDir(r.URL.Query().Get("dir"), workDir)
+	if err != nil {
+		// Keep the picker usable by listing the working directory it fell back
+		// to, so the parent row can still navigate somewhere real.
+		s.renderOutputDialog(w, r, http.StatusBadRequest, workDir,
+			"Could not open that directory. Choose an existing folder.")
+		return
+	}
+
+	s.renderOutputDialog(w, r, http.StatusOK, dir, "")
+}
+
+// renderOutputDialog writes the directory picker; a read failure hides the
+// path and returns a generic 500.
+func (s *Server) renderOutputDialog(
+	w http.ResponseWriter,
+	r *http.Request,
+	status int,
+	dir, message string,
+) {
+	parentHref, dirs, err := listDirectories(dir, outputDialogHref)
+	if err != nil {
+		s.log.Error().Str("dir", dir).Err(err).Msg("Reading output directory")
+		s.renderOutputDialogError(w, r, http.StatusInternalServerError,
+			"Could not read that directory. Check the server log for details.")
+		return
+	}
+
+	data := views.OutputDialogData{
+		Dir:        dir,
+		ParentHref: parentHref,
+		Dirs:       dirs,
+		Error:      message,
+	}
+	if parentHref != "" {
+		data.AutofocusHref = parentHref
+	}
+	s.renderHTML(w, r, status, views.OutputDialog(data))
+}
+
+func (s *Server) renderOutputDialogError(
+	w http.ResponseWriter,
+	r *http.Request,
+	status int,
+	message string,
+) {
+	s.renderHTML(w, r, status, views.OutputDialog(views.OutputDialogData{
+		Error: message,
+	}))
+}
+
+// listDirectories reads dir and projects its immediate subdirectories into the
+// dialog view model, linking each through href. It never lists files.
+func listDirectories(dir string, href func(string) string) (string, []views.BrowseEntry, error) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return "", nil, err
+	}
+
+	parentHref := ""
 	if parent := filepath.Dir(dir); parent != dir {
-		data.ParentHref = saveDialogHref(parent, name, c.ID)
+		parentHref = href(parent)
 	}
+
+	dirs := make([]views.BrowseEntry, 0, len(entries))
 	for _, entry := range entries {
 		if !entry.IsDir() {
 			continue
 		}
 		entryPath := filepath.Join(dir, entry.Name())
-		data.Dirs = append(data.Dirs, views.BrowseEntry{
+		dirs = append(dirs, views.BrowseEntry{
 			Name: entry.Name(),
 			Path: entryPath,
-			Href: saveDialogHref(entryPath, name, c.ID),
+			Href: href(entryPath),
 		})
 	}
-
-	s.renderHTML(w, r, http.StatusOK, views.SaveDialog(data))
+	return parentHref, dirs, nil
 }
 
 func readExtractForm(r *http.Request, characters []character.Character) extractFormState {
@@ -378,4 +455,8 @@ func saveDialogHref(dir, name, id string) string {
 		"name": {name},
 		"id":   {id},
 	}.Encode()
+}
+
+func outputDialogHref(dir string) string {
+	return "/output-dialog?" + url.Values{"dir": {dir}}.Encode()
 }

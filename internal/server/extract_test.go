@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -879,6 +880,175 @@ func TestSaveDialogUnknownID(t *testing.T) {
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("status = %d, want 404", rec.Code)
 	}
+}
+
+func TestOutputDialog(t *testing.T) {
+	root := t.TempDir()
+	if err := os.Mkdir(filepath.Join(root, "characters"), 0o755); err != nil {
+		t.Fatalf("Mkdir() failed: %v", err)
+	}
+	if err := os.Mkdir(filepath.Join(root, "a&b"), 0o755); err != nil {
+		t.Fatalf("Mkdir() failed: %v", err)
+	}
+	if err := os.WriteFile(
+		filepath.Join(root, "hidden.xml"), []byte("<root/>"), 0o600,
+	); err != nil {
+		t.Fatalf("WriteFile() failed: %v", err)
+	}
+	before := dirNames(t, root)
+
+	s := loadedServer(t, twoCharacterFixture(t))
+	rec := get(s, "/output-dialog?"+url.Values{"dir": {root}}.Encode())
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200; body: %s", rec.Code, rec.Body.String())
+	}
+	body := rec.Body.String()
+	for _, want := range []string{
+		"Choose output directory",
+		`data-output-dialog-content`,
+		"Current directory:",
+		root,
+		"characters/",
+		"a&amp;b/",
+		"Parent directory",
+		"Use this directory",
+		`data-output-confirm`,
+		`data-dir="` + root + `"`,
+		"Cancel",
+		`hx-target="#output-dialog"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("output dialog missing %q", want)
+		}
+	}
+	for _, unwanted := range []string{
+		"hidden.xml",
+		"a&b/",
+		`name="filename"`,
+		"<!DOCTYPE",
+		"<html",
+		"fgce-topbar",
+	} {
+		if strings.Contains(body, unwanted) {
+			t.Errorf("output dialog contains %q", unwanted)
+		}
+	}
+
+	if after := dirNames(t, root); !slices.Equal(before, after) {
+		t.Errorf("GET /output-dialog changed the directory: %v -> %v", before, after)
+	}
+}
+
+func TestOutputDialogInvalidDir(t *testing.T) {
+	workDir := t.TempDir()
+	t.Chdir(workDir)
+
+	if err := os.Mkdir(filepath.Join(workDir, "child"), 0o755); err != nil {
+		t.Fatalf("Mkdir() failed: %v", err)
+	}
+	file := filepath.Join(workDir, "db.xml")
+	if err := os.WriteFile(file, []byte("<root/>"), 0o600); err != nil {
+		t.Fatalf("WriteFile() failed: %v", err)
+	}
+
+	s := loadedServer(t, twoCharacterFixture(t))
+	tests := []struct {
+		name string
+		dir  string
+	}{
+		{name: "missing", dir: filepath.Join(workDir, "missing")},
+		{name: "nul", dir: "bad\x00dir"},
+		{name: "not a directory", dir: file},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := get(s, "/output-dialog?"+url.Values{"dir": {tt.dir}}.Encode())
+
+			if rec.Code != http.StatusBadRequest {
+				t.Fatalf("status = %d, want 400; body: %s",
+					rec.Code, rec.Body.String())
+			}
+			body := rec.Body.String()
+			for _, want := range []string{
+				"Choose output directory",
+				"Could not open that directory",
+				workDir,
+				"child/",
+				"Parent directory",
+				`hx-target="#output-dialog"`,
+			} {
+				if !strings.Contains(body, want) {
+					t.Errorf("error dialog missing %q", want)
+				}
+			}
+		})
+	}
+}
+
+func TestOutputDialogUnreadableDir(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root can read a mode-0000 directory")
+	}
+
+	root := t.TempDir()
+	locked := filepath.Join(root, "locked")
+	if err := os.Mkdir(locked, 0o000); err != nil {
+		t.Fatalf("Mkdir() failed: %v", err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(locked, 0o755) })
+
+	s := loadedServer(t, twoCharacterFixture(t))
+	rec := get(s, "/output-dialog?"+url.Values{"dir": {locked}}.Encode())
+
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("status = %d, want 500; body: %s",
+			rec.Code, rec.Body.String())
+	}
+	if strings.Contains(rec.Body.String(), locked) {
+		t.Error("500 dialog leaked the filesystem path")
+	}
+}
+
+func TestLibraryShowsOutputDirectoryBrowse(t *testing.T) {
+	s := loadedServer(t, twoCharacterFixture(t))
+	rec := get(s, "/")
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{
+		`id="output-dir"`,
+		`name="out"`,
+		`data-output-dialog`,
+		`hx-get="/output-dialog"`,
+		`hx-target="#output-dialog"`,
+		`hx-swap="innerHTML"`,
+		`aria-haspopup="dialog"`,
+		`id="output-dialog"`,
+		`class="fgce-dialog"`,
+		`aria-labelledby="output-dialog-title"`,
+		`>Browse…</button>`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("library page missing %q", want)
+		}
+	}
+}
+
+// dirNames lists a directory's entry names for read-only assertions.
+func dirNames(t *testing.T, dir string) []string {
+	t.Helper()
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatalf("ReadDir(%s) failed: %v", dir, err)
+	}
+	names := make([]string, len(entries))
+	for i := range entries {
+		names[i] = entries[i].Name()
+	}
+	return names
 }
 
 func TestLibraryExtractionForm(t *testing.T) {

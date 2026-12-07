@@ -62,6 +62,7 @@ func New(cfg Config) *Server {
 	mux.Handle("GET /load", http.HandlerFunc(s.handleLoad))
 	mux.Handle("GET /browse", http.HandlerFunc(s.handleBrowse))
 	mux.Handle("GET /save-dialog", http.HandlerFunc(s.handleSaveDialog))
+	mux.Handle("GET /output-dialog", http.HandlerFunc(s.handleOutputDialog))
 	mux.Handle("GET /characters/{id}", http.HandlerFunc(s.handleCharacter))
 	mux.Handle("GET /characters/{id}/download", http.HandlerFunc(s.handleCharacterDownload))
 	mux.Handle("POST /extract", http.HandlerFunc(s.handleExtract))

@@ -33,36 +33,7 @@ templ SaveDialog(data SaveDialogData) {
 			<p class="fgce-helper">Current directory: <code>{ data.Dir }</code></p>
 		}
 		if data.ParentHref != "" || len(data.Dirs) > 0 {
-			<nav class="fgce-dialog-nav" aria-label="Directories">
-				if data.ParentHref != "" {
-					<ul class="fgce-browser-list">
-						<li>
-							<a
-								class="fgce-browse-row"
-								href={ templ.URL(data.ParentHref) }
-								hx-get={ templ.URL(data.ParentHref) }
-								hx-target="#save-dialog"
-								hx-swap="innerHTML"
-							>↑ Parent directory</a>
-						</li>
-					</ul>
-				}
-				if len(data.Dirs) > 0 {
-					<ul class="fgce-browser-list">
-						for _, dir := range data.Dirs {
-							<li>
-								<a
-									class="fgce-browse-row"
-									href={ templ.URL(dir.Href) }
-									hx-get={ templ.URL(dir.Href) }
-									hx-target="#save-dialog"
-									hx-swap="innerHTML"
-								>{ dir.Name }/</a>
-							</li>
-						}
-					</ul>
-				}
-			</nav>
+			@dialogDirectories(data.ParentHref, data.Dirs, "#save-dialog", "")
 		}
 		<div class="fgce-dialog-file">
 			<label class="fgce-label" for="save-dialog-filename">Filename</label>
@@ -89,4 +60,79 @@ templ SaveDialog(data SaveDialogData) {
 			}
 		</div>
 	</div>
+}
+
+templ OutputDialog(data OutputDialogData) {
+	<div
+		class="fgce-dialog-body"
+		data-output-dialog-content
+		data-dir={ data.Dir }
+	>
+		<h2 id="output-dialog-title" class="fgce-panel-title">Choose output directory</h2>
+		if data.Error != "" {
+			@ErrorPanel(data.Error)
+		}
+		if data.Dir != "" {
+			<p class="fgce-helper">Current directory: <code>{ data.Dir }</code></p>
+		}
+		if data.ParentHref != "" || len(data.Dirs) > 0 {
+			@dialogDirectories(data.ParentHref, data.Dirs, "#output-dialog", data.AutofocusHref)
+		}
+		<div class="fgce-form-actions">
+			<button class="fgce-button fgce-button--secondary" type="button" data-output-cancel>Cancel</button>
+			if data.Dir != "" {
+				<button
+					class="fgce-button fgce-button--primary"
+					type="button"
+					data-output-confirm
+					data-dir={ data.Dir }
+					if data.AutofocusHref == "" {
+						data-autofocus
+					}
+				>Use this directory</button>
+			}
+		</div>
+	</div>
+}
+
+// dialogDirectories renders the shared parent/child directory navigation for
+// the save and output dialogs. autofocusHref marks the first row a screen
+// reader should land on; an empty value leaves focus to the caller.
+templ dialogDirectories(parentHref string, dirs []BrowseEntry, target, autofocusHref string) {
+	<nav class="fgce-dialog-nav" aria-label="Directories">
+		if parentHref != "" {
+			<ul class="fgce-browser-list">
+				<li>
+					<a
+						class="fgce-browse-row"
+						href={ templ.URL(parentHref) }
+						hx-get={ templ.URL(parentHref) }
+						hx-target={ target }
+						hx-swap="innerHTML"
+						if parentHref == autofocusHref {
+							data-autofocus
+						}
+					>↑ Parent directory</a>
+				</li>
+			</ul>
+		}
+		if len(dirs) > 0 {
+			<ul class="fgce-browser-list">
+				for _, dir := range dirs {
+					<li>
+						<a
+							class="fgce-browse-row"
+							href={ templ.URL(dir.Href) }
+							hx-get={ templ.URL(dir.Href) }
+							hx-target={ target }
+							hx-swap="innerHTML"
+							if dir.Href == autofocusHref {
+								data-autofocus
+							}
+						>{ dir.Name }/</a>
+					</li>
+				}
+			</ul>
+		}
+	</nav>
 }

@@ -10,15 +10,26 @@ templ Library(data LibraryData) {
 			<form id="extract-form" class="fgce-extract-form" method="post" action="/extract">
 				<div class="fgce-output-field">
 					<label class="fgce-label" for="output-dir">Output directory</label>
-					<input
-						class="fgce-input"
-						id="output-dir"
-						name="out"
-						type="text"
-						value={ data.OutputDir }
-						autocomplete="off"
-						spellcheck="false"
-					/>
+					<div class="fgce-output-input-row">
+						<input
+							class="fgce-input"
+							id="output-dir"
+							name="out"
+							type="text"
+							value={ data.OutputDir }
+							autocomplete="off"
+							spellcheck="false"
+						/>
+						<button
+							class="fgce-button fgce-button--secondary fgce-js-only"
+							type="button"
+							data-output-dialog
+							hx-get="/output-dialog"
+							hx-target="#output-dialog"
+							hx-swap="innerHTML"
+							aria-haspopup="dialog"
+						>Browse…</button>
+					</div>
 				</div>
 				@CharacterList(data.Characters, data.SelectedID)
 				<div class="fgce-form-actions fgce-extract-actions">
@@ -65,6 +76,7 @@ templ Library(data LibraryData) {
 				}
 			</div>
 			<dialog id="save-dialog" class="fgce-dialog" aria-labelledby="save-dialog-title"></dialog>
+			<dialog id="output-dialog" class="fgce-dialog" aria-labelledby="output-dialog-title"></dialog>
 		</section>
 		<section id="detail" class="fgce-detail" aria-live="polite" aria-busy="false">
 			@CharacterDetail(data.Detail)

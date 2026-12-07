@@ -5,7 +5,7 @@
 // an htmx click-through of the save dialog and extraction flow, then real
 // Chrome (when installed) for native form POSTs. Run with `task ui-smoke`; it
 // skips cleanly when Lightpanda is not installed.
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import {
@@ -277,6 +277,74 @@ try {
 	await page.evaluate(
 		`document.querySelector('input[name=out]').value = ${JSON.stringify(outDir)}`,
 	);
+
+	// The global output-directory picker must only fill the text field; it must
+	// never submit the extraction form.
+	await page.evaluate(`(() => {
+		window.__fgceExtractRequests = 0;
+		document.body.addEventListener('htmx:beforeRequest', (event) => {
+			const ctx = event.detail && event.detail.ctx;
+			const action = ctx && ctx.request && ctx.request.action;
+			if (action && action.includes('/extract')) {
+				window.__fgceExtractRequests += 1;
+			}
+		});
+	})()`);
+	const chosenDir = join(outDir, "chosen");
+	await mkdir(chosenDir);
+	await page.evaluate("document.querySelector('[data-output-dialog]').click()");
+	await page.waitFor(
+		"document.getElementById('output-dialog').open && document.querySelector('[data-output-dialog-content]')",
+		"output dialog",
+	);
+	const outputTitle = await page.evaluate(
+		"document.querySelector('#output-dialog-title').textContent",
+	);
+	assert(
+		outputTitle === "Choose output directory",
+		`unexpected output dialog title: ${outputTitle}`,
+	);
+	const outputDir = await page.evaluate(
+		"document.querySelector('[data-output-dialog-content]').getAttribute('data-dir')",
+	);
+	assert(outputDir === outDir, `output dialog directory = ${outputDir}, want ${outDir}`);
+	const chosenRowWired = await page.evaluate(`(() => {
+		const link = [...document.querySelectorAll('#output-dialog a')].find(
+			(anchor) => anchor.textContent.trim() === 'chosen/',
+		);
+		return !!link && link.getAttribute('hx-target') === '#output-dialog';
+	})()`);
+	assert(chosenRowWired, "output dialog did not render a wired subdirectory row");
+
+	// Simulate a stale text field: confirming must copy the dialog's directory
+	// back into it rather than leaving the old value.
+	await page.evaluate(`document.getElementById('output-dir').value = ''`);
+	await page.evaluate(`document.getElementById('output-dir').addEventListener('focus', () => {
+		window.__fgceOutputFocused = true;
+	})`);
+	await page.evaluate("document.querySelector('[data-output-confirm]').click()");
+	await page.waitFor("!document.getElementById('output-dialog').open", "output dialog close");
+
+	const pickedDir = await page.evaluate(
+		"document.getElementById('output-dir').value",
+	);
+	assert(pickedDir === outputDir, `output directory = ${pickedDir}, want ${outputDir}`);
+	const extractRequests = await page.evaluate("window.__fgceExtractRequests");
+	assert(extractRequests === 0, "output dialog submitted the extraction form");
+	const outputFocus = await page.evaluate(
+		"(() => { const active = document.activeElement; return active ? (active.id || active.tagName) : 'none'; })()",
+	);
+	const outputFocused = await page.evaluate("window.__fgceOutputFocused === true");
+	assert(
+		outputFocused,
+		`output dialog did not return focus to the output field (focused ${outputFocus})`,
+	);
+	console.log("  - output dialog confirmed a directory without extracting");
+
+	await page.evaluate(
+		`document.getElementById('output-dir').value = ${JSON.stringify(outDir)}`,
+	);
+
 	await page.evaluate("document.querySelector('[data-save-dialog]').click()");
 	await page.waitFor(
 		"document.getElementById('save-dialog').open && document.querySelector('[data-save-dialog-content]')",

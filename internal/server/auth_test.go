@@ -16,7 +16,7 @@ func TestTokenAuth(t *testing.T) {
 	s, token := tokenServer(t)
 
 	t.Run("missing token is rejected", func(t *testing.T) {
-		for _, target := range []string{"/", "/campaign", "/load", "/browse?path=%2Ftmp"} {
+		for _, target := range []string{"/", "/campaign", "/load", "/browse?path=%2Ftmp", "/output-dialog"} {
 			rec := get(s, target)
 
 			if rec.Code != http.StatusUnauthorized {

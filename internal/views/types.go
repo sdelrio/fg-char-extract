@@ -158,6 +158,16 @@ type SaveDialogData struct {
 	Error         string
 }
 
+// OutputDialogData is the input for the global output-directory picker. It
+// lists directories only and never chooses a filename.
+type OutputDialogData struct {
+	Dir           string
+	ParentHref    string
+	Dirs          []BrowseEntry
+	AutofocusHref string
+	Error         string
+}
+
 // LibraryData is the loaded-campaign page: list plus selected preview.
 type LibraryData struct {
 	CampaignPath string

@@ -437,6 +437,19 @@ a 0.15s ease transition. Active presses without moving layout; disabled is 45% o
   `hx-target="#save-dialog"` and `hx-swap="innerHTML"`. `app.js` adds the row's
   current filename and hidden directory to the request, opens the dialog after
   the swap, and copies the confirmed values back into the row.
+- The global output directory has its own small secondary “Browse…” button in a
+  flex row with the text field (stacked at 900px). It carries
+  `hx-get="/output-dialog"`, `hx-target="#output-dialog"`, and
+  `hx-swap="innerHTML"`, and `app.js` appends the current field value as `dir`.
+- The output picker reuses the dialog shell and directory rows but lists
+  directories only: title “Choose output directory”, current path,
+  parent/directory rows, and a footer with “Cancel” (ghost) and “Use this
+  directory” (primary teal). It has no filename field.
+- Confirming the output picker copies the absolute directory into
+  `#output-dir`, closes the dialog, and returns focus to the field. It never
+  submits the extraction form or writes files. On an invalid path the dialog
+  shows the error and still lists the working directory so the parent row can
+  navigate away.
 - Without JavaScript, Browse buttons stay hidden (`fgce-js-only`, shown only
   when `app.js` adds `fgce-js` to `<html>`) and the inline fields work with the
   global output directory.
