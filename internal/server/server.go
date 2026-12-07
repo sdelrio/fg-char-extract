@@ -58,6 +58,7 @@ func New(cfg Config) *Server {
 	mux := http.NewServeMux()
 	mux.Handle("GET /static/", s.static)
 	mux.Handle("POST /campaign", http.HandlerFunc(s.handleCampaign))
+	mux.Handle("GET /campaign", http.HandlerFunc(s.handleCampaignPage))
 	mux.Handle("GET /load", http.HandlerFunc(s.handleLoad))
 	mux.Handle("GET /browse", http.HandlerFunc(s.handleBrowse))
 	mux.Handle("GET /save-dialog", http.HandlerFunc(s.handleSaveDialog))
@@ -152,13 +153,30 @@ func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {
 
 	campaign := s.Campaign()
 	if campaign == nil {
-		s.renderHTML(w, r, http.StatusOK, views.Layout(s.pageData(
-			"Load a Campaign", "Library", "library",
-			views.Loader(views.LoaderData{}))))
+		http.Redirect(w, r, "/campaign", http.StatusSeeOther)
 		return
 	}
 
 	s.renderLibrary(w, r, http.StatusOK, newLibraryData(campaign, "", views.CharacterDetailData{}))
+}
+
+// handleCampaignPage renders the campaign page: the loader when nothing is
+// loaded, or the campaign summary with the switch action.
+func (s *Server) handleCampaignPage(w http.ResponseWriter, r *http.Request) {
+	campaign := s.Campaign()
+	if campaign == nil {
+		s.renderHTML(w, r, http.StatusOK, views.Layout(s.pageData(
+			"Load a Campaign", "Campaign", "campaign",
+			views.Loader(loaderData("", false, "")))))
+		return
+	}
+
+	s.renderHTML(w, r, http.StatusOK, views.Layout(s.pageData(
+		"Campaign", "Campaign", "campaign",
+		views.Campaign(views.CampaignData{
+			Path:  campaign.Path,
+			Count: len(campaign.Characters),
+		}))))
 }
 
 // handleCampaign loads one campaign from a server-side path. A loaded campaign
@@ -219,7 +237,7 @@ func (s *Server) handleLoad(w http.ResponseWriter, r *http.Request) {
 		data = loaderData(campaign.Path, true, "")
 	}
 	s.renderHTML(w, r, http.StatusOK, views.Layout(s.pageData(
-		"Load a Campaign", "Library", "library", views.Loader(data))))
+		"Load a Campaign", "Campaign", "campaign", views.Loader(data))))
 }
 
 // loaderWarning explains what replacing discards.
@@ -310,7 +328,7 @@ func (s *Server) handleBrowse(w http.ResponseWriter, r *http.Request) {
 	}
 
 	s.renderHTML(w, r, http.StatusOK, views.Layout(s.pageData(
-		"Browse", "Library", "library", views.Browse(data))))
+		"Browse", "Campaign", "campaign", views.Browse(data))))
 }
 
 // handleCharacter renders a character preview, either as an htmx fragment or
@@ -378,7 +396,7 @@ func (s *Server) renderLibrary(
 	data views.LibraryData,
 ) {
 	s.renderHTML(w, r, status, views.Layout(s.pageData(
-		"Character Sheets", "Extract", "library", views.Library(data))))
+		"Character Sheets", "Characters", "characters", views.Library(data))))
 }
 
 func characterItems(
@@ -477,7 +495,7 @@ func (s *Server) renderLoaderError(
 	data views.LoaderData,
 ) {
 	s.renderHTML(w, r, status, views.Layout(s.pageData(
-		"Load a Campaign", "Library", "library",
+		"Load a Campaign", "Campaign", "campaign",
 		views.Loader(data))))
 }
 
@@ -490,7 +508,7 @@ func (s *Server) renderBrowseError(
 	message string,
 ) {
 	s.renderHTML(w, r, status, views.Layout(s.pageData(
-		"Browse", "Library", "library",
+		"Browse", "Campaign", "campaign",
 		views.Browse(views.BrowseData{
 			Path:      path,
 			Error:     message,

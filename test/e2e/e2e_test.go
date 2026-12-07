@@ -328,14 +328,17 @@ func TestServeLoaderThenLoad(t *testing.T) {
 
 	app := startApp(t, "127.0.0.1")
 
-	body, code := app.get(t, "/")
+	body, code := app.get(t, "/campaign")
 	if code != http.StatusOK {
-		t.Fatalf("GET / = %d, want 200", code)
+		t.Fatalf("GET /campaign = %d, want 200", code)
 	}
 	for _, want := range []string{"Load a Campaign", `name="path"`, `action="/campaign"`, "Browse…"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("loader page missing %q", want)
 		}
+	}
+	if linkBody, code := app.get(t, "/"); code != http.StatusOK || !strings.Contains(linkBody, "Load a Campaign") {
+		t.Fatalf("GET / without a campaign = %d, want the loader; body: %s", code, linkBody)
 	}
 
 	missing := filepath.Join(t.TempDir(), "missing.xml")
@@ -346,8 +349,8 @@ func TestServeLoaderThenLoad(t *testing.T) {
 	if !strings.Contains(body, "Could not load") {
 		t.Errorf("bad load response missing friendly error")
 	}
-	if _, code := app.get(t, "/"); code != http.StatusOK {
-		t.Fatalf("GET / after a bad load = %d, want 200; the server must stay up", code)
+	if _, code := app.get(t, "/campaign"); code != http.StatusOK {
+		t.Fatalf("GET /campaign after a bad load = %d, want 200; the server must stay up", code)
 	}
 
 	_, code = app.post(t, url.Values{"path": {filepath.Join(repoRoot, "testdata", "db.xml")}})
@@ -355,13 +358,30 @@ func TestServeLoaderThenLoad(t *testing.T) {
 		t.Fatalf("POST /campaign = %d, want 303", code)
 	}
 
+	// Characters page: roster only, no campaign chrome.
 	body, code = app.get(t, "/")
 	if code != http.StatusOK {
 		t.Fatalf("GET / after load = %d, want 200", code)
 	}
-	for _, want := range []string{"Jugador Uno", "id-00001", `href="/load"`, "Load another…"} {
+	for _, want := range []string{"Jugador Uno", "id-00001", "Characters"} {
 		if !strings.Contains(body, want) {
-			t.Errorf("library page missing %q after loading from the UI", want)
+			t.Errorf("characters page missing %q after loading from the UI", want)
+		}
+	}
+	for _, unwanted := range []string{`href="/load"`, "testdata/db.xml"} {
+		if strings.Contains(body, unwanted) {
+			t.Errorf("characters page still contains campaign chrome %q", unwanted)
+		}
+	}
+
+	// Campaign page: path, count, and the switch action.
+	body, code = app.get(t, "/campaign")
+	if code != http.StatusOK {
+		t.Fatalf("GET /campaign after load = %d, want 200", code)
+	}
+	for _, want := range []string{"testdata/db.xml", "1 character", `href="/load"`, "Load another…"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("campaign page missing %q after loading from the UI", want)
 		}
 	}
 
@@ -477,7 +497,7 @@ func TestServeNonLoopbackRequiresToken(t *testing.T) {
 		t.Errorf("Location = %q, want the clean path /", got)
 	}
 
-	resp, err = client.Get(app.url)
+	resp, err = client.Get(app.url + "campaign")
 	if err != nil {
 		t.Fatalf("GET with cookie: %v", err)
 	}

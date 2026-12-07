@@ -385,14 +385,61 @@ func TestLoaderReplacingWarnsAndPreselectsCurrentCampaign(t *testing.T) {
 	}
 }
 
-func TestLibraryShowsLoadAnotherLink(t *testing.T) {
-	body := render(t, Library(LibraryData{CampaignPath: "db.xml"}))
+func TestLibraryOmitsCampaignChrome(t *testing.T) {
+	body := render(t, Library(LibraryData{
+		CampaignPath: "/campaigns/db.xml",
+		Characters: []CharacterItem{
+			{ID: "id-1", Name: "Alice", Level: "3"},
+		},
+	}))
 
-	if !strings.Contains(body, `href="/load"`) {
-		t.Error("library header missing the /load link")
+	if strings.Contains(body, "/campaigns/db.xml") {
+		t.Error("characters page still shows the campaign path")
 	}
-	if !strings.Contains(body, "Load another…") {
-		t.Error("library header missing the Load another… label")
+	if strings.Contains(body, `href="/load"`) {
+		t.Error("characters page still shows the Load another… action")
+	}
+	if !strings.Contains(body, "1 character") {
+		t.Error("characters page missing the list count")
+	}
+}
+
+func TestCampaignPageShowsPathCountAndSwitchAction(t *testing.T) {
+	body := render(t, Campaign(CampaignData{
+		Path:  "/campaigns/Curse of Strahd.xml",
+		Count: 3,
+	}))
+
+	for _, want := range []string{
+		"Campaign",
+		`<dt>Path</dt>`,
+		`<code>/campaigns/Curse of Strahd.xml</code>`,
+		`<dt>Characters</dt>`,
+		"3 characters",
+		`href="/load"`,
+		"Load another…",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("campaign page missing %q", want)
+		}
+	}
+}
+
+func TestLayoutShowsCampaignAndCharactersNav(t *testing.T) {
+	campaign := render(t, Layout(PageData{Title: "Campaign", ActiveNav: "campaign"}))
+	if !strings.Contains(campaign, `href="/campaign"`) {
+		t.Error("layout missing the Campaign nav link")
+	}
+	if !strings.Contains(campaign, `aria-current="page"`) {
+		t.Error("layout missing the active nav marker")
+	}
+
+	characters := render(t, Layout(PageData{Title: "Characters", ActiveNav: "characters"}))
+	if !strings.Contains(characters, `href="/"`) {
+		t.Error("layout missing the Characters nav link")
+	}
+	if strings.Contains(characters, ">Library</a>") {
+		t.Error("layout still shows the old Library nav label")
 	}
 }
 

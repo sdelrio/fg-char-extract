@@ -16,7 +16,7 @@ func TestTokenAuth(t *testing.T) {
 	s, token := tokenServer(t)
 
 	t.Run("missing token is rejected", func(t *testing.T) {
-		for _, target := range []string{"/", "/load", "/browse?path=%2Ftmp"} {
+		for _, target := range []string{"/", "/campaign", "/load", "/browse?path=%2Ftmp"} {
 			rec := get(s, target)
 
 			if rec.Code != http.StatusUnauthorized {
@@ -95,7 +95,7 @@ func TestTokenAuth(t *testing.T) {
 	})
 
 	t.Run("valid cookie authorizes requests", func(t *testing.T) {
-		req := httptest.NewRequest(http.MethodGet, "/", nil)
+		req := httptest.NewRequest(http.MethodGet, "/campaign", nil)
 		req.AddCookie(&http.Cookie{Name: "fgce_token", Value: token})
 		rec := httptest.NewRecorder()
 		s.ServeHTTP(rec, req)
@@ -129,7 +129,7 @@ func TestTokenAuth(t *testing.T) {
 }
 
 func TestLoopbackNoToken(t *testing.T) {
-	if rec := get(server.New(server.Config{}), "/"); rec.Code != http.StatusOK {
+	if rec := get(server.New(server.Config{}), "/campaign"); rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200", rec.Code)
 	}
 }
@@ -208,7 +208,7 @@ func TestCSRFOrigin(t *testing.T) {
 	})
 
 	t.Run("cross-site GET is not a state change", func(t *testing.T) {
-		req := httptest.NewRequest(http.MethodGet, "http://example.com/", nil)
+		req := httptest.NewRequest(http.MethodGet, "http://example.com/campaign", nil)
 		req.Header.Set("Origin", "http://evil.example")
 		req.Header.Set("Sec-Fetch-Site", "cross-site")
 		rec := httptest.NewRecorder()
@@ -332,7 +332,7 @@ func TestSecurityHeaders(t *testing.T) {
 }
 
 func TestNoInlineStyles(t *testing.T) {
-	body := get(server.New(server.Config{}), "/").Body.String()
+	body := get(server.New(server.Config{}), "/campaign").Body.String()
 
 	if strings.Contains(body, "style=") || strings.Contains(body, "<style") {
 		t.Error("page contains inline styles; CSP allows style-src 'self' only")

@@ -202,13 +202,20 @@ same widths rather than inventing a second grid.
 - 61px black bar (`#000000` on the docs site, `--fgce-black` `#202020` in the
   binary), 1.5px gold bottom rule, `position` sticky/fixed as in docs.
 - Brand: inline SVG logo at 46px high (52px in footer), left aligned.
-- Nav: Poppins 15px uppercase white; hover/active gold; 13px below 1200px.
-- The binary uses the minimal product nav: **Library**, **Documentation**
-  (published docs site), **GitHub**. No dropdowns and no Download button.
+- Nav: Poppins 15px uppercase white; hover/active gold; 13px below 1200px on
+  the docs site. The binary uses the same padded nav-link style as the docs
+  home (15px, `.55rem .7rem` padding, gold hover/active) and drops to 13px with
+  tighter horizontal padding below 1440px.
+- The binary uses the minimal product nav: **Campaign** (`/campaign`),
+  **Characters** (`/`), **Documentation** (published docs site), and **GitHub**.
+  The current page's link is gold with `aria-current="page"`. No dropdowns and
+  no Download button.
 - Download is a teal filled pill (`24px` radius, matching the home buttons) with
   white text on the docs site only; hover turns orange and adds the home glow.
-- Search sits at the far right; at ≤900px collapse nav into the existing
-  `<details>` menu pattern. Do not add a second menu button.
+- Search sits at the far right; at ≤900px collapse the binary nav into the
+  hamburger `<details>` pattern from the docs home (40×40 bordered toggle, gold
+  border when open, dark gold-bordered panel with divided links). Do not add a
+  second menu button.
 - Docs-site nav appears only where it fits the header (≥1201px). Below that the
   `<details>` menu carries the navigation, and Starlight's own sidebar toggle
   serves inner pages. The product header in the binary keeps its minimal nav at
@@ -265,15 +272,26 @@ Use the same bands, page title block (gold eyebrow, white uppercase H1, lead
 subtitle), and `fgce-panel` for tools/results. Keep app pages denser than the
 marketing home page: no hero art behind forms.
 
-**Loader state:** when no campaign is loaded, the main column centers one
-`fgce-panel` with the heading “Load a Campaign”, a path input, a primary
-“Load” button, and a secondary “Browse…” button. The same header and footer
-remain. The in-app file browser uses this panel pattern: current path, parent
-link, directory rows, and file rows with a “Use this file” action. Empty and
-error states keep the panel visible; never render a blank page.
+**Loader state:** when no campaign is loaded, `GET /` redirects to the Campaign
+page (`/campaign`), which centers one `fgce-panel` with the heading “Load a
+Campaign”, a path input, a primary “Load” button, and a secondary “Browse…”
+button. The same header and footer remain. The in-app file browser uses this
+panel pattern: current path, parent link, directory rows, and file rows with a
+“Use this file” action. Empty and error states keep the panel visible; never
+render a blank page.
 
-**Switch loader:** a loaded library adds a secondary **Load another…** action to
-the list heading. It opens the same loader panel with the current campaign path
+**Campaign page:** with a campaign loaded, `/campaign` shows one panel with the
+path, character count, a note about replacement, and a secondary **Load
+another…** action. Campaign metadata lives only here, never in the Characters
+list heading, so the campaign panel and the extraction form do not compete for
+vertical space.
+
+**Characters page:** `/` holds the two-column list + preview layout and the
+extraction toolbar. Its list heading shows only “Characters” and the count; it
+does not repeat the campaign path or the switch action.
+
+**Switch loader:** a loaded campaign adds a secondary **Load another…** action to
+the Campaign page. It opens the same loader panel with the current campaign path
 prefilled, a gold `fgce-warning` note explaining that selection and filename
 edits are discarded, a hidden `replace=1`, and a primary **Replace campaign**
 button. The file browser stays available while a campaign is loaded and its

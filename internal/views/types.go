@@ -28,6 +28,12 @@ type LoaderData struct {
 	Warning   string
 }
 
+// CampaignData is the input for the campaign summary page.
+type CampaignData struct {
+	Path  string
+	Count int
+}
+
 // BrowseEntry is one directory or campaign file in the server-side browser.
 type BrowseEntry struct {
 	Name string

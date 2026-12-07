@@ -71,9 +71,10 @@ order, falling back to `Level <total>` when a character has no class data. The p
 each skill's computed total (`+5 Athletics`) in sheet order, marking proficient and expertise
 skills.
 On macOS Safari, disable **Open “safe” files after downloading** to keep the archive instead of
-letting Safari auto-extract it. Without a positional file the server starts empty and shows the
-loader. To move to a different campaign without restarting, use **Load another…** in the library;
-it prefills the current path and asks for confirmation before replacing the loaded campaign.
+letting Safari auto-extract it. Without a positional file the server starts on the **Campaign**
+page with the loader. The header switches between **Campaign** and **Characters**: Campaign shows
+the loaded path, its character count, and **Load another…** (which prefills the current path and
+asks for confirmation); Characters holds the roster, extraction controls, and preview.
 
 Pass `--addr` to bind a specific address, including `:0` for a temporary port. The server shuts
 down gracefully on `Ctrl+C` (`SIGINT`) or `SIGTERM` within five seconds.

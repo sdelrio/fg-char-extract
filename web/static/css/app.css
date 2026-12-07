@@ -91,16 +91,23 @@ a:hover {
 
 .fgce-nav {
 	display: flex;
-	gap: 20px;
-	font-family: var(--fgce-font-heading);
-	font-size: 13px;
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
+	gap: 0.15rem;
+	align-items: center;
+	margin-left: auto;
 }
 
 .fgce-nav a {
+	display: inline-flex;
+	align-items: center;
+	padding: 0.55rem 0.7rem;
 	color: var(--fgce-heading);
+	font-family: var(--fgce-font-heading);
+	font-size: 15px;
+	font-weight: 700;
+	line-height: 1.2;
 	text-decoration: none;
+	text-transform: uppercase;
+	transition: color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .fgce-nav a:hover,
@@ -114,45 +121,57 @@ a:hover {
 }
 
 .fgce-nav-toggle {
-	padding: 8px 12px;
-	background: rgba(0, 0, 0, 0.35);
-	border: 1px solid var(--fgce-border);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 40px;
+	height: 40px;
+	border: 1px solid rgba(131, 131, 131, 0.55);
 	border-radius: 6px;
 	color: var(--fgce-heading);
-	font-family: var(--fgce-font-heading);
-	font-size: 12px;
-	font-weight: 700;
-	letter-spacing: 0.06em;
-	list-style: none;
-	text-transform: uppercase;
 	cursor: pointer;
+	list-style: none;
 }
 
 .fgce-nav-toggle::-webkit-details-marker {
 	display: none;
 }
 
+.fgce-nav-toggle::-webkit-details-marker,
+.fgce-nav-toggle::marker {
+	display: none;
+	content: "";
+}
+
+.fgce-nav-mobile[open] .fgce-nav-toggle {
+	border-color: var(--fgce-gold);
+	color: var(--fgce-gold);
+}
+
 .fgce-nav-mobile-links {
 	position: absolute;
-	top: calc(100% + 8px);
+	top: calc(100% + 10px);
 	right: 0;
-	z-index: 10;
+	z-index: 50;
 	display: grid;
-	gap: 2px;
-	min-width: 210px;
-	padding: 8px;
+	width: min(85vw, 330px);
+	max-height: 72vh;
+	padding: 6px 0;
+	overflow-y: auto;
 	background: #151515;
 	border: 1px solid var(--fgce-gold);
-	border-radius: 8px;
-	box-shadow: 0 12px 24px rgba(0, 0, 0, 0.45);
+	border-radius: 0;
+	box-shadow: 0 4px 8px 16px rgba(0, 0, 0, 0.3);
 }
 
 .fgce-nav-mobile-links a {
-	padding: 10px 12px;
-	color: var(--fgce-heading);
-	font-family: var(--fgce-font-heading);
+	display: block;
+	padding: 0.7rem 1rem;
+	border-top: 1px solid #616161;
+	color: #fff;
+	font-family: var(--fgce-font-body);
 	font-size: 13px;
-	letter-spacing: 0.06em;
+	font-weight: 700;
 	text-decoration: none;
 	text-transform: uppercase;
 }
@@ -555,8 +574,8 @@ code {
 	overflow-wrap: anywhere;
 }
 
-.fgce-load-another {
-	margin-top: 4px;
+.fgce-campaign .fgce-helper {
+	margin-bottom: 0;
 }
 
 .fgce-character-list {
@@ -891,6 +910,13 @@ code {
 	font-family: var(--fgce-font-mono);
 	font-size: 11px;
 	letter-spacing: 0.04em;
+}
+
+@media (max-width: 1439px) {
+	.fgce-nav a {
+		padding-inline: 0.5rem;
+		font-size: 13px;
+	}
 }
 
 @media (max-width: 900px) {

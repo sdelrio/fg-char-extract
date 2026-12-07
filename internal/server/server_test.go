@@ -134,6 +134,17 @@ func get(s http.Handler, target string) *httptest.ResponseRecorder {
 func TestRouterIndexEmpty(t *testing.T) {
 	rec := get(server.New(server.Config{}), "/")
 
+	if rec.Code != http.StatusSeeOther {
+		t.Fatalf("status = %d, want 303", rec.Code)
+	}
+	if got := rec.Header().Get("Location"); got != "/campaign" {
+		t.Errorf("Location = %q, want /campaign", got)
+	}
+}
+
+func TestCampaignPageEmpty(t *testing.T) {
+	rec := get(server.New(server.Config{}), "/campaign")
+
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200", rec.Code)
 	}
@@ -144,7 +155,7 @@ func TestRouterIndexEmpty(t *testing.T) {
 		t.Errorf("Cache-Control = %q, want no-store", cc)
 	}
 	body := rec.Body.String()
-	for _, want := range []string{"FG Character Extractor", "No campaign loaded"} {
+	for _, want := range []string{"FG Character Extractor", "No campaign loaded", `href="/campaign"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("body missing %q", want)
 		}
@@ -164,18 +175,33 @@ func TestRouterIndexLoaded(t *testing.T) {
 		t.Fatalf("status = %d, want 200", rec.Code)
 	}
 	body := rec.Body.String()
+	if !strings.Contains(body, "Alice") {
+		t.Error("body missing the character roster")
+	}
+	if strings.Contains(body, "/tmp/campaign/db.xml") {
+		t.Error("characters page still shows the campaign path")
+	}
+
+	rec = get(s, "/campaign")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET /campaign status = %d, want 200", rec.Code)
+	}
+	body = rec.Body.String()
 	if !strings.Contains(body, "/tmp/campaign/db.xml") {
-		t.Errorf("body missing campaign path")
+		t.Errorf("campaign page missing the path")
 	}
 	if !strings.Contains(body, "1 character") {
-		t.Errorf("body missing character count")
+		t.Errorf("campaign page missing the character count")
+	}
+	if !strings.Contains(body, `href="/load"`) {
+		t.Error("campaign page missing the Load another… action")
 	}
 }
 
 func TestServerShowsVersion(t *testing.T) {
 	s := server.New(server.Config{Version: "v9.9.9"})
 
-	for _, target := range []string{"/", "/browse", "/missing"} {
+	for _, target := range []string{"/campaign", "/browse", "/missing"} {
 		rec := get(s, target)
 
 		if !strings.Contains(rec.Body.String(), "Version v9.9.9") {
@@ -243,7 +269,7 @@ func TestRouterMethodNotAllowed(t *testing.T) {
 }
 
 func TestServeEmptyLoader(t *testing.T) {
-	rec := get(server.New(server.Config{}), "/")
+	rec := get(server.New(server.Config{}), "/campaign")
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200", rec.Code)
@@ -317,8 +343,8 @@ func TestLoadCampaignRouteInvalidPathKeepsServerAlive(t *testing.T) {
 		t.Error("campaign was loaded for an invalid path")
 	}
 
-	if rec := get(s, "/"); rec.Code != http.StatusOK {
-		t.Errorf("GET / after bad load = %d, want 200", rec.Code)
+	if rec := get(s, "/campaign"); rec.Code != http.StatusOK {
+		t.Errorf("GET /campaign after bad load = %d, want 200", rec.Code)
 	}
 }
 
@@ -791,7 +817,7 @@ func TestCharacterDetailWithoutCampaign(t *testing.T) {
 func TestNoExternalAssets(t *testing.T) {
 	s := server.New(server.Config{})
 
-	body := get(s, "/").Body.String()
+	body := get(s, "/campaign").Body.String()
 	if !strings.Contains(body, "/static/js/htmx.min.js") {
 		t.Error("page does not load vendored htmx")
 	}
