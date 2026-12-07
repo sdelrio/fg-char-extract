@@ -240,6 +240,33 @@ func TestRouterStaticCache(t *testing.T) {
 	}
 }
 
+func TestStaticServesFavicon(t *testing.T) {
+	rec := get(server.New(server.Config{}), "/static/favicon.svg")
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "image/svg+xml") {
+		t.Errorf("Content-Type = %q, want image/svg+xml", ct)
+	}
+	if cc := rec.Header().Get("Cache-Control"); cc != "public, max-age=86400" {
+		t.Errorf("Cache-Control = %q, want public, max-age=86400", cc)
+	}
+
+	body := rec.Body.String()
+	if !strings.Contains(body, "FG Character Extractor</title>") {
+		t.Errorf("favicon body missing the branded title: %q", body)
+	}
+
+	want, err := os.ReadFile("../../docs-site/public/favicon.svg")
+	if err != nil {
+		t.Fatalf("reading docs-site favicon: %v", err)
+	}
+	if body != string(want) {
+		t.Error("embedded favicon differs from docs-site/public/favicon.svg")
+	}
+}
+
 func TestRouterStaticMissing(t *testing.T) {
 	rec := get(server.New(server.Config{}), "/static/css/missing.css")
 
@@ -840,6 +867,7 @@ func TestNoExternalAssets(t *testing.T) {
 		"/static/css/prism.css",
 		"/static/js/app.js",
 		"/static/images/logo.svg",
+		"/static/favicon.svg",
 	} {
 		if rec := get(s, path); rec.Code != http.StatusOK {
 			t.Errorf("GET %s = %d, want 200", path, rec.Code)

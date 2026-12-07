@@ -531,6 +531,11 @@ bundle Fantasy Grounds raster art, covers, textures, or emblems. Confirm
 redistribution rights before changing this; docs-site clearance does not cover
 an executable.
 
+**Favicon:** `web/static/favicon.svg` is a verbatim copy of
+`docs-site/public/favicon.svg` (never redraw the emblem) and is declared once in
+`Layout` as `<link rel="icon" type="image/svg+xml">`. No ICO/PNG fallback, web
+manifest, or `theme-color` (SPEC D-61).
+
 **Asset delivery:** CSS, JavaScript, images, and fonts are served from
 `/static/*` with `Cache-Control: public, max-age=86400`; HTML is always
 `no-store`. Do not mark assets `immutable` unless their URLs carry a build

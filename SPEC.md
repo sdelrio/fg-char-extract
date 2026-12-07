@@ -121,7 +121,7 @@ The project follows the Standard Go Project Layout with domain boundaries
 | `internal/server/` | `Config`, `New`, `Serve`, router, campaign state/replacement, loader/switch/campaign/browse/preview/extract/download/save-dialog/output-dialog/filenames handlers, static handler, listener/port selection, shutdown |
 | `internal/views/*.templ` | typed components (`Layout`, `Loader`, `Campaign`, `Browse`, `CharacterList`, `CharacterDetail`, `SaveDialog`, `OutputDialog`, `BulkRenameDialog`, `ExtractResult`, `ErrorPanel`) |
 | `internal/views/*_templ.go` | generated Go views (committed) |
-| `web/embed.go`, `web/static/` | `web.Static()` embedding `tokens.css`, `app.css`, `prism.css`, the bundled `app.js`, vendored htmx 4.0.2, Prism, logo (D-35, D-60) |
+| `web/embed.go`, `web/static/` | `web.Static()` embedding `tokens.css`, `app.css`, `prism.css`, the bundled `app.js`, vendored htmx 4.0.2, Prism, logo, and `favicon.svg` (D-35, D-60, D-61) |
 | `web/src/js/` | ESM sources for the custom UI: `app.js` entry, `roster.js`, `bulk-rename.js`, `dialogs.js`, `dom.js`, `xml.js`, and the pure `filter.js`/`sort.js`/`filename.js` (bundled by esbuild, D-60) |
 | `package.json`, `package-lock.json` | tracked root npm project: pinned `esbuild` (bundle) and `@playwright/test` (optional browser tasks) (D-60) |
 | `internal/**/*_test.go` | unit tests beside the code they cover: `package x_test` at public boundaries, white-box only for unexported helpers |
@@ -385,7 +385,7 @@ selected when the binary version is `dev`.
 | API-06 | `POST /extract` | yes | `ExtractResult` fragment |
 | API-07 | `POST /extract` | no | Full page with result panel |
 | API-08 | `POST /download` | — | `application/zip` attachment |
-| API-09 | `GET /static/{path...}` | — | Embedded CSS/JS/fonts/logo |
+| API-09 | `GET /static/{path...}` | — | Embedded CSS/JS/fonts/logo/favicon |
 | API-10 | `GET /save-dialog?dir=&name=&id=` | yes | Save-dialog fragment for one character |
 | API-11 | `GET /characters/{id}/download?name=` | — | `application/xml` attachment for one character |
 | API-12 | any other path | — | 404 HTML page |
@@ -707,6 +707,11 @@ chrome, §7 components, §8 motion, and §9 htmx 4 rules.
 - 61px black header with gold rule, logo, minimal nav, and footer disclaimer.
 - Binary uses the project logo and CSS gradients only; no raster Fantasy
   Grounds art. Panel fills are gradient variants of the blue/green/brown cards.
+- The browser tab icon reuses the docs-site emblem: `web/static/favicon.svg` is
+  a verbatim copy of `docs-site/public/favicon.svg` served from `/static/`, and
+  `Layout` declares exactly one `<link rel="icon" type="image/svg+xml">` for it.
+  The header `web/static/images/logo.svg` and the artwork stay unchanged; there
+  is no ICO/PNG fallback, web manifest, or `theme-color` (D-61).
 - FG panels (`24px 24px 6px 6px`), Poppins uppercase headings, Lato body.
 - Each list row's filename field is monospace, full-width within the row, and
   prefilled with the default. A small secondary “Browse…” button sits beside it.
@@ -835,6 +840,12 @@ save dialog after an htmx swap.
   indicator styles stay in `app.css`. Refresh the vendor copy with
   `task htmx-update-patch`, `task htmx-update-minor`, or
   `task htmx-update-major`; `HTMX_VERSION` is the canonical pin.
+- `Layout`'s `<head>` carries exactly one `<link rel="icon"
+  type="image/svg+xml" href="/static/favicon.svg">`, first among the links, so
+  browsers stop falling back to a 404 `/favicon.ico`. The icon is a
+  same-origin embedded asset under the existing `/static/*` cache policy and the
+  CSP's `img-src 'self' data:` allowance, so no header, route, or embed change
+  is needed (D-61).
 - Use `templ.URL` for dynamic `href`/`action` values and let templ escape
   attributes. Never interpolate character fields into raw HTML.
 - Display filtered XML as text inside `<pre><code>{ xml }</code>`; templ escapes
@@ -910,6 +921,7 @@ save dialog after an htmx swap.
 | FR-38 | The Characters page shall provide a JavaScript-only **Sort characters** select (document order, name A–Z/Z–A, level high→low/low→high, class A–Z) that moves the existing rows without cloning them, applies stable name/ID/document-order tie-breakers, re-applies the active filter after sorting, and preserves selection, filename, and directory state. The control shall be hidden for fewer than two rows and absent without JavaScript. | `TestCharacterListRendersSortControl`, `TestCharacterListHidesSortForSingleRow`, `TestCharacterListRendersSortKeys`, `character-sort.test.mjs`, `task ui-smoke` |
 | FR-39 | The Characters page shall offer a JavaScript-only **Browse…** action beside the global output directory. `GET /output-dialog?dir=` shall return a directory-only picker fragment titled “Choose output directory” with the current path, parent/directory rows, **Use this directory**, and **Cancel**; confirming shall fill `#output-dir` with the absolute path, close the dialog, and return focus without submitting or writing. A missing, NUL, or non-directory path shall return `400` with a usable working-directory listing, and an unreadable directory shall return a generic `500`. | `TestOutputDialog`, `TestOutputDialogInvalidDir`, `TestOutputDialogUnreadableDir`, `TestLibraryShowsOutputDirectoryBrowse`, `TestOutputDialogRendersDirectoryPicker`, `task ui-smoke` |
 | FR-40 | The Characters page shall offer a JavaScript-only **Bulk rename…** dialog that applies a filename pattern to the selected characters. The pattern supports `{name}`, `{id}`, `{level}`, and `{campaign}`, appends `.xml`, previews the first three expansions, and disables **Apply** when nothing is selected or a preview is invalid. `POST /filenames` shall expand and validate every selected name, preserve selection, non-selected edits, directories, output directory, and the current preview, and never write or extract. Invalid patterns, unknown IDs, and an empty selection shall return `400` and change nothing. | `TestBulkRenameDialog`, `TestBulkRenameSelected`, `TestBulkRenameNoSelection`, `TestBulkRenameInvalid`, `TestBulkRenameSanitizesName`, `TestBulkRenameWritesNothing`, `TestFilenameFromPattern`, `character-filename.test.mjs`, `task ui-smoke` |
+| FR-41 | `Layout` shall declare exactly one `<link rel="icon" type="image/svg+xml" href="/static/favicon.svg"/>` and the embedded `/static/*` tree shall serve `favicon.svg` — a verbatim copy of `docs-site/public/favicon.svg` — with an SVG content type and the standard asset cache policy. The header logo, CSP, routes, and golden XML shall be unchanged; there is no ICO/PNG fallback, web manifest, or `theme-color`. | `TestLayoutDeclaresFavicon`, `TestStaticServesFavicon`, `TestNoExternalAssets` |
 
 ### 5.2 Non-Functional
 
@@ -1126,6 +1138,15 @@ An invalid pattern (unknown token, slash, `.xml`, blank, reserved name, or over
 255 bytes) disables Apply, and posting it anyway returns `400` naming the row
 without changing any field. Without JavaScript the button is absent.
 
+**A-42 Branded tab icon**
+Given the local UI running,
+when I open `/` in a browser,
+then the page `<head>` declares exactly one `<link rel="icon"
+type="image/svg+xml">` pointing at `/static/favicon.svg`, that request returns
+`200` with an SVG content type and the embedded d20 emblem, the tab shows the
+branded icon instead of a blank/404 fallback, and the header logo and page
+content are unchanged. The link uses no external host.
+
 **A-15 Port fallback**
 Given 8080 is occupied,
 when I start with the default address,
@@ -1242,7 +1263,7 @@ redirects to `/campaign`.
 | Parser | Name capture (plain and entity-split), missing name fallback, skill capture with computed totals (`TestParseCapturesSkills`), existing golden fixture |
 | Encoder | `Encode` bytes equal `testdata/expected_character_id-00001_4.xml`; `WriteFile` and `WriteToWorkingDir` write the same bytes; ZIP entry bytes match; `TestSkillsMatchGoldenTotals` proves parsed totals equal the encoder's `<total>` values |
 | Filenames | `TestCampaignStem` (extension stripping, spaces, multiple dots, empty stem); `TestCharacterFilename` (campaign prefix, level trimming/default); `TestNormalizeFilename` (defaults, extension normalization, invalid names, reserved names, 255-byte limit); `TestAssignUniqueNames` (case-insensitive collisions, `_1` suffixes, per-directory namespaces) |
-| Views | Render `Layout`, `Loader`, `Campaign`, `Browse`, `CharacterDetail`, `CharacterList`, `ExtractResult`, `Library`, `SaveDialog`, and `OutputDialog` to a buffer; assert escaped XML/user data, active row, extraction fields, the signed `PROF` row (`TestSignedBonus`, `TestCharacterDetailShowsSignedProfBonus`), the Skills section with totals and proficiency markers (`TestCharacterDetailShowsSkills`, `TestCharacterDetailOmitsSkillsWhenMissing`), the switch loader (`TestLoaderShowsEmptyState`, `TestLoaderReplacingWarnsAndPreselectsCurrentCampaign`), the Campaign/Characters split and nav (`TestCampaignPageShowsPathCountAndSwitchAction`, `TestLibraryOmitsCampaignChrome`, `TestLayoutShowsCampaignAndCharactersNav`), the roster filter toolbar, search haystack, and no-JS hooks (`TestCharacterListRendersFilterToolbar`, `TestCharacterListFilterIsProgressiveEnhancement`, `TestCharacterListHidesRosterToolsForFewerThanTwoRows`, `TestCharacterSearch`, `TestLibraryExplainsExtractAll`), the roster sort control and sort keys (`TestCharacterListRendersSortControl`, `TestCharacterListHidesSortForSingleRow`, `TestCharacterListRendersSortKeys`), the output-directory picker rows and error state (`TestOutputDialogRendersDirectoryPicker`, `TestOutputDialogErrorKeepsNavigationUsable`), the bulk-rename dialog, token help, and toolbar button (`TestBulkRenameDialog`, `TestBulkRenameDialogEscapesPattern`, `TestBulkRenameDialogUsesPostedPattern`, `TestLibraryShowsBulkRename`), the Download XML `href`/`download`/`aria-label`, the campaign-named Download ZIP note (`TestLibraryShowsCampaignZipFilename`), htmx targets, the single custom script tag, the htmx config meta, the header version, and no inline styles |
+| Views | Render `Layout`, `Loader`, `Campaign`, `Browse`, `CharacterDetail`, `CharacterList`, `ExtractResult`, `Library`, `SaveDialog`, and `OutputDialog` to a buffer; assert escaped XML/user data, active row, extraction fields, the signed `PROF` row (`TestSignedBonus`, `TestCharacterDetailShowsSignedProfBonus`), the Skills section with totals and proficiency markers (`TestCharacterDetailShowsSkills`, `TestCharacterDetailOmitsSkillsWhenMissing`), the switch loader (`TestLoaderShowsEmptyState`, `TestLoaderReplacingWarnsAndPreselectsCurrentCampaign`), the Campaign/Characters split and nav (`TestCampaignPageShowsPathCountAndSwitchAction`, `TestLibraryOmitsCampaignChrome`, `TestLayoutShowsCampaignAndCharactersNav`), the roster filter toolbar, search haystack, and no-JS hooks (`TestCharacterListRendersFilterToolbar`, `TestCharacterListFilterIsProgressiveEnhancement`, `TestCharacterListHidesRosterToolsForFewerThanTwoRows`, `TestCharacterSearch`, `TestLibraryExplainsExtractAll`), the roster sort control and sort keys (`TestCharacterListRendersSortControl`, `TestCharacterListHidesSortForSingleRow`, `TestCharacterListRendersSortKeys`), the output-directory picker rows and error state (`TestOutputDialogRendersDirectoryPicker`, `TestOutputDialogErrorKeepsNavigationUsable`), the bulk-rename dialog, token help, and toolbar button (`TestBulkRenameDialog`, `TestBulkRenameDialogEscapesPattern`, `TestBulkRenameDialogUsesPostedPattern`, `TestLibraryShowsBulkRename`), the Download XML `href`/`download`/`aria-label`, the campaign-named Download ZIP note (`TestLibraryShowsCampaignZipFilename`), htmx targets, the single custom script tag, the htmx config meta, the header version, the single SVG favicon link (`TestLayoutDeclaresFavicon`), and no inline styles |
 | Loader | `TestServeEmptyLoader`, `TestCampaignPageEmpty`, `TestRouterIndexEmpty`, `TestRouterIndexLoaded`, `TestLoadRouteWhenEmpty`, `TestLoadRouteWhenLoaded`, `TestLoadCampaignRoute`, `TestLoadCampaignReplaceSwapsCampaign`, `TestLoadCampaignReplaceFailureKeepsCurrent`, `TestLoadCampaignRouteInvalidPathKeepsServerAlive`, `TestBrowse`, `TestBrowseWorksWhenLoaded`, `TestBrowseInvalidPath` |
 | Handlers | `TestRouterIndexEmpty`, `TestRouterIndexLoaded`, `TestIndexListsCharacters`, `TestCharacterDetail`, `TestDetailSkillTotalsMatchGolden` (rendered totals equal the golden `<total>` values), `TestFragmentNegotiation`, static cache/missing, 404, 405 |
 | Extraction | `TestExtractSelected`, `TestExtractDefaultFilename`, `TestCampaignBasenameDefaults`, `TestExtractPerCharacterDirs`, `TestExtractAll`, `TestExtractOnly`, `TestExtractNoSelection`, `TestExtractUnknownID`, `TestExtractBadOutDir`, `TestExtractInvalidFilenameWritesNothing`, `TestExtractCollisions`, `TestExtractFullPagePreservesForm`, `TestExtractWithoutCampaign` (`t.TempDir()` + `t.Chdir()`) |
@@ -1253,7 +1274,7 @@ redirects to `/campaign`.
 | Paths | Campaign path resolved to absolute; duplicate IDs rejected; `TestPathValidation` covers NUL paths for browse, save dialog, output dialog, and campaign loading |
 | Auth | `TestGenerateToken`, `TestTokensEqual`, `TestAuthenticatedURL`, `TestStartupAuth`, `TestTokenAuth` (query token, cookie round-trip, static assets, `/load`, `/browse`, `/output-dialog`, and `POST /campaign` gating, 401, tampered cookie), `TestLoopbackNoToken` |
 | Ports | `TestListenExplicit`, `TestListenScansRange` (injected range), `TestListenAllBusy`, `TestListenExplicitBusy` |
-| Security | `TestCSRFOrigin`, `TestSameOriginRequest`, `TestNativeFormPostOriginNull`, `TestSecurityHeaders`, `TestNoInlineStyles`, cache headers |
+| Security | `TestCSRFOrigin`, `TestSameOriginRequest`, `TestNativeFormPostOriginNull`, `TestSecurityHeaders`, `TestNoInlineStyles`, `TestStaticServesFavicon` (SVG content type, cache policy, embedded emblem bytes), cache headers |
 | Generated | `task generate-check` fails on stale/missing `*_templ.go`; CI runs it before tests |
 | Server | `TestHTTPServerTimeouts`, `TestLoadCampaign`, `TestServeBadFileBeforeListen`, `TestServeGracefulShutdown`, `TestServerShowsVersion`, `-race` |
 | Layout | `TestLayout`: entry point in `cmd/fg-char-extract`, no Go files at the module root, every library package under `internal/`, no `pkg/`, fixtures in `testdata/` |
@@ -1732,6 +1753,17 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
       suites to CI, which now installs the root lockfile and runs `task
       js-check` plus `task test-scripts` (NFR-29, D-60).
 
+### Phase 29 — Branded favicon `[x]`
+- [x] Copy `docs-site/public/favicon.svg` verbatim to `web/static/favicon.svg`
+      and serve it from the existing embedded `/static/*` handler
+      (`TestStaticServesFavicon` asserts the SVG content type, the asset cache
+      policy, the embedded `<title>`, and byte-identity with the docs copy).
+- [x] Declare exactly one `<link rel="icon" type="image/svg+xml"
+      href="/static/favicon.svg"/>` in `Layout`'s head and keep the header logo
+      untouched (`TestLayoutDeclaresFavicon`, `TestNoExternalAssets`).
+- [x] Record the asset and no-fallback scope in SPEC §4.9/§4.10 and DESIGN.md
+      (FR-41, A-42, D-61).
+
 ## 10. Definition of Done
 
 - [x] All FR/NFR rows have passing automated verification; the remaining manual
@@ -1756,6 +1788,9 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
       `task docs-screenshots`; the committed PNGs are 1440×900, under 300 KB,
       and free of local paths and build versions (NFR-23).
 - [x] Server-rendered full pages show the build version at the top right of the header.
+- [x] Every full page declares one same-origin SVG favicon served from the
+      embedded `/static/*` tree, so no browser tab falls back to a 404
+      `/favicon.ico` (FR-41, A-42, D-61).
 - [x] The preview downloads one character's filtered XML without writing files.
 - [x] The preview lists computed skill totals from the shared `skillTotal`
       formula, marks proficiency without relying on color, and omits the section
@@ -1852,6 +1887,7 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
 | D-58 | Global output-directory picker | The typed output path stays authoritative, and a JavaScript-only **Browse…** button beside it opens `GET /output-dialog?dir=`, a directory-only fragment rendered into `<dialog id="output-dialog">`. It reuses the shared `listDirectories` helper and `dialogDirectories` view with the save dialog but lists no files and needs no loaded campaign. `app.js` appends the current `#output-dir` value to the request, opens the dialog after the htmx swap, and focuses the first navigable row; **Use this directory** closes the dialog, copies the absolute path into `#output-dir`, and focuses the field without submitting or writing. A missing, NUL, or non-directory path returns `400` with the error inside the dialog and a working-directory listing; a read failure returns a bare `500` that does not echo the path. The route is GET-only and inherits token, same-origin, security-header, `404`, and `405` behavior. Creating directories, remembering the last path, and choosing files stay out of scope (#79) |
 | D-59 | Bulk filename patterns | Renaming uses a constrained token pattern instead of arbitrary templates, narrowing the blanket template exclusion in §8/D-41 for this one bulk action. The JavaScript-only dialog lives outside `#extract-form` so Enter cannot submit extraction, mirrors the live selection, `file_*`, `dir_*`, `out`, and `preview` into hidden inputs, and previews the first three expansions with the pure `web/src/js/filename.js`. `POST /filenames` resolves the selection with `extract.Select`, expands `{campaign}`, `{id}`, `{level}`, and `{name}` through `character.FilenameFromPattern`, sanitizes token values (`/`, `\`, control → `-`), appends `.xml`, and reuses `NormalizeFilename` for reserved names, dots, and the 255-byte limit; then it re-renders the library with the posted form state and preview and never writes or extracts. Unknown tokens, separators, `.xml`, blank patterns, reserved names, oversized names, unknown IDs, and an empty selection return `400` naming the row. Collision suffixes stay an extraction/ZIP concern, and the server remains authoritative while the JavaScript mirror is Node-tested (#80) |
 | D-60 | ESM sources with one committed esbuild bundle | The custom UI is authored as ES modules under `web/src/js/` (`app.js` entry plus roster, bulk-rename, dialogs, dom, xml, and the pure filter/sort/filename helpers) and bundled by a pinned `esbuild` devDependency into the committed, minified `web/static/js/app.js` (IIFE, `es2020`, no sourcemap, no vendor code). The root `package.json`/`package-lock.json` become tracked project files (refreshed with npm 11.19.1), replacing the old stray-npm-file ignore. This replaces four `defer` scripts and the `window.FGCECharacter*` globals with one request and explicit imports. `task js-build` regenerates the bundle; `task js-check` and `build-js.test.mjs` fail on drift or a missing file, mirroring the templ `generate-check` pattern. The bundle is committed so `task build`, `task build-all`, and the release workflow stay Node-free, and the scripts CI job installs the root lockfile, runs `task js-check`, and runs the full `task test-scripts` matrix instead of a stale hardcoded list. `node --test` imports the ESM sources directly, so the filter, sort, and filename rules remain unit-tested (#81) |
+| D-61 | Branded favicon | The binary ships the docs-site emblem as `web/static/favicon.svg`, a byte-for-byte copy of `docs-site/public/favicon.svg` that needs no embed change because `//go:embed static` already covers the tree. `Layout` declares exactly one `<link rel="icon" type="image/svg+xml" href="/static/favicon.svg"/>`, so browsers stop requesting a 404 `/favicon.ico`; serving it through the existing `/static/*` handler inherits the release/dev cache policy, Go's `image/svg+xml` content type for `.svg`, and the CSP's `img-src 'self' data:` without header changes. There is deliberately no root `/favicon.ico` route, ICO/PNG or apple-touch variant, web manifest, `theme-color`, or dark/light icon: one declared SVG covers current browsers, and the header logo plus the docs-site artwork stay exactly as they are. `TestLayoutDeclaresFavicon` pins the single link, `TestStaticServesFavicon` pins the content type, cache policy, emblem title, and byte-identity with the docs copy, and `TestNoExternalAssets` keeps the asset same-origin (#82) |
 
 No open questions remain. New questions should be added here with a proposed
 default before implementation changes.

@@ -443,6 +443,39 @@ func TestLayoutShowsCampaignAndCharactersNav(t *testing.T) {
 	}
 }
 
+func TestLayoutDeclaresFavicon(t *testing.T) {
+	body := render(t, Layout(PageData{Title: "Characters", ActiveNav: "characters"}))
+
+	if got := strings.Count(body, `rel="icon"`); got != 1 {
+		t.Fatalf("icon links = %d, want exactly 1", got)
+	}
+	link := iconLink(t, body)
+	for _, want := range []string{
+		`rel="icon"`,
+		`type="image/svg+xml"`,
+		`href="/static/favicon.svg"`,
+	} {
+		if !strings.Contains(link, want) {
+			t.Errorf("icon link %q missing %s", link, want)
+		}
+	}
+	if strings.Contains(link, "http://") || strings.Contains(link, "https://") {
+		t.Errorf("icon link %q points at an external host", link)
+	}
+}
+
+// iconLink returns the single `<link ... rel="icon" ...>` element in body.
+func iconLink(t *testing.T, body string) string {
+	t.Helper()
+
+	re := regexp.MustCompile(`<link[^>]*rel="icon"[^>]*>`)
+	matches := re.FindAllString(body, -1)
+	if len(matches) != 1 {
+		t.Fatalf("found %d icon link elements, want 1: %q", len(matches), matches)
+	}
+	return matches[0]
+}
+
 func TestFormatNumber(t *testing.T) {
 	tests := []struct {
 		in   int

@@ -19,7 +19,7 @@ internal/auth/              # GenerateToken, Authorize, SameOriginRequest, SetSe
 internal/logging/           # New/NewWithOptions, self-contained console Logger, per-stream TTY/NO_COLOR color
 internal/server/            # Config, New, Serve, campaign state/replacement, router, handlers (loader, switch, campaign page, browse, preview, extract, download, save dialog, output dialog, bulk rename), static handler, port scan, shutdown
 internal/views/             # templ sources + committed *_templ.go (Layout, Loader, Campaign, Browse, list/detail with filter/sort toolbar, save/output/bulk dialogs, result, errors)
-web/                        # embed.go (web.Static()) + embedded static tree: tokens.css, app.css, prism.css, bundled app.js, htmx 4.0.2 + version/license, Prism core/markup + version/license, logo
+web/                        # embed.go (web.Static()) + embedded static tree: tokens.css, app.css, prism.css, bundled app.js, htmx 4.0.2 + version/license, Prism core/markup + version/license, logo, favicon.svg
 web/src/js/                 # ESM sources bundled into web/static/js/app.js: app entry, roster, bulk-rename, dialogs, dom, xml, pure filter/sort/filename
 package.json, package-lock.json # tracked root npm project: pinned esbuild + @playwright/test
 scripts/                    # finish-issue.mjs post-merge cleanup, update-htmx.mjs, archive-release-docs.mjs, build-js.mjs, character-filter/sort/filename + build-js tests, optional ui-smoke/ui-visual browser harnesses
