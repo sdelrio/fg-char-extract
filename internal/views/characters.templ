@@ -98,26 +98,27 @@ templ CharacterList(characters []CharacterItem, selectedID string) {
 				data-clear-selection
 			>Clear</button>
 		</div>
-		<div class="fgce-sort-field">
-			<label class="fgce-label" for="character-sort">Sort characters</label>
-			<select
-				class="fgce-input fgce-select"
-				id="character-sort"
-				data-character-sort
-				aria-describedby="character-sort-note"
-				disabled?={ len(characters) < 2 }
-			>
-				<option value="document">Document order</option>
-				<option value="name">Name A–Z</option>
-				<option value="name-desc">Name Z–A</option>
-				<option value="level-desc">Level high→low</option>
-				<option value="level-asc">Level low→high</option>
-				<option value="class">Class A–Z</option>
-			</select>
-		</div>
-		<p id="character-sort-note" class="fgce-sr-only">
-			Sorting changes display order only; reloading restores document order.
-		</p>
+		if len(characters) > 1 {
+			<div class="fgce-sort-field">
+				<label class="fgce-label" for="character-sort">Sort characters</label>
+				<select
+					class="fgce-input fgce-select"
+					id="character-sort"
+					data-character-sort
+					aria-describedby="character-sort-note"
+				>
+					<option value="document">Document order</option>
+					<option value="name">Name A–Z</option>
+					<option value="name-desc">Name Z–A</option>
+					<option value="level-desc">Level high→low</option>
+					<option value="level-asc">Level low→high</option>
+					<option value="class">Class A–Z</option>
+				</select>
+			</div>
+			<p id="character-sort-note" class="fgce-sr-only">
+				Sorting changes display order only; reloading restores document order.
+			</p>
+		}
 		<p
 			class="fgce-helper fgce-filter-status fgce-js-only"
 			role="status"

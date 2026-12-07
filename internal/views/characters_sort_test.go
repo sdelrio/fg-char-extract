@@ -34,13 +34,19 @@ func TestCharacterListRendersSortControl(t *testing.T) {
 	}
 }
 
-func TestCharacterListDisablesSortForSingleRow(t *testing.T) {
+func TestCharacterListHidesSortForSingleRow(t *testing.T) {
 	body := render(t, CharacterList([]CharacterItem{
 		{ID: "id-1", Name: "Alice", Level: "7"},
 	}, ""))
 
-	if !strings.Contains(body, "disabled") {
-		t.Errorf("sort control is enabled for a single-row roster: %s", body)
+	for _, unwanted := range []string{
+		"character-sort",
+		"Sort characters",
+		"character-sort-note",
+	} {
+		if strings.Contains(body, unwanted) {
+			t.Errorf("single-row roster still renders sort markup %q: %s", unwanted, body)
+		}
 	}
 }
 
