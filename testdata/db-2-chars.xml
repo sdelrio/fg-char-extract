@@ -1,0 +1,4794 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root version="5.1" dataversion="20260124" release="11|CoreRPG:8">
+	<background />
+	<calendar>
+		<public />
+	</calendar>
+	<charsheet>
+		<public />
+		<id-00001>
+			<public />
+			<abilities>
+				<public />
+				<charisma>
+					<public />
+					<bonus type="number">-1</bonus>
+					<save type="number">-1</save>
+					<savemodifier type="number">0</savemodifier>
+					<saveprof type="number">0</saveprof>
+					<score type="number">9</score>
+				</charisma>
+				<constitution>
+					<public />
+					<bonus type="number">3</bonus>
+					<save type="number">3</save>
+					<savemodifier type="number">0</savemodifier>
+					<saveprof type="number">0</saveprof>
+					<score type="number">16</score>
+				</constitution>
+				<dexterity>
+					<public />
+					<bonus type="number">4</bonus>
+					<save type="number">6</save>
+					<savemodifier type="number">0</savemodifier>
+					<saveprof type="number">1</saveprof>
+					<score type="number">18</score>
+				</dexterity>
+				<intelligence>
+					<public />
+					<bonus type="number">1</bonus>
+					<save type="number">1</save>
+					<savemodifier type="number">0</savemodifier>
+					<saveprof type="number">0</saveprof>
+					<score type="number">12</score>
+				</intelligence>
+				<strength>
+					<public />
+					<bonus type="number">1</bonus>
+					<save type="number">3</save>
+					<savemodifier type="number">0</savemodifier>
+					<saveprof type="number">1</saveprof>
+					<score type="number">13</score>
+				</strength>
+				<wisdom>
+					<public />
+					<bonus type="number">1</bonus>
+					<save type="number">1</save>
+					<savemodifier type="number">0</savemodifier>
+					<saveprof type="number">0</saveprof>
+					<score type="number">12</score>
+				</wisdom>
+			</abilities>
+			<background type="string">Sage</background>
+			<backgroundlink type="windowreference">
+				<class>reference_background</class>
+				<recordname>background.id-00003@DNDSRD521PLAYER</recordname>
+			</backgroundlink>
+			<backgroundversion type="string">2024</backgroundversion>
+			<chardbversion type="number">2</chardbversion>
+			<classes>
+				<public />
+				<id-00001>
+					<public />
+					<casterlevelinvmult type="number">0</casterlevelinvmult>
+					<casterpactmagic type="number">0</casterpactmagic>
+					<hddie type="dice">1d8</hddie>
+					<hdused type="number">0</hdused>
+					<level type="number">4</level>
+					<name type="string">Monk</name>
+					<shortcut type="windowreference">
+						<class>reference_class</class>
+						<recordname>class.id-00004@DND2024FREERULES</recordname>
+					</shortcut>
+					<specialization type="string">Warrior of the Open Hand</specialization>
+					<specializationlink type="windowreference">
+						<class>reference_class_specialization</class>
+						<recordname>class_specialization.id-00006@DNDSRD521PLAYER</recordname>
+					</specializationlink>
+					<specializationversion type="string">2024</specializationversion>
+					<version type="string">2024</version>
+				</id-00001>
+			</classes>
+			<coins>
+				<public />
+				<id-00001>
+					<public />
+					<amount type="number">11</amount>
+					<name type="string">GP</name>
+				</id-00001>
+			</coins>
+			<defenses>
+				<public />
+				<ac>
+					<public />
+					<armor type="number">0</armor>
+					<misc type="number">0</misc>
+					<prof type="number">1</prof>
+					<shield type="number">0</shield>
+					<stat2 type="string">wisdom</stat2>
+					<temporary type="number">0</temporary>
+					<total type="number">15</total>
+				</ac>
+			</defenses>
+			<encumbrance>
+				<public />
+				<encumbered type="number">65</encumbered>
+				<encumberedheavy type="number">130</encumberedheavy>
+				<level type="number">0</level>
+				<liftpushdrag type="number">390</liftpushdrag>
+				<load type="number">59</load>
+				<max type="number">195</max>
+			</encumbrance>
+			<exp type="number">0</exp>
+			<expneeded type="number">6500</expneeded>
+			<featlist>
+				<public />
+				<id-00001>
+					<public />
+					<category type="string">Origin</category>
+					<level type="number">0</level>
+					<locked type="number">1</locked>
+					<name type="string">Magic Initiate (Wizard)</name>
+					<repeatable type="number">0</repeatable>
+					<text type="formattedtext">
+						<p>You gain the following benefits.</p>
+						<p>
+							<b>Two Cantrips. </b>You learn two cantrips of your choice from the Wizard spell list. Intelligence, Wisdom, or Charisma is your spellcasting ability for this feat&#8217;s spells (choose when you select this feat).</p>
+						<p>
+							<b>Level 1 Spell. </b>Choose a level 1 spell from the Wizard spell list. You always have that spell prepared. You can cast it once without a spell slot, and you regain the ability to cast it in that way when you finish a Long Rest. You can also cast the spell using any spell slots you have.</p>
+						<p>Spell Change. Whenever you gain a new level, you can replace one of the spells you chose for this feat with a different spell of the same level from the chosen spell list.</p>
+					</text>
+					<version type="string">2024</version>
+				</id-00001>
+			</featlist>
+			<featurelist>
+				<public />
+				<id-00001>
+					<public />
+					<level type="number">1</level>
+					<locked type="number">1</locked>
+					<name type="string">Martial Arts</name>
+					<text type="formattedtext">
+						<p>Your practice of martial arts gives you mastery of combat styles that use your Unarmed Strike and Monk weapons, which are the following:</p>
+						<p>&#8226; Simple Melee weapons&#13;&#8226; Martial Melee weapons that have the Light property</p>
+						<p>You gain the following benefits while you are unarmed or wielding only Monk weapons and you aren't wearing armor or wielding a Shield.</p>
+						<p>
+							<b>Bonus Unarmed Strike. </b>You can make an Unarmed Strike as a Bonus Action.</p>
+						<p>
+							<b>Martial Arts Die. </b>You can roll 1d6 in place of the normal damage of your Unarmed Strike or Monk weapons. This die changes as you gain Monk levels, as shown in the Martial Arts column of the Monk Features table.</p>
+						<p>
+							<b>Dexterous Attacks. </b>You can use your Dexterity modifier instead of your Strength modifier for the attack and damage rolls of your Unarmed Strikes and Monk weapons. In addition, when you use the Grapple or Shove option of your Unarmed Strike, you can use your Dexterity modifier instead of your Strength modifier to determine the save DC.</p>
+					</text>
+				</id-00001>
+				<id-00002>
+					<public />
+					<level type="number">1</level>
+					<locked type="number">1</locked>
+					<name type="string">Unarmored Defense</name>
+					<text type="formattedtext">
+						<p>While you aren't wearing armor or wielding a Shield, your base Armor Class equals 10 plus your Dexterity and Wisdom modifiers.</p>
+					</text>
+				</id-00002>
+				<id-00003>
+					<public />
+					<level type="number">2</level>
+					<locked type="number">1</locked>
+					<name type="string">Monk's Focus</name>
+					<text type="formattedtext">
+						<p>Your focus and martial training allow you to harness a well of extraordinary energy within yourself. This energy is represented by Focus Points. Your Monk level determines the number of points you have, as shown in the Focus Points column of the Monk Features table.</p>
+						<p>You can expend these points to enhance or fuel certain Monk features. You start knowing three such features: Flurry of Blows, Patient Defense, and Step of the Wind, each of which is detailed below.</p>
+						<p>When you expend a Focus Point, it is unavailable until you finish a Short or Long Rest, at the end of which you regain all your expended points.</p>
+						<p>Some features that use Focus Points require your target to make a saving throw. The save DC equals 8 plus your Wisdom modifier and Proficiency Bonus.</p>
+						<p>
+							<b>Flurry of Blows. </b>You can expend 1 Focus Point to make two Unarmed Strikes as a Bonus Action.</p>
+						<p>
+							<b>Patient Defense. </b>You can take the Disengage action as a Bonus Action. Alternatively, you can expend 1 Focus Point to take both the Disengage and the Dodge actions as a Bonus Action.</p>
+						<p>
+							<b>Step of the Wind. </b>You can take the Dash action as a Bonus Action. Alternatively, you can expend 1 Focus Point to take both the Disengage and Dash actions as a Bonus Action, and your jump distance is doubled for the turn.</p>
+					</text>
+				</id-00003>
+				<id-00004>
+					<public />
+					<level type="number">2</level>
+					<locked type="number">1</locked>
+					<name type="string">Uncanny Metabolism</name>
+					<text type="formattedtext">
+						<p>When you roll Initiative, you can regain all expended Focus Points. When you do so, roll your Martial Arts die, and regain a number of Hit Points equal to your Monk level plus the number rolled.</p>
+						<p>Once you use this feature, you can't use it again until you finish a Long Rest.</p>
+					</text>
+				</id-00004>
+				<id-00005>
+					<public />
+					<level type="number">2</level>
+					<locked type="number">1</locked>
+					<name type="string">Unarmored Movement</name>
+					<text type="formattedtext">
+						<p>Your speed increases by 10 feet while you aren't wearing armor or wielding a Shield. This bonus increases when you reach certain Monk levels, as shown on the Monk Features table.</p>
+					</text>
+				</id-00005>
+				<id-00006>
+					<public />
+					<level type="number">3</level>
+					<locked type="number">1</locked>
+					<name type="string">Deflect Attacks</name>
+					<text type="formattedtext">
+						<p>When an attack roll hits you and its damage includes Bludgeoning, Piercing, or Slashing damage, you can take a Reaction to reduce the attack's total damage against you. The reduction equals 1d10 plus your Dexterity modifier and Monk level.</p>
+						<p>If you reduce the damage to 0, you can expend 1 Focus Point to redirect some of the attack's force. If you do so, choose a creature you can see within 5 feet of yourself if the attack was a melee attack or a creature you can see within 60 feet of yourself that isn't behind Total Cover if the attack was a ranged attack. That creature must succeed on a Dexterity saving throw or take damage equal to two rolls of your Martial Arts die plus your Dexterity modifier. The damage is the same type dealt by the attack.</p>
+					</text>
+				</id-00006>
+				<id-00007>
+					<public />
+					<level type="number">3</level>
+					<locked type="number">1</locked>
+					<name type="string">Monk Subclass</name>
+					<text type="formattedtext">
+						<p>You gain a Monk subclass of your choice. The Warrior of Mercy, Warrior of Shadow, Warrior of the Elements, and Warrior of the Open Hand subclasses are detailed after this class's description. A subclass is a specialization that grants you features at certain Monk levels. For the rest of your career, you gain each of your subclass's features that are of your Monk level or lower</p>
+					</text>
+				</id-00007>
+				<id-00008>
+					<public />
+					<level type="number">3</level>
+					<locked type="number">1</locked>
+					<name type="string">Open Hand Technique</name>
+					<text type="formattedtext">
+						<p>Whenever you hit a creature with an attack granted by your Flurry of Blows, you can impose one of the following effects on that target.</p>
+						<p>
+							<b>
+								<i>Addle. </i>
+							</b>The target can't make Opportunity Attacks until the start of its next turn.</p>
+						<p>
+							<b>
+								<i>Push. </i>
+							</b>The target must succeed on a Strength saving throw or be pushed up to 15 feet away from you.</p>
+						<p>
+							<b>
+								<i>Topple. </i>
+							</b>The target must succeed on a Dexterity saving throw or have the Prone condition.</p>
+					</text>
+				</id-00008>
+				<id-00009>
+					<public />
+					<level type="number">4</level>
+					<locked type="number">1</locked>
+					<name type="string">Slow Fall</name>
+					<text type="formattedtext">
+						<p>You can take a Reaction when you fall to reduce any damage you take from the fall by an amount equal to five times your Monk level.</p>
+					</text>
+				</id-00009>
+			</featurelist>
+			<hp>
+				<public />
+				<deathsavefail type="number">0</deathsavefail>
+				<deathsavesuccess type="number">0</deathsavesuccess>
+				<temporary type="number">0</temporary>
+				<total type="number">32</total>
+				<wounds type="number">0</wounds>
+			</hp>
+			<initiative>
+				<public />
+				<misc type="number">0</misc>
+				<prof type="number">0</prof>
+				<temporary type="number">0</temporary>
+				<total type="number">4</total>
+			</initiative>
+			<inspiration type="number">0</inspiration>
+			<inventorylist>
+				<public />
+				<id-00001>
+					<public />
+					<bonus type="number">0</bonus>
+					<carried type="number">2</carried>
+					<cost type="string">1 GP</cost>
+					<count type="number">1</count>
+					<damage type="string">1d6 Piercing</damage>
+					<locked type="number">1</locked>
+					<mastery type="string">Sap</mastery>
+					<name type="string">Spear</name>
+					<properties type="string">Thrown (Range 20/60), Versatile (1d8)</properties>
+					<rarity type="string">common</rarity>
+					<subtype type="string">Simple Melee Weapons</subtype>
+					<type type="string">Weapon</type>
+					<version type="string">2024</version>
+					<weight type="number">3</weight>
+				</id-00001>
+				<id-00002>
+					<public />
+					<bonus type="number">0</bonus>
+					<carried type="number">2</carried>
+					<cost type="string">2 GP</cost>
+					<count type="number">1</count>
+					<damage type="string">1d4 Piercing</damage>
+					<locked type="number">1</locked>
+					<mastery type="string">Nick</mastery>
+					<name type="string">Dagger</name>
+					<properties type="string">Finesse, Light, Thrown (Range 20/60)</properties>
+					<rarity type="string">common</rarity>
+					<subtype type="string">Simple Melee Weapons</subtype>
+					<type type="string">Weapon</type>
+					<version type="string">2024</version>
+					<weight type="number">1</weight>
+				</id-00002>
+				<id-00003>
+					<public />
+					<carried type="number">1</carried>
+					<count type="number">1</count>
+					<locked type="number">1</locked>
+					<name type="string">Artisan's Tool or Musical Instrument chosen for the tool proficiency above</name>
+				</id-00003>
+				<id-00004>
+					<public />
+					<carried type="number">1</carried>
+					<cost type="string">2 GP</cost>
+					<count type="number">1</count>
+					<description type="formattedtext">
+						<p>A Backpack holds up to 30 pounds within 1 cubic foot. It can also serve as a saddlebag.</p>
+					</description>
+					<locked type="number">1</locked>
+					<name type="string">Backpack</name>
+					<rarity type="string">common</rarity>
+					<subtype type="string">Standard</subtype>
+					<type type="string">Adventuring Gear</type>
+					<version type="string">2024</version>
+					<weight type="number">5</weight>
+				</id-00004>
+				<id-00005>
+					<public />
+					<carried type="number">1</carried>
+					<cost type="string">1 GP</cost>
+					<count type="number">1</count>
+					<description type="formattedtext">
+						<p>A Bedroll sleeps one Small or Medium creature. While in a Bedroll, you automatically succeed on saving throws against extreme cold (see the Dungeon Master's Guide).</p>
+					</description>
+					<locked type="number">1</locked>
+					<name type="string">Bedroll</name>
+					<rarity type="string">common</rarity>
+					<subtype type="string">Standard</subtype>
+					<type type="string">Adventuring Gear</type>
+					<version type="string">2024</version>
+					<weight type="number">7</weight>
+				</id-00005>
+				<id-00006>
+					<public />
+					<carried type="number">1</carried>
+					<cost type="string">1 SP</cost>
+					<count type="number">2</count>
+					<description type="formattedtext">
+						<p>You can douse a creature, object, or space with Oil or use it as fuel, as detailed below.</p>
+						<p>
+							<b>
+								<i>Dousing a Creature or an Object. </i>
+							</b>When you take the Attack action, you can replace one of your attacks with throwing an Oil flask. Target one creature or object within 20 feet of yourself. The target must succeed on a Dexterity saving throw (DC 8 plus your Dexterity modifier and Proficiency Bonus) or be covered in oil. If the target takes Fire damage before the oil dries (after 1 minute), the target takes an extra 5 Fire damage from burning oil.</p>
+						<p>
+							<b>
+								<i>Dousing a Space. </i>
+							</b>You can take the Utilize action to pour an Oil flask on level ground to cover a 5-foot-square area within 5 feet of yourself. If lit, the oil burns until the end of the turn 2 rounds from when the oil was lit (or 12 seconds) and deals 5 Fire damage to any creature that enters the area or ends its turn there. A creature can take this damage only once per turn.</p>
+						<p>
+							<b>
+								<i>Fuel. </i>
+							</b>Oil serves as fuel for Lamps and Lanterns. Once lit, a flask of Oil burns for 6 hours in a Lamp or Lantern. That duration doesn't need to be consecutive; you can extinguish the burning Oil (as a Utilize action) and rekindle it again until it has burned for a total of 6 hours.</p>
+					</description>
+					<locked type="number">1</locked>
+					<name type="string">Oil (Flask)</name>
+					<rarity type="string">common</rarity>
+					<subtype type="string">Standard</subtype>
+					<type type="string">Adventuring Gear</type>
+					<version type="string">2024</version>
+					<weight type="number">1</weight>
+				</id-00006>
+				<id-00007>
+					<public />
+					<carried type="number">1</carried>
+					<cost type="string">5 SP</cost>
+					<count type="number">10</count>
+					<description type="formattedtext">
+						<p>Rations consist of travel-ready food, including jerky, dried fruit, hardtack, and nuts. See &#34;Malnutrition&#34; in the rules glossary for the risks of not eating.</p>
+					</description>
+					<locked type="number">1</locked>
+					<name type="string">Rations (1 day)</name>
+					<rarity type="string">common</rarity>
+					<subtype type="string">Standard</subtype>
+					<type type="string">Adventuring Gear</type>
+					<version type="string">2024</version>
+					<weight type="number">2</weight>
+				</id-00007>
+				<id-00008>
+					<public />
+					<carried type="number">1</carried>
+					<cost type="string">1 GP</cost>
+					<count type="number">1</count>
+					<description type="formattedtext">
+						<p>As a Utilize action, you can tie a knot with Rope if you succeed on a DC 10 Dexterity (Sleight of Hand) check. The Rope can be burst with a successful DC 20 Strength (Athletics) check.</p>
+						<p>You can bind an unwilling creature with the Rope only if the creature has the Grappled, Incapacitated, or Restrained condition. If the creature's legs are bound, the creature has the Restrained condition until it escapes. Escaping the Rope requires the creature to make a successful DC 15 Dexterity (Acrobatics) check as an action.</p>
+					</description>
+					<locked type="number">1</locked>
+					<name type="string">Rope</name>
+					<rarity type="string">common</rarity>
+					<subtype type="string">Standard</subtype>
+					<type type="string">Adventuring Gear</type>
+					<version type="string">2024</version>
+					<weight type="number">5</weight>
+				</id-00008>
+				<id-00009>
+					<public />
+					<carried type="number">1</carried>
+					<cost type="string">5 SP</cost>
+					<count type="number">1</count>
+					<description type="formattedtext">
+						<p>A Tinderbox is a small container holding flint, fire steel, and tinder (usually dry cloth soaked in light oil) used to kindle a fire. Using it to light a Candle, Lamp, Lantern, or Torch-or anything else with exposed fuel-takes a Bonus Action. Lighting any other fire takes 1 minute.</p>
+					</description>
+					<locked type="number">1</locked>
+					<name type="string">Tinderbox</name>
+					<rarity type="string">common</rarity>
+					<subtype type="string">Standard</subtype>
+					<type type="string">Adventuring Gear</type>
+					<version type="string">2024</version>
+					<weight type="number">1</weight>
+				</id-00009>
+				<id-00010>
+					<public />
+					<carried type="number">1</carried>
+					<cost type="string">1 CP</cost>
+					<count type="number">10</count>
+					<description type="formattedtext">
+						<p>A Torch burns for 1 hour, casting Bright Light in a 20-foot radius and Dim Light for an additional 20 feet. When you take the Attack action, you can attack with the Torch, using it as a Simple Melee weapon. On a hit, the target takes 1 Fire damage.</p>
+					</description>
+					<locked type="number">1</locked>
+					<name type="string">Torch</name>
+					<rarity type="string">common</rarity>
+					<subtype type="string">Standard</subtype>
+					<type type="string">Adventuring Gear</type>
+					<version type="string">2024</version>
+					<weight type="number">1</weight>
+				</id-00010>
+				<id-00011>
+					<public />
+					<carried type="number">1</carried>
+					<cost type="string">2 SP</cost>
+					<count type="number">1</count>
+					<description type="formattedtext">
+						<p>A Waterskin holds up to 4 pints. If you don't drink sufficient water, you risk dehydration (see the rules glossary).</p>
+					</description>
+					<locked type="number">1</locked>
+					<name type="string">Waterskin</name>
+					<rarity type="string">common</rarity>
+					<subtype type="string">Standard</subtype>
+					<type type="string">Adventuring Gear</type>
+					<version type="string">2024</version>
+					<weight type="number">5</weight>
+				</id-00011>
+			</inventorylist>
+			<languagelist>
+				<public />
+				<id-00001>
+					<public />
+					<name type="string">Common</name>
+				</id-00001>
+				<id-00002>
+					<public />
+					<name type="string">Dwarvish</name>
+				</id-00002>
+				<id-00003>
+					<public />
+					<name type="string">Elvish</name>
+				</id-00003>
+			</languagelist>
+			<level type="number">4</level>
+			<locked type="number">1</locked>
+			<name type="string">Fistson</name>
+			<perception type="number">13</perception>
+			<perceptionmodifier type="number">0</perceptionmodifier>
+			<portrait type="token">portraits/FG Fantasy/darkelf_female_fantasy.jpg</portrait>
+			<powergroup>
+				<public />
+				<id-00001>
+					<public />
+					<name type="string">Focus (Monk)</name>
+					<stat type="string">wisdom</stat>
+				</id-00001>
+				<id-00002>
+					<public />
+					<name type="string">Spells (Elf)</name>
+					<stat type="string">charisma</stat>
+				</id-00002>
+				<id-00003>
+					<public />
+					<name type="string">Spells (Magic Initiate (Wizard))</name>
+					<stat type="string">wisdom</stat>
+				</id-00003>
+			</powergroup>
+			<powers>
+				<public />
+				<id-00001>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<atktype type="string">melee</atktype>
+							<type type="string">attack</type>
+						</id-00001>
+						<id-00002>
+							<public />
+							<damagelist>
+								<public />
+								<id-00001>
+									<public />
+									<dice type="dice">d6</dice>
+									<stat type="string">dexterity</stat>
+									<type type="string">bludgeoning</type>
+								</id-00001>
+							</damagelist>
+							<type type="string">damage</type>
+						</id-00002>
+					</actions>
+					<description type="formattedtext">
+						<p>Your practice of martial arts gives you mastery of combat styles that use your Unarmed Strike and Monk weapons, which are the following:</p>
+						<p>&#8226; Simple Melee weapons&#13;&#8226; Martial Melee weapons that have the Light property</p>
+						<p>You gain the following benefits while you are unarmed or wielding only Monk weapons and you aren't wearing armor or wielding a Shield.</p>
+						<p>
+							<b>Bonus Unarmed Strike. </b>You can make an Unarmed Strike as a Bonus Action.</p>
+						<p>
+							<b>Martial Arts Die. </b>You can roll 1d6 in place of the normal damage of your Unarmed Strike or Monk weapons. This die changes as you gain Monk levels, as shown in the Martial Arts column of the Monk Features table.</p>
+						<p>
+							<b>Dexterous Attacks. </b>You can use your Dexterity modifier instead of your Strength modifier for the attack and damage rolls of your Unarmed Strikes and Monk weapons. In addition, when you use the Grapple or Shove option of your Unarmed Strike, you can use your Dexterity modifier instead of your Strength modifier to determine the save DC.</p>
+					</description>
+					<group type="string">Class (Monk)</group>
+					<locked type="number">1</locked>
+					<name type="string">Martial Arts</name>
+					<version type="string">2024</version>
+				</id-00001>
+				<id-00002>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<label type="string">Step of the Wind; Disengage; NOTE: Dash; NOTE: Jump doubled</label>
+							<targeting type="string">self</targeting>
+							<type type="string">effect</type>
+						</id-00001>
+					</actions>
+					<description type="formattedtext">
+						<p>Your focus and martial training allow you to harness a well of extraordinary energy within yourself. This energy is represented by Focus Points. Your Monk level determines the number of points you have, as shown in the Focus Points column of the Monk Features table.</p>
+						<p>You can expend these points to enhance or fuel certain Monk features. You start knowing three such features: Flurry of Blows, Patient Defense, and Step of the Wind, each of which is detailed below.</p>
+						<p>When you expend a Focus Point, it is unavailable until you finish a Short or Long Rest, at the end of which you regain all your expended points.</p>
+						<p>Some features that use Focus Points require your target to make a saving throw. The save DC equals 8 plus your Wisdom modifier and Proficiency Bonus.</p>
+						<p>
+							<b>Flurry of Blows. </b>You can expend 1 Focus Point to make two Unarmed Strikes as a Bonus Action.</p>
+						<p>
+							<b>Patient Defense. </b>You can take the Disengage action as a Bonus Action. Alternatively, you can expend 1 Focus Point to take both the Disengage and the Dodge actions as a Bonus Action.</p>
+						<p>
+							<b>Step of the Wind. </b>You can take the Dash action as a Bonus Action. Alternatively, you can expend 1 Focus Point to take both the Disengage and Dash actions as a Bonus Action, and your jump distance is doubled for the turn.</p>
+					</description>
+					<group type="string">Focus (Monk)</group>
+					<locked type="number">1</locked>
+					<name type="string">Step of the Wind</name>
+					<version type="string">2024</version>
+				</id-00002>
+				<id-00003>
+					<public />
+					<actions>
+						<public />
+					</actions>
+					<description type="formattedtext">
+						<p>Your focus and martial training allow you to harness a well of extraordinary energy within yourself. This energy is represented by Focus Points. Your Monk level determines the number of points you have, as shown in the Focus Points column of the Monk Features table.</p>
+						<p>You can expend these points to enhance or fuel certain Monk features. You start knowing three such features: Flurry of Blows, Patient Defense, and Step of the Wind, each of which is detailed below.</p>
+						<p>When you expend a Focus Point, it is unavailable until you finish a Short or Long Rest, at the end of which you regain all your expended points.</p>
+						<p>Some features that use Focus Points require your target to make a saving throw. The save DC equals 8 plus your Wisdom modifier and Proficiency Bonus.</p>
+						<p>
+							<b>Flurry of Blows. </b>You can expend 1 Focus Point to make two Unarmed Strikes as a Bonus Action.</p>
+						<p>
+							<b>Patient Defense. </b>You can take the Disengage action as a Bonus Action. Alternatively, you can expend 1 Focus Point to take both the Disengage and the Dodge actions as a Bonus Action.</p>
+						<p>
+							<b>Step of the Wind. </b>You can take the Dash action as a Bonus Action. Alternatively, you can expend 1 Focus Point to take both the Disengage and Dash actions as a Bonus Action, and your jump distance is doubled for the turn.</p>
+					</description>
+					<group type="string">Focus (Monk)</group>
+					<locked type="number">1</locked>
+					<name type="string">Flurry of Blows</name>
+					<version type="string">2024</version>
+				</id-00003>
+				<id-00004>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<durmod type="number">1</durmod>
+							<label type="string">Patient Defense; NOTE: Disengage</label>
+							<targeting type="string">self</targeting>
+							<type type="string">effect</type>
+						</id-00001>
+						<id-00002>
+							<public />
+							<durmod type="number">1</durmod>
+							<label type="string">Patient Defense; NOTE: Disengage; NOTE: Dodge</label>
+							<targeting type="string">self</targeting>
+							<type type="string">effect</type>
+						</id-00002>
+					</actions>
+					<description type="formattedtext">
+						<p>Your focus and martial training allow you to harness a well of extraordinary energy within yourself. This energy is represented by Focus Points. Your Monk level determines the number of points you have, as shown in the Focus Points column of the Monk Features table.</p>
+						<p>You can expend these points to enhance or fuel certain Monk features. You start knowing three such features: Flurry of Blows, Patient Defense, and Step of the Wind, each of which is detailed below.</p>
+						<p>When you expend a Focus Point, it is unavailable until you finish a Short or Long Rest, at the end of which you regain all your expended points.</p>
+						<p>Some features that use Focus Points require your target to make a saving throw. The save DC equals 8 plus your Wisdom modifier and Proficiency Bonus.</p>
+						<p>
+							<b>Flurry of Blows. </b>You can expend 1 Focus Point to make two Unarmed Strikes as a Bonus Action.</p>
+						<p>
+							<b>Patient Defense. </b>You can take the Disengage action as a Bonus Action. Alternatively, you can expend 1 Focus Point to take both the Disengage and the Dodge actions as a Bonus Action.</p>
+						<p>
+							<b>Step of the Wind. </b>You can take the Dash action as a Bonus Action. Alternatively, you can expend 1 Focus Point to take both the Disengage and Dash actions as a Bonus Action, and your jump distance is doubled for the turn.</p>
+					</description>
+					<group type="string">Focus (Monk)</group>
+					<locked type="number">1</locked>
+					<name type="string">Patient Defense</name>
+					<version type="string">2024</version>
+				</id-00004>
+				<id-00005>
+					<public />
+					<actions>
+						<public />
+					</actions>
+					<description type="formattedtext">
+						<p>Your focus and martial training allow you to harness a well of extraordinary energy within yourself. This energy is represented by Focus Points. Your Monk level determines the number of points you have, as shown in the Focus Points column of the Monk Features table.</p>
+						<p>You can expend these points to enhance or fuel certain Monk features. You start knowing three such features: Flurry of Blows, Patient Defense, and Step of the Wind, each of which is detailed below.</p>
+						<p>When you expend a Focus Point, it is unavailable until you finish a Short or Long Rest, at the end of which you regain all your expended points.</p>
+						<p>Some features that use Focus Points require your target to make a saving throw. The save DC equals 8 plus your Wisdom modifier and Proficiency Bonus.</p>
+						<p>
+							<b>Flurry of Blows. </b>You can expend 1 Focus Point to make two Unarmed Strikes as a Bonus Action.</p>
+						<p>
+							<b>Patient Defense. </b>You can take the Disengage action as a Bonus Action. Alternatively, you can expend 1 Focus Point to take both the Disengage and the Dodge actions as a Bonus Action.</p>
+						<p>
+							<b>Step of the Wind. </b>You can take the Dash action as a Bonus Action. Alternatively, you can expend 1 Focus Point to take both the Disengage and Dash actions as a Bonus Action, and your jump distance is doubled for the turn.</p>
+					</description>
+					<group type="string">Focus (Monk)</group>
+					<locked type="number">1</locked>
+					<name type="string">Focus</name>
+					<prepared type="number">2</prepared>
+					<usesperiod type="string">enc</usesperiod>
+					<version type="string">2024</version>
+				</id-00005>
+				<id-00006>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<heallist>
+								<public />
+								<id-00001>
+									<public />
+									<dice type="dice">d6</dice>
+									<stat type="string">monk</stat>
+								</id-00001>
+							</heallist>
+							<type type="string">heal</type>
+						</id-00001>
+					</actions>
+					<description type="formattedtext">
+						<p>When you roll Initiative, you can regain all expended Focus Points. When you do so, roll your Martial Arts die, and regain a number of Hit Points equal to your Monk level plus the number rolled.</p>
+						<p>Once you use this feature, you can't use it again until you finish a Long Rest.</p>
+					</description>
+					<group type="string">Focus (Monk)</group>
+					<locked type="number">1</locked>
+					<name type="string">Uncanny Metabolism</name>
+					<prepared type="number">1</prepared>
+					<version type="string">2024</version>
+				</id-00006>
+				<id-00007>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<savetype type="string">dexterity</savetype>
+							<type type="string">powersave</type>
+						</id-00001>
+						<id-00002>
+							<public />
+							<damagelist>
+								<public />
+								<id-00001>
+									<public />
+									<dice type="dice">2d6</dice>
+									<stat type="string">dexterity</stat>
+								</id-00001>
+							</damagelist>
+							<type type="string">damage</type>
+						</id-00002>
+					</actions>
+					<description type="formattedtext">
+						<p>When an attack roll hits you and its damage includes Bludgeoning, Piercing, or Slashing damage, you can take a Reaction to reduce the attack's total damage against you. The reduction equals 1d10 plus your Dexterity modifier and Monk level.</p>
+						<p>If you reduce the damage to 0, you can expend 1 Focus Point to redirect some of the attack's force. If you do so, choose a creature you can see within 5 feet of yourself if the attack was a melee attack or a creature you can see within 60 feet of yourself that isn't behind Total Cover if the attack was a ranged attack. That creature must succeed on a Dexterity saving throw or take damage equal to two rolls of your Martial Arts die plus your Dexterity modifier. The damage is the same type dealt by the attack.</p>
+					</description>
+					<group type="string">Focus (Monk)</group>
+					<locked type="number">1</locked>
+					<name type="string">Deflect Attacks (Redirect)</name>
+					<version type="string">2024</version>
+				</id-00007>
+				<id-00008>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<heallist>
+								<public />
+								<id-00001>
+									<public />
+									<dice type="dice">d10</dice>
+									<stat type="string">dexterity</stat>
+								</id-00001>
+								<id-00002>
+									<public />
+									<stat type="string">monk</stat>
+								</id-00002>
+							</heallist>
+							<type type="string">heal</type>
+						</id-00001>
+					</actions>
+					<description type="formattedtext">
+						<p>When an attack roll hits you and its damage includes Bludgeoning, Piercing, or Slashing damage, you can take a Reaction to reduce the attack's total damage against you. The reduction equals 1d10 plus your Dexterity modifier and Monk level.</p>
+						<p>If you reduce the damage to 0, you can expend 1 Focus Point to redirect some of the attack's force. If you do so, choose a creature you can see within 5 feet of yourself if the attack was a melee attack or a creature you can see within 60 feet of yourself that isn't behind Total Cover if the attack was a ranged attack. That creature must succeed on a Dexterity saving throw or take damage equal to two rolls of your Martial Arts die plus your Dexterity modifier. The damage is the same type dealt by the attack.</p>
+					</description>
+					<group type="string">Class (Monk)</group>
+					<locked type="number">1</locked>
+					<name type="string">Deflect Attacks</name>
+					<version type="string">2024</version>
+				</id-00008>
+				<id-00009>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<savetype type="string">strength</savetype>
+							<type type="string">powersave</type>
+						</id-00001>
+					</actions>
+					<description type="formattedtext">
+						<p>Whenever you hit a creature with an attack granted by your Flurry of Blows, you can impose one of the following effects on that target.</p>
+						<p>
+							<b>
+								<i>Addle. </i>
+							</b>The target can't make Opportunity Attacks until the start of its next turn.</p>
+						<p>
+							<b>
+								<i>Push. </i>
+							</b>The target must succeed on a Strength saving throw or be pushed up to 15 feet away from you.</p>
+						<p>
+							<b>
+								<i>Topple. </i>
+							</b>The target must succeed on a Dexterity saving throw or have the Prone condition.</p>
+					</description>
+					<group type="string">Focus (Monk)</group>
+					<locked type="number">1</locked>
+					<name type="string">Flurry of Blows (Push)</name>
+					<version type="string">2024</version>
+				</id-00009>
+				<id-00010>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<durmod type="number">1</durmod>
+							<label type="string">NOTE: No Oportunity Attacks</label>
+							<type type="string">effect</type>
+						</id-00001>
+					</actions>
+					<description type="formattedtext">
+						<p>Whenever you hit a creature with an attack granted by your Flurry of Blows, you can impose one of the following effects on that target.</p>
+						<p>
+							<b>
+								<i>Addle. </i>
+							</b>The target can't make Opportunity Attacks until the start of its next turn.</p>
+						<p>
+							<b>
+								<i>Push. </i>
+							</b>The target must succeed on a Strength saving throw or be pushed up to 15 feet away from you.</p>
+						<p>
+							<b>
+								<i>Topple. </i>
+							</b>The target must succeed on a Dexterity saving throw or have the Prone condition.</p>
+					</description>
+					<group type="string">Focus (Monk)</group>
+					<locked type="number">1</locked>
+					<name type="string">Flurry of Blows (Addle)</name>
+					<version type="string">2024</version>
+				</id-00010>
+				<id-00011>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<savetype type="string">dexterity</savetype>
+							<type type="string">powersave</type>
+						</id-00001>
+						<id-00002>
+							<public />
+							<label type="string">Prone</label>
+							<type type="string">effect</type>
+						</id-00002>
+					</actions>
+					<description type="formattedtext">
+						<p>Whenever you hit a creature with an attack granted by your Flurry of Blows, you can impose one of the following effects on that target.</p>
+						<p>
+							<b>
+								<i>Addle. </i>
+							</b>The target can't make Opportunity Attacks until the start of its next turn.</p>
+						<p>
+							<b>
+								<i>Push. </i>
+							</b>The target must succeed on a Strength saving throw or be pushed up to 15 feet away from you.</p>
+						<p>
+							<b>
+								<i>Topple. </i>
+							</b>The target must succeed on a Dexterity saving throw or have the Prone condition.</p>
+					</description>
+					<group type="string">Focus (Monk)</group>
+					<locked type="number">1</locked>
+					<name type="string">Flurry of Blows (Topple)</name>
+					<version type="string">2024</version>
+				</id-00011>
+				<id-00012>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<label type="string">Fey Ancestry; IF: TAG(charmed); ADVSAV</label>
+							<targeting type="string">self</targeting>
+							<type type="string">effect</type>
+						</id-00001>
+					</actions>
+					<description type="formattedtext">
+						<p>You have Advantage on saving throws you make to avoid or end the Charmed condition.</p>
+					</description>
+					<group type="string">Species (Elf)</group>
+					<locked type="number">1</locked>
+					<name type="string">Fey Ancestry</name>
+					<version type="string">2024</version>
+				</id-00012>
+				<id-00013>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<label type="string">Trance; IMMUNE: sleep</label>
+							<targeting type="string">self</targeting>
+							<type type="string">effect</type>
+						</id-00001>
+					</actions>
+					<description type="formattedtext">
+						<p>You don't need to sleep, and magic can't put you to sleep. You can finish a Long Rest in 4 hours if you spend those hours in a trancelike meditation, during which you retain consciousness.</p>
+					</description>
+					<group type="string">Species (Elf)</group>
+					<locked type="number">1</locked>
+					<name type="string">Trance</name>
+					<version type="string">2024</version>
+				</id-00013>
+				<id-00014>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<autokey type="string">default</autokey>
+							<type type="string">cast</type>
+						</id-00001>
+						<id-00002>
+							<public />
+							<autokey type="string">default</autokey>
+							<durmod type="number">1</durmod>
+							<durunit type="string">minute</durunit>
+							<label type="string">Dancing Lights; (C)</label>
+							<targeting type="string">self</targeting>
+							<type type="string">effect</type>
+						</id-00002>
+					</actions>
+					<castingtime type="string">Action</castingtime>
+					<components type="string">V, S, M (a bit of phosphorus)</components>
+					<description type="formattedtext">
+						<p>You create up to four torch-size lights within range, making them appear as torches, lanterns, or glowing orbs that hover for the duration. Alternatively, you combine the four lights into one glowing Medium form that is vaguely humanlike. Whichever form you choose, each light sheds Dim Light in a 10-foot radius.</p>
+						<p>As a Bonus Action, you can move the lights up to 60 feet to a space within range. A light must be within 20 feet of another light created by this spell, and a light vanishes if it exceeds the spell's range.</p>
+					</description>
+					<duration type="string">Concentration, up to 1 minute</duration>
+					<group type="string">Spells (Elf)</group>
+					<level type="number">0</level>
+					<locked type="number">1</locked>
+					<name type="string">Dancing Lights</name>
+					<range type="string">120 feet</range>
+					<ritual type="number">0</ritual>
+					<school type="string">Illusion</school>
+					<source type="string">Bard, Sorcerer, Wizard</source>
+					<version type="string">2024</version>
+				</id-00014>
+				<id-00015>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<autokey type="string">default</autokey>
+							<targeting type="string">cube</targeting>
+							<targetingval type="number">20</targetingval>
+							<targetingval2 type="number">20</targetingval2>
+							<type type="string">cast</type>
+						</id-00001>
+						<id-00002>
+							<public />
+							<autokey type="string">default</autokey>
+							<savemagic type="number">1</savemagic>
+							<savetype type="string">dexterity</savetype>
+							<type type="string">powersave</type>
+						</id-00002>
+						<id-00003>
+							<public />
+							<auto type="string">failure</auto>
+							<autokey type="string">default</autokey>
+							<durmod type="number">1</durmod>
+							<durunit type="string">minute</durunit>
+							<label type="string">Faerie Fire; (C); LIGHT: 0/10 light; @ADVATK; NOINVISIBLE</label>
+							<type type="string">effect</type>
+						</id-00003>
+					</actions>
+					<castingtime type="string">Action</castingtime>
+					<components type="string">V</components>
+					<description type="formattedtext">
+						<p>Objects in a 20-foot Cube within range are outlined in blue, green, or violet light (your choice). Each creature in the Cube is also outlined if it fails a Dexterity saving throw. For the duration, objects and affected creatures shed Dim Light in a 10-foot radius and can't benefit from the Invisible condition.</p>
+						<p>Attack rolls against an affected creature or object have Advantage if the attacker can see it.</p>
+					</description>
+					<duration type="string">Concentration, up to 1 minute</duration>
+					<group type="string">Spells (Elf)</group>
+					<level type="number">1</level>
+					<locked type="number">1</locked>
+					<name type="string">Faerie Fire</name>
+					<prepared type="number">1</prepared>
+					<range type="string">60 feet</range>
+					<ritual type="number">0</ritual>
+					<school type="string">Evocation</school>
+					<source type="string">Bard, Druid</source>
+					<version type="string">2024</version>
+				</id-00015>
+				<id-00016>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<autokey type="string">default</autokey>
+							<type type="string">cast</type>
+						</id-00001>
+						<id-00002>
+							<public />
+							<autokey type="string">default</autokey>
+							<durmod type="number">10</durmod>
+							<durunit type="string">minute</durunit>
+							<label type="string">Darkness; (C)</label>
+							<targeting type="string">self</targeting>
+							<type type="string">effect</type>
+						</id-00002>
+						<id-00003>
+							<public />
+							<autokey type="string">targeted</autokey>
+							<durmod type="number">10</durmod>
+							<durunit type="string">minute</durunit>
+							<label type="string">LIGHT: 15/15 FF000000; (C)</label>
+							<type type="string">effect</type>
+						</id-00003>
+					</actions>
+					<castingtime type="string">Action</castingtime>
+					<components type="string">V, M (bat fur and a piece of coal)</components>
+					<description type="formattedtext">
+						<p>For the duration, magical Darkness spreads from a point within range and fills a 15-foot-radius Sphere. Darkvision can't see through it, and nonmagical light can't illuminate it.</p>
+						<p>Alternatively, you cast the spell on an object that isn't being worn or carried, causing the Darkness to fill a 15-foot Emanation originating from that object. Covering that object with something opaque, such as a bowl or helm, blocks the Darkness.</p>
+						<p>If any of this spell's area overlaps with an area of Bright Light or Dim Light created by a spell of level 2 or lower, that other spell is dispelled.</p>
+					</description>
+					<duration type="string">Concentration, up to 10 minutes</duration>
+					<group type="string">Spells (Elf)</group>
+					<level type="number">2</level>
+					<locked type="number">1</locked>
+					<name type="string">Darkness</name>
+					<prepared type="number">1</prepared>
+					<range type="string">60 feet</range>
+					<ritual type="number">0</ritual>
+					<school type="string">Evocation</school>
+					<source type="string">Sorcerer, Warlock, Wizard</source>
+					<version type="string">2024</version>
+				</id-00016>
+				<id-00017>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<autokey type="string">default</autokey>
+							<type type="string">cast</type>
+						</id-00001>
+						<id-00002>
+							<public />
+							<autokey type="string">default</autokey>
+							<durmod type="number">1</durmod>
+							<durunit type="string">minute</durunit>
+							<label type="string">Dancing Lights; (C)</label>
+							<targeting type="string">self</targeting>
+							<type type="string">effect</type>
+						</id-00002>
+					</actions>
+					<castingtime type="string">Action</castingtime>
+					<components type="string">V, S, M (a bit of phosphorus)</components>
+					<description type="formattedtext">
+						<p>You create up to four torch-size lights within range, making them appear as torches, lanterns, or glowing orbs that hover for the duration. Alternatively, you combine the four lights into one glowing Medium form that is vaguely humanlike. Whichever form you choose, each light sheds Dim Light in a 10-foot radius.</p>
+						<p>As a Bonus Action, you can move the lights up to 60 feet to a space within range. A light must be within 20 feet of another light created by this spell, and a light vanishes if it exceeds the spell's range.</p>
+					</description>
+					<duration type="string">Concentration, up to 1 minute</duration>
+					<group type="string">Spells (Magic Initiate (Wizard))</group>
+					<level type="number">0</level>
+					<locked type="number">1</locked>
+					<name type="string">Dancing Lights</name>
+					<range type="string">120 feet</range>
+					<ritual type="number">0</ritual>
+					<school type="string">Illusion</school>
+					<source type="string">Bard, Sorcerer, Wizard</source>
+					<version type="string">2024</version>
+				</id-00017>
+				<id-00018>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<autokey type="string">default</autokey>
+							<targeting type="string">self</targeting>
+							<type type="string">cast</type>
+						</id-00001>
+						<id-00002>
+							<public />
+							<atktype type="string">melee</atktype>
+							<autokey type="string">default</autokey>
+							<type type="string">attack</type>
+						</id-00002>
+						<id-00003>
+							<public />
+							<apply type="string">roll</apply>
+							<autokey type="string">default</autokey>
+							<durmod type="number">1</durmod>
+							<label type="string">True Strike; DMG: [CANTRIP]d6 radiant</label>
+							<targeting type="string">self</targeting>
+							<type type="string">effect</type>
+						</id-00003>
+						<id-00004>
+							<public />
+							<apply type="string">roll</apply>
+							<autokey type="string">default</autokey>
+							<durmod type="number">1</durmod>
+							<label type="string">True Strike (Radiant); DMGBASETYPE: radiant</label>
+							<targeting type="string">self</targeting>
+							<type type="string">effect</type>
+						</id-00004>
+					</actions>
+					<castingtime type="string">Action</castingtime>
+					<components type="string">S, M (a weapon with which you have proficiency and that is worth 1+ CP)</components>
+					<description type="formattedtext">
+						<p>Guided by a flash of magical insight, you make one attack with the weapon used in the spell's casting. The attack uses your spellcasting ability for the attack and damage rolls instead of using Strength or Dexterity. If the attack deals damage, it can be Radiant damage or the weapon's normal damage type (your choice).</p>
+						<p>
+							<b>Cantrip Upgrade. </b>Whether you deal Radiant damage or the weapon's normal damage type, the attack deals extra Radiant damage when you reach levels 5 (1d6), 11 (2d6), and 17 (3d6).</p>
+					</description>
+					<duration type="string">Instantaneous</duration>
+					<group type="string">Spells (Magic Initiate (Wizard))</group>
+					<level type="number">0</level>
+					<locked type="number">1</locked>
+					<name type="string">True Strike</name>
+					<range type="string">Self</range>
+					<ritual type="number">0</ritual>
+					<school type="string">Divination</school>
+					<source type="string">Bard, Sorcerer, Warlock, Wizard</source>
+					<version type="string">2024</version>
+				</id-00018>
+				<id-00019>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<autokey type="string">default</autokey>
+							<targeting type="string">self</targeting>
+							<type type="string">cast</type>
+						</id-00001>
+						<id-00002>
+							<public />
+							<autokey type="string">default</autokey>
+							<durmod type="number">1</durmod>
+							<label type="string">Shield; AC: 5</label>
+							<targeting type="string">self</targeting>
+							<type type="string">effect</type>
+						</id-00002>
+					</actions>
+					<castingtime type="string">Reaction, which you take when you are hit by an attack roll or targeted by the Magic Missile spell</castingtime>
+					<components type="string">V, S</components>
+					<description type="formattedtext">
+						<p>An imperceptible barrier of magical force protects you. Until the start of your next turn, you have a +5 bonus to AC, including against the triggering attack, and you take no damage from Magic Missile.</p>
+					</description>
+					<duration type="string">1 round</duration>
+					<group type="string">Spells (Magic Initiate (Wizard))</group>
+					<level type="number">1</level>
+					<locked type="number">1</locked>
+					<name type="string">Shield</name>
+					<prepared type="number">1</prepared>
+					<range type="string">Self</range>
+					<ritual type="number">0</ritual>
+					<school type="string">Abjuration</school>
+					<source type="string">Sorcerer, Wizard</source>
+					<version type="string">2024</version>
+				</id-00019>
+				<id-00020>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<heallist>
+								<public />
+								<id-00001>
+									<public />
+									<stat type="string">monk</stat>
+									<statmult type="number">5</statmult>
+								</id-00001>
+							</heallist>
+							<healtargeting type="string">self</healtargeting>
+							<type type="string">heal</type>
+						</id-00001>
+					</actions>
+					<description type="formattedtext">
+						<p>You can take a Reaction when you fall to reduce any damage you take from the fall by an amount equal to five times your Monk level.</p>
+					</description>
+					<group type="string">Class (Monk)</group>
+					<locked type="number">1</locked>
+					<name type="string">Slow Fall</name>
+					<version type="string">2024</version>
+				</id-00020>
+			</powers>
+			<profbonus type="number">2</profbonus>
+			<proficiencylist>
+				<public />
+				<id-00001>
+					<public />
+					<name type="string">Weapon: Simple</name>
+				</id-00001>
+				<id-00002>
+					<public />
+					<name type="string">Weapon: Martial weapons that have the Light property</name>
+				</id-00002>
+				<id-00003>
+					<public />
+					<name type="string">Tool: Carpenter's Tools</name>
+				</id-00003>
+				<id-00004>
+					<public />
+					<name type="string">Tool: Calligrapher's Supplies</name>
+				</id-00004>
+			</proficiencylist>
+			<race type="string">Drow Elf</race>
+			<racelink type="windowreference">
+				<class>reference_race</class>
+				<recordname>race.id-00003@DNDSRD521PLAYER</recordname>
+			</racelink>
+			<racename type="string">Elf</racename>
+			<raceversion type="string">2024</raceversion>
+			<senses type="string">Darkvision 120</senses>
+			<size type="string">Medium</size>
+			<skilllist>
+				<public />
+				<id-00001>
+					<public />
+					<name type="string">Perception</name>
+					<prof type="number">1</prof>
+					<stat type="string">wisdom</stat>
+				</id-00001>
+				<id-00002>
+					<public />
+					<name type="string">Acrobatics</name>
+					<prof type="number">1</prof>
+					<stat type="string">dexterity</stat>
+				</id-00002>
+				<id-00003>
+					<public />
+					<name type="string">History</name>
+					<prof type="number">1</prof>
+					<stat type="string">intelligence</stat>
+				</id-00003>
+				<id-00004>
+					<public />
+					<name type="string">Arcana</name>
+					<prof type="number">1</prof>
+					<stat type="string">intelligence</stat>
+				</id-00004>
+			</skilllist>
+			<speed>
+				<public />
+				<armor type="number">0</armor>
+				<base type="number">30</base>
+				<misc type="number">10</misc>
+				<temporary type="number">0</temporary>
+				<total type="number">40</total>
+			</speed>
+			<subracelink type="windowreference">
+				<class>reference_subrace</class>
+				<recordname>race_subrace.id-00001@DND2024FREERULES</recordname>
+			</subracelink>
+			<subracename type="string">Drow Elf</subracename>
+			<subraceversion type="string">2024</subraceversion>
+			<temp>
+				<public />
+			</temp>
+			<token type="token">portrait_id-00001_token</token>
+			<traitlist>
+				<public />
+				<id-00001>
+					<public />
+					<locked type="number">1</locked>
+					<name type="string">Darkvision</name>
+					<text type="formattedtext">
+						<p>You have Darkvision with a range of 60 feet.</p>
+					</text>
+				</id-00001>
+				<id-00002>
+					<public />
+					<locked type="number">1</locked>
+					<name type="string">Fey Ancestry</name>
+					<text type="formattedtext">
+						<p>You have Advantage on saving throws you make to avoid or end the Charmed condition.</p>
+					</text>
+				</id-00002>
+				<id-00003>
+					<public />
+					<locked type="number">1</locked>
+					<name type="string">Keen Senses</name>
+					<text type="formattedtext">
+						<p>You have Proficiency in the Insight, Perception, or Survival skill.</p>
+					</text>
+				</id-00003>
+				<id-00004>
+					<public />
+					<locked type="number">1</locked>
+					<name type="string">Trance</name>
+					<text type="formattedtext">
+						<p>You don't need to sleep, and magic can't put you to sleep. You can finish a Long Rest in 4 hours if you spend those hours in a trancelike meditation, during which you retain consciousness.</p>
+					</text>
+				</id-00004>
+				<id-00005>
+					<public />
+					<locked type="number">1</locked>
+					<name type="string">Enhanced Darkvision</name>
+					<text type="formattedtext">
+						<p>The range of your Darkvision increases to 120 feet.</p>
+					</text>
+				</id-00005>
+				<id-00006>
+					<public />
+					<locked type="number">1</locked>
+					<name type="string">Drow Elf Spells</name>
+					<text type="formattedtext">
+						<p>You know the <i>Dancing Lights </i>cantrip.</p>
+						<p>At 3rd level, you gain the ability to cast the <i>Faerie Fire </i>spell.</p>
+						<p>At 5th level, you gain the ability to cast the <i>Darkness </i>spell.</p>
+						<p>Once you cast a Spell granted by this trait, you can't cast that Spell with it again until you finish a Long Rest; however, you can cast the Spell using any Spell Slots you have of the appropriate level.</p>
+						<p>Intelligence, Wisdom, or Charisma is your spellcasting ability for the Spells you cast with this trait (choose the ability when you select the lineage).</p>
+						<linklist>
+							<link class="power" recordname="spell.dancinglights@DND2024FREERULES">Spell: Dancing Lights</link>
+							<link class="power" recordname="spell.faeriefire@DND2024FREERULES">Spell: Faerie Fire</link>
+							<link class="power" recordname="spell.darkness@DND2024FREERULES">Spell: Darkness</link>
+						</linklist>
+					</text>
+				</id-00006>
+			</traitlist>
+			<weaponlist>
+				<public />
+				<id-00001>
+					<public />
+					<attackbonus type="number">0</attackbonus>
+					<damagelist>
+						<public />
+						<id-00001>
+							<public />
+							<bonus type="number">0</bonus>
+							<dice type="dice">d6</dice>
+							<stat type="string">base</stat>
+							<type type="string">piercing</type>
+						</id-00001>
+					</damagelist>
+					<isidentified type="number">1</isidentified>
+					<mastery type="string">Sap</mastery>
+					<name type="string">Spear</name>
+					<properties type="string">Thrown (Range 20/60), Versatile (1d8)</properties>
+					<shortcut type="windowreference">
+						<class>item</class>
+						<recordname>....inventorylist.id-00001</recordname>
+					</shortcut>
+					<type type="number">0</type>
+				</id-00001>
+				<id-00002>
+					<public />
+					<attackbonus type="number">0</attackbonus>
+					<damagelist>
+						<public />
+						<id-00001>
+							<public />
+							<bonus type="number">0</bonus>
+							<dice type="dice">d6</dice>
+							<stat type="string">base</stat>
+							<type type="string">piercing</type>
+						</id-00001>
+					</damagelist>
+					<isidentified type="number">1</isidentified>
+					<mastery type="string">Sap</mastery>
+					<name type="string">Spear</name>
+					<properties type="string">Thrown (Range 20/60), Versatile (1d8)</properties>
+					<shortcut type="windowreference">
+						<class>item</class>
+						<recordname>....inventorylist.id-00001</recordname>
+					</shortcut>
+					<type type="number">2</type>
+				</id-00002>
+				<id-00003>
+					<public />
+					<attackbonus type="number">0</attackbonus>
+					<damagelist>
+						<public />
+						<id-00001>
+							<public />
+							<bonus type="number">0</bonus>
+							<dice type="dice">d4</dice>
+							<stat type="string">base</stat>
+							<type type="string">piercing</type>
+						</id-00001>
+					</damagelist>
+					<isidentified type="number">1</isidentified>
+					<mastery type="string">Nick</mastery>
+					<name type="string">Dagger</name>
+					<properties type="string">Finesse, Light, Thrown (Range 20/60)</properties>
+					<shortcut type="windowreference">
+						<class>item</class>
+						<recordname>....inventorylist.id-00002</recordname>
+					</shortcut>
+					<type type="number">0</type>
+				</id-00003>
+				<id-00004>
+					<public />
+					<attackbonus type="number">0</attackbonus>
+					<damagelist>
+						<public />
+						<id-00001>
+							<public />
+							<bonus type="number">0</bonus>
+							<dice type="dice">d4</dice>
+							<stat type="string">base</stat>
+							<type type="string">piercing</type>
+						</id-00001>
+					</damagelist>
+					<isidentified type="number">1</isidentified>
+					<mastery type="string">Nick</mastery>
+					<name type="string">Dagger</name>
+					<properties type="string">Finesse, Light, Thrown (Range 20/60)</properties>
+					<shortcut type="windowreference">
+						<class>item</class>
+						<recordname>....inventorylist.id-00002</recordname>
+					</shortcut>
+					<type type="number">2</type>
+				</id-00004>
+			</weaponlist>
+		</id-00001>
+		<id-00002>
+			<public />
+			<abilities>
+				<public />
+				<charisma>
+					<public />
+					<bonus type="number">1</bonus>
+					<save type="number">3</save>
+					<savemodifier type="number">0</savemodifier>
+					<saveprof type="number">1</saveprof>
+					<score type="number">12</score>
+				</charisma>
+				<constitution>
+					<public />
+					<bonus type="number">3</bonus>
+					<save type="number">3</save>
+					<savemodifier type="number">0</savemodifier>
+					<saveprof type="number">0</saveprof>
+					<score type="number">16</score>
+				</constitution>
+				<dexterity>
+					<public />
+					<bonus type="number">0</bonus>
+					<save type="number">0</save>
+					<savemodifier type="number">0</savemodifier>
+					<saveprof type="number">0</saveprof>
+					<score type="number">10</score>
+				</dexterity>
+				<intelligence>
+					<public />
+					<bonus type="number">-1</bonus>
+					<save type="number">-1</save>
+					<savemodifier type="number">0</savemodifier>
+					<saveprof type="number">0</saveprof>
+					<score type="number">9</score>
+				</intelligence>
+				<strength>
+					<public />
+					<bonus type="number">1</bonus>
+					<save type="number">1</save>
+					<savemodifier type="number">0</savemodifier>
+					<saveprof type="number">0</saveprof>
+					<score type="number">13</score>
+				</strength>
+				<wisdom>
+					<public />
+					<bonus type="number">4</bonus>
+					<save type="number">6</save>
+					<savemodifier type="number">0</savemodifier>
+					<saveprof type="number">1</saveprof>
+					<score type="number">18</score>
+				</wisdom>
+			</abilities>
+			<background type="string">Sage</background>
+			<backgroundlink type="windowreference">
+				<class>reference_background</class>
+				<recordname>background.id-00003@DNDSRD521PLAYER</recordname>
+			</backgroundlink>
+			<backgroundversion type="string">2024</backgroundversion>
+			<chardbversion type="number">2</chardbversion>
+			<classes>
+				<public />
+				<id-00001>
+					<public />
+					<cantrips type="number">4</cantrips>
+					<casterlevelinvmult type="number">1</casterlevelinvmult>
+					<hddie type="dice">1d8</hddie>
+					<hdused type="number">0</hdused>
+					<level type="number">4</level>
+					<name type="string">Cleric</name>
+					<shortcut type="windowreference">
+						<class>reference_class</class>
+						<recordname>class.id-00003@DNDSRD521PLAYER</recordname>
+					</shortcut>
+					<specialization type="string">Life Domain</specialization>
+					<specializationlink type="windowreference">
+						<class>reference_class_specialization</class>
+						<recordname>class_specialization.id-00003@DNDSRD521PLAYER</recordname>
+					</specializationlink>
+					<specializationversion type="string">2024</specializationversion>
+					<spellability type="string">wisdom</spellability>
+					<spellsknown type="number">0</spellsknown>
+					<spellsprepared type="number">7</spellsprepared>
+					<version type="string">2024</version>
+				</id-00001>
+			</classes>
+			<coins>
+				<public />
+				<id-00001>
+					<public />
+					<amount type="number">7</amount>
+					<name type="string">GP</name>
+				</id-00001>
+			</coins>
+			<defenses>
+				<public />
+				<ac>
+					<public />
+					<armor type="number">6</armor>
+					<dexbonus type="string">no</dexbonus>
+					<disstealth type="number">1</disstealth>
+					<misc type="number">0</misc>
+					<prof type="number">1</prof>
+					<shield type="number">2</shield>
+					<temporary type="number">0</temporary>
+					<total type="number">18</total>
+				</ac>
+			</defenses>
+			<encumbrance>
+				<public />
+				<encumbered type="number">65</encumbered>
+				<encumberedheavy type="number">130</encumberedheavy>
+				<level type="number">0</level>
+				<liftpushdrag type="number">390</liftpushdrag>
+				<load type="number">96</load>
+				<max type="number">195</max>
+			</encumbrance>
+			<exp type="number">0</exp>
+			<expneeded type="number">6500</expneeded>
+			<featlist>
+				<public />
+				<id-00001>
+					<public />
+					<category type="string">Origin</category>
+					<level type="number">0</level>
+					<locked type="number">1</locked>
+					<name type="string">Magic Initiate (Wizard)</name>
+					<repeatable type="number">0</repeatable>
+					<text type="formattedtext">
+						<p>You gain the following benefits.</p>
+						<p>
+							<b>Two Cantrips. </b>You learn two cantrips of your choice from the Wizard spell list. Intelligence, Wisdom, or Charisma is your spellcasting ability for this feat&#8217;s spells (choose when you select this feat).</p>
+						<p>
+							<b>Level 1 Spell. </b>Choose a level 1 spell from the Wizard spell list. You always have that spell prepared. You can cast it once without a spell slot, and you regain the ability to cast it in that way when you finish a Long Rest. You can also cast the spell using any spell slots you have.</p>
+						<p>Spell Change. Whenever you gain a new level, you can replace one of the spells you chose for this feat with a different spell of the same level from the chosen spell list.</p>
+					</text>
+					<version type="string">2024</version>
+				</id-00001>
+				<id-00002>
+					<public />
+					<category type="string">Origin</category>
+					<level type="number">0</level>
+					<locked type="number">1</locked>
+					<name type="string">Magic Initiate (Druid)</name>
+					<repeatable type="number">0</repeatable>
+					<text type="formattedtext">
+						<p>You gain the following benefits.</p>
+						<p>
+							<b>Two Cantrips. </b>You learn two cantrips of your choice from the Druid spell list. Intelligence, Wisdom, or Charisma is your spellcasting ability for this feat&#8217;s spells (choose when you select this feat).</p>
+						<p>
+							<b>Level 1 Spell. </b>Choose a level 1 spell from the Druid spell list. You always have that spell prepared. You can cast it once without a spell slot, and you regain the ability to cast it in that way when you finish a Long Rest. You can also cast the spell using any spell slots you have.</p>
+						<p>
+							<b>Spell Change. </b>Whenever you gain a new level, you can replace one of the spells you chose for this feat with a different spell of the same level from the chosen spell list.</p>
+					</text>
+					<version type="string">2024</version>
+				</id-00002>
+			</featlist>
+			<featurelist>
+				<public />
+				<id-00001>
+					<public />
+					<level type="number">1</level>
+					<locked type="number">1</locked>
+					<name type="string">Spellcasting</name>
+					<text type="formattedtext">
+						<p>You have learned to cast spells through prayer and meditation. See chapter 7 for the rules on spellcasting. The information below details how you use those rules with Cleric spells, which appear on the Cleric spell list later in the class's description.</p>
+						<p>
+							<b>
+								<i>Cantrips. </i>
+							</b>You know three cantrips of your choice from the Cleric spell list. Guidance, Sacred Flame, and Thaumaturgy are recommended.</p>
+						<p>Whenever you gain a Cleric level, you can replace one of your cantrips with another cantrip of your choice from the Cleric spell list.</p>
+						<p>When you reach Cleric levels 4 and 10, you learn another cantrip of your choice from the Cleric spell list, as shown in the Cantrips column of the Cleric Features table.</p>
+						<p>
+							<b>
+								<i>Spell Slots. </i>
+							</b>The Cleric Features table shows how many spell slots you have to cast your level 1+ spells. You regain all expended slots when you finish a Long Rest.</p>
+						<p>
+							<b>
+								<i>Prepared Spells of Level 1+. </i>
+							</b>You prepare the list of level 1+ spells that are available for you to cast with this feature. To start, choose four level 1 spells from the Cleric spell list. Bless, Cure Wounds, Guiding Bolt, and Shield of Faith are recommended.</p>
+						<p>The number of spells on your list increases as you gain Cleric levels, as shown in the Prepared Spells column of the Cleric Features table. Whenever that number increases, choose additional spells from the Cleric spell list until the number of spells on your list matches the number on the table. The chosen spells must be of a level for which you have spell slots. For example, if you're a level 3 Cleric, your list of prepared spells can include six spells of levels 1 and 2 in any combination.</p>
+						<p>If another Cleric feature gives you spells that you always have prepared, those spells don't count against the number of spells you can prepare with this feature, but those spells otherwise count as Cleric spells for you.</p>
+						<p>
+							<b>
+								<i>Changing Your Prepared Spells. </i>
+							</b>Whenever you finish a Long Rest, you can change your list of prepared spells, replacing any of the spells there with other Cleric spells for which you have spell slots.</p>
+						<p>
+							<b>
+								<i>Spellcasting Ability. </i>
+							</b>Wisdom is your spellcasting ability for your Cleric spells.</p>
+						<p>
+							<b>
+								<i>Spellcasting Focus. </i>
+							</b>You can use a Holy Symbol as a Spellcasting Focus for your Cleric spells.</p>
+						<linklist>
+							<link class="class_spell_view" recordname="class_spell_view.cleric@DNDSRD521PLAYER">
+								<b>Spell List: </b>Cleric</link>
+						</linklist>
+						<table>
+							<tr>
+								<td colspan="2">
+									<b>Level</b>
+								</td>
+								<td colspan="2">
+									<b>Cantrips</b>
+								</td>
+								<td colspan="2">
+									<b>Prepared Spells</b>
+								</td>
+								<td>
+									<b>1</b>
+								</td>
+								<td>
+									<b>2</b>
+								</td>
+								<td>
+									<b>3</b>
+								</td>
+								<td>
+									<b>4</b>
+								</td>
+								<td>
+									<b>5</b>
+								</td>
+								<td>
+									<b>6</b>
+								</td>
+								<td>
+									<b>7</b>
+								</td>
+								<td>
+									<b>8</b>
+								</td>
+								<td>
+									<b>9</b>
+								</td>
+							</tr>
+							<tr>
+								<td colspan="2">1</td>
+								<td colspan="2">3</td>
+								<td colspan="2">4</td>
+								<td>2</td>
+								<td>-</td>
+								<td>-</td>
+								<td>-</td>
+								<td>-</td>
+								<td>-</td>
+								<td>-</td>
+								<td>-</td>
+								<td>-</td>
+							</tr>
+							<tr>
+								<td colspan="2">2</td>
+								<td colspan="2">3</td>
+								<td colspan="2">5</td>
+								<td>3</td>
+								<td>-</td>
+								<td>-</td>
+								<td>-</td>
+								<td>-</td>
+								<td>-</td>
+								<td>-</td>
+								<td>-</td>
+								<td>-</td>
+							</tr>
+							<tr>
+								<td colspan="2">3</td>
+								<td colspan="2">3</td>
+								<td colspan="2">6</td>
+								<td>4</td>
+								<td>2</td>
+								<td>-</td>
+								<td>-</td>
+								<td>-</td>
+								<td>-</td>
+								<td>-</td>
+								<td>-</td>
+								<td>-</td>
+							</tr>
+							<tr>
+								<td colspan="2">4</td>
+								<td colspan="2">4</td>
+								<td colspan="2">7</td>
+								<td>4</td>
+								<td>3</td>
+								<td>-</td>
+								<td>-</td>
+								<td>-</td>
+								<td>-</td>
+								<td>-</td>
+								<td>-</td>
+								<td>-</td>
+							</tr>
+							<tr>
+								<td colspan="2">5</td>
+								<td colspan="2">4</td>
+								<td colspan="2">9</td>
+								<td>4</td>
+								<td>3</td>
+								<td>2</td>
+								<td>-</td>
+								<td>-</td>
+								<td>-</td>
+								<td>-</td>
+								<td>-</td>
+								<td>-</td>
+							</tr>
+							<tr>
+								<td colspan="2">6</td>
+								<td colspan="2">4</td>
+								<td colspan="2">10</td>
+								<td>4</td>
+								<td>3</td>
+								<td>3</td>
+								<td>-</td>
+								<td>-</td>
+								<td>-</td>
+								<td>-</td>
+								<td>-</td>
+								<td>-</td>
+							</tr>
+							<tr>
+								<td colspan="2">7</td>
+								<td colspan="2">4</td>
+								<td colspan="2">11</td>
+								<td>4</td>
+								<td>3</td>
+								<td>3</td>
+								<td>1</td>
+								<td>-</td>
+								<td>-</td>
+								<td>-</td>
+								<td>-</td>
+								<td>-</td>
+							</tr>
+							<tr>
+								<td colspan="2">8</td>
+								<td colspan="2">4</td>
+								<td colspan="2">12</td>
+								<td>4</td>
+								<td>3</td>
+								<td>3</td>
+								<td>2</td>
+								<td>-</td>
+								<td>-</td>
+								<td>-</td>
+								<td>-</td>
+								<td>-</td>
+							</tr>
+							<tr>
+								<td colspan="2">9</td>
+								<td colspan="2">4</td>
+								<td colspan="2">14</td>
+								<td>4</td>
+								<td>3</td>
+								<td>3</td>
+								<td>3</td>
+								<td>1</td>
+								<td>-</td>
+								<td>-</td>
+								<td>-</td>
+								<td>-</td>
+							</tr>
+							<tr>
+								<td colspan="2">10</td>
+								<td colspan="2">5</td>
+								<td colspan="2">15</td>
+								<td>4</td>
+								<td>3</td>
+								<td>3</td>
+								<td>3</td>
+								<td>2</td>
+								<td>-</td>
+								<td>-</td>
+								<td>-</td>
+								<td>-</td>
+							</tr>
+							<tr>
+								<td colspan="2">11</td>
+								<td colspan="2">5</td>
+								<td colspan="2">16</td>
+								<td>4</td>
+								<td>3</td>
+								<td>3</td>
+								<td>3</td>
+								<td>2</td>
+								<td>1</td>
+								<td>-</td>
+								<td>-</td>
+								<td>-</td>
+							</tr>
+							<tr>
+								<td colspan="2">12</td>
+								<td colspan="2">5</td>
+								<td colspan="2">16</td>
+								<td>4</td>
+								<td>3</td>
+								<td>3</td>
+								<td>3</td>
+								<td>2</td>
+								<td>1</td>
+								<td>-</td>
+								<td>-</td>
+								<td>-</td>
+							</tr>
+							<tr>
+								<td colspan="2">13</td>
+								<td colspan="2">5</td>
+								<td colspan="2">17</td>
+								<td>4</td>
+								<td>3</td>
+								<td>3</td>
+								<td>3</td>
+								<td>2</td>
+								<td>1</td>
+								<td>1</td>
+								<td>-</td>
+								<td>-</td>
+							</tr>
+							<tr>
+								<td colspan="2">14</td>
+								<td colspan="2">5</td>
+								<td colspan="2">17</td>
+								<td>4</td>
+								<td>3</td>
+								<td>3</td>
+								<td>3</td>
+								<td>2</td>
+								<td>1</td>
+								<td>1</td>
+								<td>-</td>
+								<td>-</td>
+							</tr>
+							<tr>
+								<td colspan="2">15</td>
+								<td colspan="2">5</td>
+								<td colspan="2">18</td>
+								<td>4</td>
+								<td>3</td>
+								<td>3</td>
+								<td>3</td>
+								<td>2</td>
+								<td>1</td>
+								<td>1</td>
+								<td>1</td>
+								<td>-</td>
+							</tr>
+							<tr>
+								<td colspan="2">16</td>
+								<td colspan="2">5</td>
+								<td colspan="2">18</td>
+								<td>4</td>
+								<td>3</td>
+								<td>3</td>
+								<td>3</td>
+								<td>2</td>
+								<td>1</td>
+								<td>1</td>
+								<td>1</td>
+								<td>-</td>
+							</tr>
+							<tr>
+								<td colspan="2">17</td>
+								<td colspan="2">5</td>
+								<td colspan="2">19</td>
+								<td>4</td>
+								<td>3</td>
+								<td>3</td>
+								<td>3</td>
+								<td>2</td>
+								<td>1</td>
+								<td>1</td>
+								<td>1</td>
+								<td>1</td>
+							</tr>
+							<tr>
+								<td colspan="2">18</td>
+								<td colspan="2">5</td>
+								<td colspan="2">20</td>
+								<td>4</td>
+								<td>3</td>
+								<td>3</td>
+								<td>3</td>
+								<td>3</td>
+								<td>1</td>
+								<td>1</td>
+								<td>1</td>
+								<td>1</td>
+							</tr>
+							<tr>
+								<td colspan="2">19</td>
+								<td colspan="2">5</td>
+								<td colspan="2">21</td>
+								<td>4</td>
+								<td>3</td>
+								<td>3</td>
+								<td>3</td>
+								<td>3</td>
+								<td>2</td>
+								<td>1</td>
+								<td>1</td>
+								<td>1</td>
+							</tr>
+							<tr>
+								<td colspan="2">20</td>
+								<td colspan="2">5</td>
+								<td colspan="2">22</td>
+								<td>4</td>
+								<td>3</td>
+								<td>3</td>
+								<td>3</td>
+								<td>3</td>
+								<td>2</td>
+								<td>2</td>
+								<td>1</td>
+								<td>1</td>
+							</tr>
+						</table>
+					</text>
+				</id-00001>
+				<id-00002>
+					<public />
+					<choicetype type="string">Divine Order</choicetype>
+					<level type="number">1</level>
+					<locked type="number">1</locked>
+					<name type="string">Divine Order (Protector)</name>
+					<repeatable type="number">0</repeatable>
+					<text type="formattedtext">
+						<p>Trained for battle, you gain proficiency with Martial weapons and training with Heavy armor.</p>
+					</text>
+				</id-00002>
+				<id-00003>
+					<public />
+					<level type="number">2</level>
+					<locked type="number">1</locked>
+					<name type="string">Channel Divinity (Cleric)</name>
+					<text type="formattedtext">
+						<p>You can channel divine energy directly from the Outer Planes to fuel magical effects. You start with two such effects: Divine Spark and Turn Undead, each of which is described below. Each time you use this class's Channel Divinity, choose which Channel Divinity effect from this class to create. You gain additional effect options at higher Cleric levels.</p>
+						<p>You can use this class's Channel Divinity twice. You regain one of its expended uses when you finish a Short Rest, and you regain all expended uses when you finish a Long Rest. You gain additional uses when you reach certain Cleric levels, as shown in the Channel Divinity column of the Cleric Features table.</p>
+						<p>If a Channel Divinity effect requires a saving throw, the DC equals the spell save DC from this class's Spellcasting feature.</p>
+						<p>
+							<b>
+								<i>Divine Spark. </i>
+							</b>As a Magic action, you point your Holy Symbol at another creature you can see within 30 feet of yourself and focus divine energy at it. Roll 1d8 and add your Wisdom modifier. You either restore Hit Points to the creature equal to that total or force the creature to make a Constitution saving throw. On a failed save, the creature takes Necrotic or Radiant damage (your choice) equal to that total. On a successful save, the creature takes half as much damage (round down).</p>
+						<p>You roll an additional d8 when you reach Cleric levels 7 (2d8), 13 (3d8), and 18 (4d8).</p>
+						<p>
+							<b>
+								<i>Turn Undead. </i>
+							</b>As a Magic action, you present your Holy Symbol and censure Undead creatures. Each Undead of your choice within 30 feet of you must make a Wisdom saving throw. If the creature fails its save, it has the Frightened and Incapacitated conditions for 1 minute. For that duration, it tries to move as far from you as it can on its turns. This effect ends early on the creature if it takes any damage, if you have the Incapacitated condition, or if you die.</p>
+					</text>
+				</id-00003>
+				<id-00004>
+					<public />
+					<level type="number">3</level>
+					<locked type="number">1</locked>
+					<name type="string">Cleric Subclass</name>
+					<text type="formattedtext">
+						<p>You gain a Cleric subclass of your choice. The Life Domain subclass is detailed after this class's description. A subclass is a specialization that grants you features at certain Cleric levels. For the rest of your career, you gain each of your subclass's features that are of your Cleric level or lower.</p>
+					</text>
+				</id-00004>
+				<id-00005>
+					<public />
+					<level type="number">3</level>
+					<locked type="number">1</locked>
+					<name type="string">Disciple of Life</name>
+					<text type="formattedtext">
+						<p>When a spell you cast with a spell slot restores Hit Points to a creature, that creature regains additional Hit Points on the turn you cast the spell. The additional Hit Points equal 2 plus the spell slot&#8217;s level.</p>
+					</text>
+				</id-00005>
+				<id-00006>
+					<public />
+					<level type="number">3</level>
+					<locked type="number">1</locked>
+					<name type="string">Life Domain Spells</name>
+					<text type="formattedtext">
+						<p>Your connection to this divine domain ensures you always have certain spells ready. When you reach a Cleric level specified in the Life Domain Spells table, you thereafter always have the listed spells prepared.</p>
+						<table>
+							<tr>
+								<td>
+									<b>Cleric Level</b>
+								</td>
+								<td colspan="2">
+									<b>Prepared Spells</b>
+								</td>
+							</tr>
+							<tr>
+								<td>3</td>
+								<td colspan="2">Aid, Bless, Cure Wounds, Lesser Restoration</td>
+							</tr>
+							<tr>
+								<td>5</td>
+								<td colspan="2">Mass Healing Word, Revivify</td>
+							</tr>
+							<tr>
+								<td>7</td>
+								<td colspan="2">Aura of Life, Death Ward</td>
+							</tr>
+							<tr>
+								<td>9</td>
+								<td colspan="2">Greater Restoration, Mass Cure Wounds</td>
+							</tr>
+						</table>
+						<p>You gain the following spells at this level:</p>
+						<linklist>
+							<link class="power" recordname="spell.aid@DNDSRD521PLAYER">
+								<b>Spell: </b>Aid</link>
+							<link class="power" recordname="spell.bless@DNDSRD521PLAYER">
+								<b>Spell: </b>Bless</link>
+							<link class="power" recordname="spell.curewounds@DNDSRD521PLAYER">
+								<b>Spell: </b>Cure Wounds</link>
+							<link class="power" recordname="spell.lesserrestoration@DNDSRD521PLAYER">
+								<b>Spell: </b>Lesser Restoration</link>
+						</linklist>
+					</text>
+				</id-00006>
+				<id-00007>
+					<public />
+					<level type="number">3</level>
+					<locked type="number">1</locked>
+					<name type="string">Preserve Life</name>
+					<text type="formattedtext">
+						<p>As a Magic action, you present your Holy Symbol and expend a use of your Channel Divinity to evoke healing energy that can restore a number of Hit Points equal to five times your Cleric level. Choose Bloodied creatures within 30 feet of yourself (which can include you), and divide those Hit Points among them. This feature can restore a creature to no more than half its Hit Point maximum.</p>
+					</text>
+				</id-00007>
+				<id-00008>
+					<public />
+					<level type="number">4</level>
+					<locked type="number">1</locked>
+					<name type="string">Cantrip</name>
+					<text type="formattedtext">
+						<p>You learn another cantrip of your choice from the Cleric spell list</p>
+					</text>
+				</id-00008>
+			</featurelist>
+			<hp>
+				<public />
+				<deathsavefail type="number">0</deathsavefail>
+				<deathsavesuccess type="number">0</deathsavesuccess>
+				<temporary type="number">0</temporary>
+				<total type="number">31</total>
+				<wounds type="number">0</wounds>
+			</hp>
+			<initiative>
+				<public />
+				<misc type="number">0</misc>
+				<prof type="number">0</prof>
+				<temporary type="number">0</temporary>
+				<total type="number">0</total>
+			</initiative>
+			<inspiration type="number">0</inspiration>
+			<inventorylist>
+				<public />
+				<id-00002>
+					<public />
+					<ac type="number">2</ac>
+					<attune type="number">0</attune>
+					<bonus type="number">0</bonus>
+					<carried type="number">2</carried>
+					<cost type="string">10 GP</cost>
+					<count type="number">1</count>
+					<dexbonus type="string">-</dexbonus>
+					<locked type="number">1</locked>
+					<name type="string">Shield</name>
+					<rarity type="string">common</rarity>
+					<stealth type="string">-</stealth>
+					<strength type="string">-</strength>
+					<subtype type="string">Shield</subtype>
+					<type type="string">Armor</type>
+					<version type="string">2024</version>
+					<weight type="number">6</weight>
+				</id-00002>
+				<id-00003>
+					<public />
+					<attune type="number">0</attune>
+					<bonus type="number">0</bonus>
+					<carried type="number">1</carried>
+					<cost type="string">5 GP</cost>
+					<count type="number">1</count>
+					<damage type="string">1d6 Bludgeoning</damage>
+					<locked type="number">1</locked>
+					<mastery type="string">Sap</mastery>
+					<name type="string">Mace</name>
+					<properties type="string">-</properties>
+					<rarity type="string">common</rarity>
+					<subtype type="string">Simple Melee Weapons</subtype>
+					<type type="string">Weapon</type>
+					<version type="string">2024</version>
+					<weight type="number">4</weight>
+				</id-00003>
+				<id-00004>
+					<public />
+					<attune type="number">0</attune>
+					<carried type="number">2</carried>
+					<cost type="string">Varies</cost>
+					<count type="number">1</count>
+					<description type="formattedtext">
+						<p>A Holy Symbol takes one of the forms in the Holy Symbol table and is bejeweled or painted to channel divine magic. A Cleric or Paladin can use a Holy Symbol as a Spellcasting Focus.</p>
+					</description>
+					<locked type="number">1</locked>
+					<name type="string">Holy Symbol</name>
+					<rarity type="string">common</rarity>
+					<subtype type="string">Standard</subtype>
+					<type type="string">Adventuring Gear</type>
+					<version type="string">2024</version>
+					<weight type="number">0</weight>
+				</id-00004>
+				<id-00005>
+					<public />
+					<attune type="number">0</attune>
+					<carried type="number">1</carried>
+					<cost type="string">2 GP</cost>
+					<count type="number">1</count>
+					<description type="formattedtext">
+						<p>A Backpack holds up to 30 pounds within 1 cubic foot. It can also serve as a saddlebag.</p>
+					</description>
+					<locked type="number">1</locked>
+					<name type="string">Backpack</name>
+					<rarity type="string">common</rarity>
+					<subtype type="string">Standard</subtype>
+					<type type="string">Adventuring Gear</type>
+					<version type="string">2024</version>
+					<weight type="number">5</weight>
+				</id-00005>
+				<id-00006>
+					<public />
+					<attune type="number">0</attune>
+					<carried type="number">1</carried>
+					<cost type="string">5 SP</cost>
+					<count type="number">1</count>
+					<description type="formattedtext">
+						<p>While wrapped in a blanket, you have Advantage on saving throws against extreme cold (see the Dungeon Master's Guide).</p>
+					</description>
+					<locked type="number">1</locked>
+					<name type="string">Blanket</name>
+					<rarity type="string">common</rarity>
+					<subtype type="string">Standard</subtype>
+					<type type="string">Adventuring Gear</type>
+					<version type="string">2024</version>
+					<weight type="number">3</weight>
+				</id-00006>
+				<id-00007>
+					<public />
+					<attune type="number">0</attune>
+					<carried type="number">1</carried>
+					<cost type="string">5 SP</cost>
+					<count type="number">1</count>
+					<description type="formattedtext">
+						<p>A Lamp burns Oil as fuel to cast Bright Light in a 15-foot radius and Dim Light for an additional 30 feet.</p>
+					</description>
+					<locked type="number">1</locked>
+					<name type="string">Lamp</name>
+					<rarity type="string">common</rarity>
+					<subtype type="string">Standard</subtype>
+					<type type="string">Adventuring Gear</type>
+					<version type="string">2024</version>
+					<weight type="number">1</weight>
+				</id-00007>
+				<id-00008>
+					<public />
+					<attune type="number">0</attune>
+					<carried type="number">1</carried>
+					<cost type="string">25 GP</cost>
+					<count type="number">1</count>
+					<description type="formattedtext">
+						<p>When you take the Attack action, you can replace one of your attacks with throwing a flask of Holy Water. Target one creature you can see within 20 feet of yourself. The target must succeed on a Dexterity saving throw (DC 8 plus your Dexterity modifier and Proficiency Bonus) or take 2d8 Radiant damage if it is a Fiend or an Undead.</p>
+					</description>
+					<locked type="number">1</locked>
+					<name type="string">Holy Water</name>
+					<rarity type="string">common</rarity>
+					<subtype type="string">Standard</subtype>
+					<type type="string">Adventuring Gear</type>
+					<version type="string">2024</version>
+					<weight type="number">1</weight>
+				</id-00008>
+				<id-00009>
+					<public />
+					<attune type="number">0</attune>
+					<carried type="number">1</carried>
+					<cost type="string">5 SP</cost>
+					<count type="number">7</count>
+					<description type="formattedtext">
+						<p>Rations consist of travel-ready food, including jerky, dried fruit, hardtack, and nuts. See &#34;Malnutrition&#34; in the rules glossary for the risks of not eating.</p>
+					</description>
+					<locked type="number">1</locked>
+					<name type="string">Rations (1 day)</name>
+					<rarity type="string">common</rarity>
+					<subtype type="string">Standard</subtype>
+					<type type="string">Adventuring Gear</type>
+					<version type="string">2024</version>
+					<weight type="number">2</weight>
+				</id-00009>
+				<id-00010>
+					<public />
+					<attune type="number">0</attune>
+					<carried type="number">1</carried>
+					<cost type="string">1 GP</cost>
+					<count type="number">1</count>
+					<description type="formattedtext">
+						<p>A Robe has vocational or ceremonial significance. Some events and locations admit only people wearing a Robe bearing certain colors or symbols.</p>
+					</description>
+					<locked type="number">1</locked>
+					<name type="string">Robe</name>
+					<rarity type="string">common</rarity>
+					<subtype type="string">Standard</subtype>
+					<type type="string">Adventuring Gear</type>
+					<version type="string">2024</version>
+					<weight type="number">4</weight>
+				</id-00010>
+				<id-00011>
+					<public />
+					<attune type="number">0</attune>
+					<carried type="number">1</carried>
+					<cost type="string">5 SP</cost>
+					<count type="number">1</count>
+					<description type="formattedtext">
+						<p>A Tinderbox is a small container holding flint, fire steel, and tinder (usually dry cloth soaked in light oil) used to kindle a fire. Using it to light a Candle, Lamp, Lantern, or Torch-or anything else with exposed fuel-takes a Bonus Action. Lighting any other fire takes 1 minute.</p>
+					</description>
+					<locked type="number">1</locked>
+					<name type="string">Tinderbox</name>
+					<rarity type="string">common</rarity>
+					<subtype type="string">Standard</subtype>
+					<type type="string">Adventuring Gear</type>
+					<version type="string">2024</version>
+					<weight type="number">1</weight>
+				</id-00011>
+				<id-00012>
+					<public />
+					<ac type="number">16</ac>
+					<attune type="number">0</attune>
+					<bonus type="number">0</bonus>
+					<carried type="number">2</carried>
+					<cost type="string">75 GP</cost>
+					<count type="number">1</count>
+					<dexbonus type="string">No</dexbonus>
+					<locked type="number">1</locked>
+					<name type="string">Chain Mail</name>
+					<rarity type="string">common</rarity>
+					<stealth type="string">Disadvantage</stealth>
+					<strength type="string">Str 13</strength>
+					<subtype type="string">Heavy Armor</subtype>
+					<type type="string">Armor</type>
+					<version type="string">2024</version>
+					<weight type="number">55</weight>
+				</id-00012>
+				<id-00013>
+					<public />
+					<attune type="number">0</attune>
+					<bonus type="number">0</bonus>
+					<carried type="number">2</carried>
+					<cost type="string">1 SP</cost>
+					<count type="number">1</count>
+					<damage type="string">1d4 Bludgeoning</damage>
+					<locked type="number">1</locked>
+					<mastery type="string">Slow</mastery>
+					<name type="string">Club</name>
+					<properties type="string">Light</properties>
+					<rarity type="string">common</rarity>
+					<subtype type="string">Simple Melee Weapons</subtype>
+					<type type="string">Weapon</type>
+					<version type="string">2024</version>
+					<weight type="number">2</weight>
+				</id-00013>
+			</inventorylist>
+			<languagelist>
+				<public />
+				<id-00001>
+					<public />
+					<name type="string">Common</name>
+				</id-00001>
+				<id-00002>
+					<public />
+					<name type="string">Elvish</name>
+				</id-00002>
+				<id-00003>
+					<public />
+					<name type="string">Giant</name>
+				</id-00003>
+			</languagelist>
+			<level type="number">4</level>
+			<locked type="number">1</locked>
+			<name type="string">Healman</name>
+			<perception type="number">14</perception>
+			<perceptionmodifier type="number">0</perceptionmodifier>
+			<portrait type="token">portraits/FG Fantasy/human_male_cleric_fantasy.jpg</portrait>
+			<powergroup>
+				<public />
+				<id-00001>
+					<public />
+					<name type="string">Spells (Magic Initiate (Wizard))</name>
+					<stat type="string">wisdom</stat>
+				</id-00001>
+				<id-00002>
+					<public />
+					<name type="string">Spells (Magic Initiate (Druid))</name>
+					<stat type="string">wisdom</stat>
+				</id-00002>
+				<id-00003>
+					<public />
+					<castertype type="string">memorization</castertype>
+					<name type="string">Spells (Cleric)</name>
+					<prepared type="number">7</prepared>
+					<stat type="string">wisdom</stat>
+				</id-00003>
+				<id-00004>
+					<public />
+					<name type="string">Channel Divinity (Cleric)</name>
+					<stat type="string">wisdom</stat>
+				</id-00004>
+				<id-00005>
+					<public />
+					<name type="string">Class (Cleric)</name>
+				</id-00005>
+			</powergroup>
+			<powermeta>
+				<public />
+				<pactmagicslots1>
+					<public />
+					<max type="number">0</max>
+				</pactmagicslots1>
+				<pactmagicslots2>
+					<public />
+					<max type="number">0</max>
+				</pactmagicslots2>
+				<pactmagicslots3>
+					<public />
+					<max type="number">0</max>
+				</pactmagicslots3>
+				<pactmagicslots4>
+					<public />
+					<max type="number">0</max>
+				</pactmagicslots4>
+				<pactmagicslots5>
+					<public />
+					<max type="number">0</max>
+				</pactmagicslots5>
+				<pactmagicslots6>
+					<public />
+					<max type="number">0</max>
+				</pactmagicslots6>
+				<pactmagicslots7>
+					<public />
+					<max type="number">0</max>
+				</pactmagicslots7>
+				<pactmagicslots8>
+					<public />
+					<max type="number">0</max>
+				</pactmagicslots8>
+				<pactmagicslots9>
+					<public />
+					<max type="number">0</max>
+				</pactmagicslots9>
+				<spellslots1>
+					<public />
+					<max type="number">4</max>
+				</spellslots1>
+				<spellslots2>
+					<public />
+					<max type="number">3</max>
+				</spellslots2>
+				<spellslots3>
+					<public />
+					<max type="number">0</max>
+				</spellslots3>
+				<spellslots4>
+					<public />
+					<max type="number">0</max>
+				</spellslots4>
+				<spellslots5>
+					<public />
+					<max type="number">0</max>
+				</spellslots5>
+				<spellslots6>
+					<public />
+					<max type="number">0</max>
+				</spellslots6>
+				<spellslots7>
+					<public />
+					<max type="number">0</max>
+				</spellslots7>
+				<spellslots8>
+					<public />
+					<max type="number">0</max>
+				</spellslots8>
+				<spellslots9>
+					<public />
+					<max type="number">0</max>
+				</spellslots9>
+			</powermeta>
+			<powers>
+				<public />
+				<id-00001>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<autokey type="string">default</autokey>
+							<type type="string">cast</type>
+						</id-00001>
+					</actions>
+					<castingtime type="string">1 minute</castingtime>
+					<components type="string">V, S, M (two lodestones)</components>
+					<description type="formattedtext">
+						<p>This spell repairs a single break or tear in an object you touch, such as a broken chain link, two halves of a broken key, a torn cloak, or a leaking wineskin. As long as the break or tear is no larger than 1 foot in any dimension, you mend it, leaving no trace of the former damage.</p>
+						<p>This spell can physically repair a magic item, but it can't restore magic to such an object.</p>
+					</description>
+					<duration type="string">Instantaneous</duration>
+					<group type="string">Spells (Magic Initiate (Wizard))</group>
+					<level type="number">0</level>
+					<locked type="number">1</locked>
+					<name type="string">Mending</name>
+					<prepared type="number">0</prepared>
+					<range type="string">Touch</range>
+					<ritual type="number">0</ritual>
+					<school type="string">Transmutation</school>
+					<source type="string">Bard, Cleric, Druid, Sorcerer, Wizard</source>
+					<version type="string">2024</version>
+				</id-00001>
+				<id-00002>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<autokey type="string">default</autokey>
+							<targeting type="string">self</targeting>
+							<type type="string">cast</type>
+						</id-00001>
+						<id-00002>
+							<public />
+							<atktype type="string">melee</atktype>
+							<autokey type="string">default</autokey>
+							<type type="string">attack</type>
+						</id-00002>
+						<id-00003>
+							<public />
+							<apply type="string">roll</apply>
+							<autokey type="string">default</autokey>
+							<durmod type="number">1</durmod>
+							<label type="string">True Strike; DMG: [CANTRIP]d6 radiant</label>
+							<targeting type="string">self</targeting>
+							<type type="string">effect</type>
+						</id-00003>
+						<id-00004>
+							<public />
+							<apply type="string">roll</apply>
+							<autokey type="string">default</autokey>
+							<durmod type="number">1</durmod>
+							<label type="string">True Strike (Radiant); DMGBASETYPE: radiant</label>
+							<targeting type="string">self</targeting>
+							<type type="string">effect</type>
+						</id-00004>
+					</actions>
+					<castingtime type="string">Action</castingtime>
+					<components type="string">S, M (a weapon with which you have proficiency and that is worth 1+ CP)</components>
+					<description type="formattedtext">
+						<p>Guided by a flash of magical insight, you make one attack with the weapon used in the spell's casting. The attack uses your spellcasting ability for the attack and damage rolls instead of using Strength or Dexterity. If the attack deals damage, it can be Radiant damage or the weapon's normal damage type (your choice).</p>
+						<p>
+							<b>Cantrip Upgrade. </b>Whether you deal Radiant damage or the weapon's normal damage type, the attack deals extra Radiant damage when you reach levels 5 (1d6), 11 (2d6), and 17 (3d6).</p>
+					</description>
+					<duration type="string">Instantaneous</duration>
+					<group type="string">Spells (Magic Initiate (Wizard))</group>
+					<level type="number">0</level>
+					<locked type="number">1</locked>
+					<name type="string">True Strike</name>
+					<prepared type="number">0</prepared>
+					<range type="string">Self</range>
+					<ritual type="number">0</ritual>
+					<school type="string">Divination</school>
+					<source type="string">Bard, Sorcerer, Warlock, Wizard</source>
+					<version type="string">2024</version>
+				</id-00002>
+				<id-00003>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<autokey type="string">default</autokey>
+							<targeting type="string">self</targeting>
+							<type type="string">cast</type>
+						</id-00001>
+						<id-00002>
+							<public />
+							<autokey type="string">default</autokey>
+							<durmod type="number">1</durmod>
+							<label type="string">Shield; AC: 5</label>
+							<targeting type="string">self</targeting>
+							<type type="string">effect</type>
+						</id-00002>
+					</actions>
+					<castingtime type="string">Reaction, which you take when you are hit by an attack roll or targeted by the Magic Missile spell</castingtime>
+					<components type="string">V, S</components>
+					<description type="formattedtext">
+						<p>An imperceptible barrier of magical force protects you. Until the start of your next turn, you have a +5 bonus to AC, including against the triggering attack, and you take no damage from Magic Missile.</p>
+					</description>
+					<duration type="string">1 round</duration>
+					<group type="string">Spells (Magic Initiate (Wizard))</group>
+					<level type="number">1</level>
+					<locked type="number">1</locked>
+					<name type="string">Shield</name>
+					<prepared type="number">1</prepared>
+					<range type="string">Self</range>
+					<ritual type="number">0</ritual>
+					<school type="string">Abjuration</school>
+					<source type="string">Sorcerer, Wizard</source>
+					<version type="string">2024</version>
+				</id-00003>
+				<id-00004>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<autokey type="string">default</autokey>
+							<targeting type="string">targets</targeting>
+							<targetingval type="number">1</targetingval>
+							<type type="string">cast</type>
+						</id-00001>
+						<id-00002>
+							<public />
+							<atktype type="string">ranged</atktype>
+							<autokey type="string">default</autokey>
+							<type type="string">attack</type>
+						</id-00002>
+						<id-00003>
+							<public />
+							<auto type="string">hit</auto>
+							<autokey type="string">default</autokey>
+							<damagelist>
+								<public />
+								<id-00001>
+									<public />
+									<dice type="dice">d12</dice>
+									<scaledice type="dice">d12</scaledice>
+									<scalestat type="string">cantrip</scalestat>
+									<type type="string">poison</type>
+								</id-00001>
+							</damagelist>
+							<type type="string">damage</type>
+						</id-00003>
+					</actions>
+					<castingtime type="string">Action</castingtime>
+					<components type="string">V, S</components>
+					<description type="formattedtext">
+						<p>You spray toxic mist at a creature within range. Make a ranged spell attack against the target. On a hit, the target takes 1d12 Poison damage.</p>
+						<p>
+							<b>Cantrip Upgrade. </b>The damage increases by 1d12 when you reach levels 5 (2d12), 11 (3d12), and 17 (4d12).</p>
+					</description>
+					<duration type="string">Instantaneous</duration>
+					<group type="string">Spells (Magic Initiate (Druid))</group>
+					<level type="number">0</level>
+					<locked type="number">1</locked>
+					<name type="string">Poison Spray</name>
+					<prepared type="number">0</prepared>
+					<range type="string">30 feet</range>
+					<ritual type="number">0</ritual>
+					<school type="string">Necromancy</school>
+					<source type="string">Druid, Sorcerer, Warlock, Wizard</source>
+					<version type="string">2024</version>
+				</id-00004>
+				<id-00005>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<autokey type="string">default</autokey>
+							<targeting type="string">self</targeting>
+							<type type="string">cast</type>
+						</id-00001>
+						<id-00002>
+							<public />
+							<autokey type="string">default</autokey>
+							<durmod type="number">1</durmod>
+							<durunit type="string">minute</durunit>
+							<label type="string">Shillelagh</label>
+							<targeting type="string">self</targeting>
+							<type type="string">effect</type>
+						</id-00002>
+						<id-00003>
+							<public />
+							<autokey type="string">attack</autokey>
+							<type type="string">cast</type>
+						</id-00003>
+						<id-00004>
+							<public />
+							<atkmod type="number">0</atkmod>
+							<atkprof type="number">1</atkprof>
+							<atktype type="string">melee</atktype>
+							<autokey type="string">attack</autokey>
+							<type type="string">attack</type>
+						</id-00004>
+						<id-00005>
+							<public />
+							<auto type="string">hit</auto>
+							<autokey type="string">attack</autokey>
+							<damagelist>
+								<public />
+								<id-00001>
+									<public />
+									<bonus type="number">0</bonus>
+									<dice type="dice">d8</dice>
+									<scalebonus type="number">0</scalebonus>
+									<stat type="string">base</stat>
+									<statmult type="number">0</statmult>
+									<type type="string">force</type>
+								</id-00001>
+							</damagelist>
+							<type type="string">damage</type>
+						</id-00005>
+						<id-00006>
+							<public />
+							<auto type="string">hit</auto>
+							<autokey type="string">attack</autokey>
+							<damagelist>
+								<public />
+								<id-00002>
+									<public />
+									<bonus type="number">0</bonus>
+									<dice type="dice">d8</dice>
+									<scalebonus type="number">0</scalebonus>
+									<stat type="string">base</stat>
+									<statmult type="number">0</statmult>
+									<type type="string">bludgeoning</type>
+								</id-00002>
+							</damagelist>
+							<type type="string">damage</type>
+						</id-00006>
+					</actions>
+					<castingtime type="string">Bonus Action</castingtime>
+					<components type="string">V, S, M (mistletoe)</components>
+					<description type="formattedtext">
+						<p>A Club or Quarterstaff you are holding is imbued with nature's power. For the duration, you can use your spellcasting ability instead of Strength for the attack and damage rolls of melee attacks using that weapon, and the weapon's damage die becomes a d8. If the attack deals damage, it can be Force damage or the weapon's normal damage type (your choice).</p>
+						<p>The spell ends early if you cast it again or if you let go of the weapon.</p>
+						<p>
+							<b>Cantrip Upgrade. </b>The damage die changes when you reach levels 5 (d10), 11 (d12), and 17 (2d6).</p>
+					</description>
+					<duration type="string">1 minute</duration>
+					<group type="string">Spells (Magic Initiate (Druid))</group>
+					<level type="number">0</level>
+					<locked type="number">1</locked>
+					<name type="string">Shillelagh</name>
+					<prepared type="number">0</prepared>
+					<range type="string">Self</range>
+					<ritual type="number">0</ritual>
+					<school type="string">Transmutation</school>
+					<source type="string">Druid</source>
+					<version type="string">2024</version>
+				</id-00005>
+				<id-00006>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<autokey type="string">default</autokey>
+							<targeting type="string">cube</targeting>
+							<targetingval type="number">20</targetingval>
+							<targetingval2 type="number">20</targetingval2>
+							<type type="string">cast</type>
+						</id-00001>
+						<id-00002>
+							<public />
+							<autokey type="string">default</autokey>
+							<savemagic type="number">1</savemagic>
+							<savetype type="string">dexterity</savetype>
+							<type type="string">powersave</type>
+						</id-00002>
+						<id-00003>
+							<public />
+							<auto type="string">failure</auto>
+							<autokey type="string">default</autokey>
+							<durmod type="number">1</durmod>
+							<durunit type="string">minute</durunit>
+							<label type="string">Faerie Fire; (C); LIGHT: 0/10 light; @ADVATK; NOINVISIBLE</label>
+							<type type="string">effect</type>
+						</id-00003>
+					</actions>
+					<castingtime type="string">Action</castingtime>
+					<components type="string">V</components>
+					<description type="formattedtext">
+						<p>Objects in a 20-foot Cube within range are outlined in blue, green, or violet light (your choice). Each creature in the Cube is also outlined if it fails a Dexterity saving throw. For the duration, objects and affected creatures shed Dim Light in a 10-foot radius and can't benefit from the Invisible condition.</p>
+						<p>Attack rolls against an affected creature or object have Advantage if the attacker can see it.</p>
+					</description>
+					<duration type="string">Concentration, up to 1 minute</duration>
+					<group type="string">Spells (Magic Initiate (Druid))</group>
+					<level type="number">1</level>
+					<locked type="number">1</locked>
+					<name type="string">Faerie Fire</name>
+					<prepared type="number">1</prepared>
+					<range type="string">60 feet</range>
+					<ritual type="number">0</ritual>
+					<school type="string">Evocation</school>
+					<source type="string">Bard, Druid</source>
+					<version type="string">2024</version>
+				</id-00006>
+				<id-00007>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<autokey type="string">default</autokey>
+							<type type="string">cast</type>
+						</id-00001>
+					</actions>
+					<castingtime type="string">1 minute</castingtime>
+					<components type="string">V, S, M (two lodestones)</components>
+					<description type="formattedtext">
+						<p>This spell repairs a single break or tear in an object you touch, such as a broken chain link, two halves of a broken key, a torn cloak, or a leaking wineskin. As long as the break or tear is no larger than 1 foot in any dimension, you mend it, leaving no trace of the former damage.</p>
+						<p>This spell can physically repair a magic item, but it can't restore magic to such an object.</p>
+					</description>
+					<duration type="string">Instantaneous</duration>
+					<group type="string">Spells (Cleric)</group>
+					<level type="number">0</level>
+					<locked type="number">1</locked>
+					<name type="string">Mending</name>
+					<prepared type="number">0</prepared>
+					<range type="string">Touch</range>
+					<ritual type="number">0</ritual>
+					<school type="string">Transmutation</school>
+					<source type="string">Bard, Cleric, Druid, Sorcerer, Wizard</source>
+					<version type="string">2024</version>
+				</id-00007>
+				<id-00008>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<autokey type="string">default</autokey>
+							<targeting type="string">targets</targeting>
+							<targetingval type="number">1</targetingval>
+							<type type="string">cast</type>
+						</id-00001>
+						<id-00002>
+							<public />
+							<autokey type="string">default</autokey>
+							<savemagic type="number">1</savemagic>
+							<savetype type="string">dexterity</savetype>
+							<type type="string">powersave</type>
+						</id-00002>
+						<id-00003>
+							<public />
+							<autokey type="string">default</autokey>
+							<damagelist>
+								<public />
+								<id-00001>
+									<public />
+									<dice type="dice">d8</dice>
+									<scaledice type="dice">d8</scaledice>
+									<scalestat type="string">cantrip</scalestat>
+									<type type="string">radiant</type>
+								</id-00001>
+							</damagelist>
+							<type type="string">damage</type>
+						</id-00003>
+					</actions>
+					<castingtime type="string">Action</castingtime>
+					<components type="string">V, S</components>
+					<description type="formattedtext">
+						<p>Flame-like radiance descends on a creature that you can see within range. The target must succeed on a Dexterity saving throw or take 1d8 Radiant damage. The target gains no benefit from Half Cover or Three-Quarters Cover for this save.</p>
+						<p>
+							<b>Cantrip Upgrade. </b>The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8).</p>
+					</description>
+					<duration type="string">Instantaneous</duration>
+					<group type="string">Spells (Cleric)</group>
+					<level type="number">0</level>
+					<locked type="number">1</locked>
+					<name type="string">Sacred Flame</name>
+					<prepared type="number">0</prepared>
+					<range type="string">60 feet</range>
+					<ritual type="number">0</ritual>
+					<school type="string">Evocation</school>
+					<source type="string">Cleric</source>
+					<version type="string">2024</version>
+				</id-00008>
+				<id-00009>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<autokey type="string">default</autokey>
+							<type type="string">cast</type>
+						</id-00001>
+						<id-00002>
+							<public />
+							<autokey type="string">default</autokey>
+							<durmod type="number">1</durmod>
+							<durunit type="string">minute</durunit>
+							<label type="string">Thaumaturgy</label>
+							<targeting type="string">self</targeting>
+							<type type="string">effect</type>
+						</id-00002>
+					</actions>
+					<castingtime type="string">Action</castingtime>
+					<components type="string">V</components>
+					<description type="formattedtext">
+						<p>You manifest a minor wonder within range. You create one of the effects below within range. If you cast this spell multiple times, you can have up to three of its 1-minute effects active at a time.</p>
+						<p>
+							<b>Altered Eyes. </b>You alter the appearance of your eyes for 1 minute.</p>
+						<p>
+							<b>Booming Voice. </b>Your voice booms up to three times as loud as normal for 1 minute. For the duration, you have Advantage on Charisma (Intimidation) checks.</p>
+						<p>
+							<b>Fire Play. </b>You cause flames to flicker, brighten, dim, or change color for 1 minute.</p>
+						<p>
+							<b>Invisible Hand. </b>You instantaneously cause an unlocked door or window to fly open or slam shut.</p>
+						<p>
+							<b>Phantom Sound. </b>You create an instantaneous sound that originates from a point of your choice within range, such as a rumble of thunder, the cry of a raven, or ominous whispers.</p>
+						<p>
+							<b>Tremors. </b>You cause harmless tremors in the ground for 1 minute.</p>
+					</description>
+					<duration type="string">Up to 1 minute</duration>
+					<group type="string">Spells (Cleric)</group>
+					<level type="number">0</level>
+					<locked type="number">1</locked>
+					<name type="string">Thaumaturgy</name>
+					<prepared type="number">0</prepared>
+					<range type="string">30 feet</range>
+					<ritual type="number">0</ritual>
+					<school type="string">Transmutation</school>
+					<source type="string">Cleric</source>
+					<version type="string">2024</version>
+				</id-00009>
+				<id-00010>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<allowupcast type="number">1</allowupcast>
+							<autokey type="string">default</autokey>
+							<targeting type="string">targets</targeting>
+							<targetingval type="number">3</targetingval>
+							<targetscalestat type="string">upcast</targetscalestat>
+							<type type="string">cast</type>
+						</id-00001>
+						<id-00002>
+							<public />
+							<autokey type="string">default</autokey>
+							<durmod type="number">1</durmod>
+							<durunit type="string">minute</durunit>
+							<label type="string">Bless; (C); ATK: 1d4; SAVE: 1d4</label>
+							<type type="string">effect</type>
+						</id-00002>
+					</actions>
+					<castingtime type="string">Action</castingtime>
+					<components type="string">V, S, M (a Holy Symbol worth 5+ GP)</components>
+					<description type="formattedtext">
+						<p>You bless up to three creatures within range. Whenever a target makes an attack roll or a saving throw before the spell ends, the target adds 1d4 to the attack roll or save.</p>
+						<p>
+							<b>Using a Higher-Level Spell Slot. </b>You can target one additional creature for each spell slot level above 1.</p>
+					</description>
+					<duration type="string">Concentration, up to 1 minute</duration>
+					<group type="string">Spells (Cleric)</group>
+					<level type="number">1</level>
+					<locked type="number">1</locked>
+					<name type="string">Bless</name>
+					<prepared type="number">1</prepared>
+					<range type="string">30 feet</range>
+					<ritual type="number">0</ritual>
+					<school type="string">Enchantment</school>
+					<source type="string">Cleric, Paladin</source>
+					<version type="string">2024</version>
+				</id-00010>
+				<id-00011>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<allowupcast type="number">1</allowupcast>
+							<autokey type="string">default</autokey>
+							<targeting type="string">targets</targeting>
+							<targetingval type="number">1</targetingval>
+							<type type="string">cast</type>
+						</id-00001>
+						<id-00002>
+							<public />
+							<autokey type="string">default</autokey>
+							<heallist>
+								<public />
+								<id-00001>
+									<public />
+									<dice type="dice">2d8</dice>
+									<scaledice type="dice">2d8</scaledice>
+									<scalestat type="string">upcast</scalestat>
+									<stat type="string">base</stat>
+								</id-00001>
+							</heallist>
+							<type type="string">heal</type>
+						</id-00002>
+					</actions>
+					<castingtime type="string">Action</castingtime>
+					<components type="string">V, S</components>
+					<description type="formattedtext">
+						<p>A creature you touch regains a number of Hit Points equal to 2d8 plus your spellcasting ability modifier.</p>
+						<p>
+							<b>Using a Higher-Level Spell Slot. </b>The healing increases by 2d8 for each spell slot level above 1.</p>
+					</description>
+					<duration type="string">Instantaneous</duration>
+					<group type="string">Spells (Cleric)</group>
+					<level type="number">1</level>
+					<locked type="number">1</locked>
+					<name type="string">Cure Wounds</name>
+					<prepared type="number">1</prepared>
+					<range type="string">Touch</range>
+					<ritual type="number">0</ritual>
+					<school type="string">Abjuration</school>
+					<source type="string">Bard, Cleric, Druid, Paladin, Ranger</source>
+					<version type="string">2024</version>
+				</id-00011>
+				<id-00012>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<allowupcast type="number">1</allowupcast>
+							<autokey type="string">default</autokey>
+							<targeting type="string">targets</targeting>
+							<targetingval type="number">1</targetingval>
+							<type type="string">cast</type>
+						</id-00001>
+						<id-00002>
+							<public />
+							<autokey type="string">default</autokey>
+							<heallist>
+								<public />
+								<id-00001>
+									<public />
+									<dice type="dice">2d4</dice>
+									<scaledice type="dice">2d4</scaledice>
+									<scalestat type="string">upcast</scalestat>
+									<stat type="string">base</stat>
+								</id-00001>
+							</heallist>
+							<type type="string">heal</type>
+						</id-00002>
+					</actions>
+					<castingtime type="string">Bonus Action</castingtime>
+					<components type="string">V</components>
+					<description type="formattedtext">
+						<p>A creature of your choice that you can see within range regains Hit Points equal to 2d4 plus your spellcasting ability modifier.</p>
+						<p>
+							<b>Using a Higher-Level Spell Slot. </b>The healing increases by 2d4 for each spell slot level above 1.</p>
+					</description>
+					<duration type="string">Instantaneous</duration>
+					<group type="string">Spells (Cleric)</group>
+					<level type="number">1</level>
+					<locked type="number">1</locked>
+					<name type="string">Healing Word</name>
+					<prepared type="number">1</prepared>
+					<range type="string">60 feet</range>
+					<ritual type="number">0</ritual>
+					<school type="string">Abjuration</school>
+					<source type="string">Bard, Cleric, Druid</source>
+					<version type="string">2024</version>
+				</id-00012>
+				<id-00013>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<autokey type="string">default</autokey>
+							<targeting type="string">targets</targeting>
+							<targetingval type="number">1</targetingval>
+							<type type="string">cast</type>
+						</id-00001>
+						<id-00002>
+							<public />
+							<autokey type="string">default</autokey>
+							<durmod type="number">10</durmod>
+							<durunit type="string">minute</durunit>
+							<label type="string">Shield of Faith; (C); AC: 2</label>
+							<type type="string">effect</type>
+						</id-00002>
+					</actions>
+					<castingtime type="string">Bonus Action</castingtime>
+					<components type="string">V, S, M (a prayer scroll)</components>
+					<description type="formattedtext">
+						<p>A shimmering field surrounds a creature of your choice within range, granting it a +2 bonus to AC for the duration.</p>
+					</description>
+					<duration type="string">Concentration, up to 10 minutes</duration>
+					<group type="string">Spells (Cleric)</group>
+					<level type="number">1</level>
+					<locked type="number">1</locked>
+					<name type="string">Shield of Faith</name>
+					<prepared type="number">1</prepared>
+					<range type="string">60 feet</range>
+					<ritual type="number">0</ritual>
+					<school type="string">Abjuration</school>
+					<source type="string">Cleric, Paladin</source>
+					<version type="string">2024</version>
+				</id-00013>
+				<id-00014>
+					<public />
+					<actions>
+						<public />
+					</actions>
+					<description type="formattedtext">
+						<p>You can channel divine energy directly from the Outer Planes to fuel magical effects. You start with two such effects: Divine Spark and Turn Undead, each of which is described below. Each time you use this class's Channel Divinity, choose which Channel Divinity effect from this class to create. You gain additional effect options at higher Cleric levels.</p>
+						<p>You can use this class's Channel Divinity twice. You regain one of its expended uses when you finish a Short Rest, and you regain all expended uses when you finish a Long Rest. You gain additional uses when you reach certain Cleric levels, as shown in the Channel Divinity column of the Cleric Features table.</p>
+						<p>If a Channel Divinity effect requires a saving throw, the DC equals the spell save DC from this class's Spellcasting feature.</p>
+						<p>
+							<b>
+								<i>Divine Spark. </i>
+							</b>As a Magic action, you point your Holy Symbol at another creature you can see within 30 feet of yourself and focus divine energy at it. Roll 1d8 and add your Wisdom modifier. You either restore Hit Points to the creature equal to that total or force the creature to make a Constitution saving throw. On a failed save, the creature takes Necrotic or Radiant damage (your choice) equal to that total. On a successful save, the creature takes half as much damage (round down).</p>
+						<p>You roll an additional d8 when you reach Cleric levels 7 (2d8), 13 (3d8), and 18 (4d8).</p>
+						<p>
+							<b>
+								<i>Turn Undead. </i>
+							</b>As a Magic action, you present your Holy Symbol and censure Undead creatures. Each Undead of your choice within 30 feet of you must make a Wisdom saving throw. If the creature fails its save, it has the Frightened and Incapacitated conditions for 1 minute. For that duration, it tries to move as far from you as it can on its turns. This effect ends early on the creature if it takes any damage, if you have the Incapacitated condition, or if you die.</p>
+					</description>
+					<group type="string">Channel Divinity (Cleric)</group>
+					<level type="number">0</level>
+					<locked type="number">1</locked>
+					<name type="string">Channel Divinity</name>
+					<prepared type="number">2</prepared>
+					<usesperiod type="string">dual</usesperiod>
+					<version type="string">2024</version>
+				</id-00014>
+				<id-00015>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<savemagic type="number">1</savemagic>
+							<savetype type="string">wisdom</savetype>
+							<type type="string">powersave</type>
+						</id-00001>
+						<id-00002>
+							<public />
+							<durmod type="number">1</durmod>
+							<durunit type="string">minute</durunit>
+							<label type="string">Channel Divinity (Turn Undead); Frightened; Incapacitated</label>
+							<type type="string">effect</type>
+						</id-00002>
+					</actions>
+					<description type="formattedtext">
+						<p>You can channel divine energy directly from the Outer Planes to fuel magical effects. You start with two such effects: Divine Spark and Turn Undead, each of which is described below. Each time you use this class's Channel Divinity, choose which Channel Divinity effect from this class to create. You gain additional effect options at higher Cleric levels.</p>
+						<p>You can use this class's Channel Divinity twice. You regain one of its expended uses when you finish a Short Rest, and you regain all expended uses when you finish a Long Rest. You gain additional uses when you reach certain Cleric levels, as shown in the Channel Divinity column of the Cleric Features table.</p>
+						<p>If a Channel Divinity effect requires a saving throw, the DC equals the spell save DC from this class's Spellcasting feature.</p>
+						<p>
+							<b>
+								<i>Divine Spark. </i>
+							</b>As a Magic action, you point your Holy Symbol at another creature you can see within 30 feet of yourself and focus divine energy at it. Roll 1d8 and add your Wisdom modifier. You either restore Hit Points to the creature equal to that total or force the creature to make a Constitution saving throw. On a failed save, the creature takes Necrotic or Radiant damage (your choice) equal to that total. On a successful save, the creature takes half as much damage (round down).</p>
+						<p>You roll an additional d8 when you reach Cleric levels 7 (2d8), 13 (3d8), and 18 (4d8).</p>
+						<p>
+							<b>
+								<i>Turn Undead. </i>
+							</b>As a Magic action, you present your Holy Symbol and censure Undead creatures. Each Undead of your choice within 30 feet of you must make a Wisdom saving throw. If the creature fails its save, it has the Frightened and Incapacitated conditions for 1 minute. For that duration, it tries to move as far from you as it can on its turns. This effect ends early on the creature if it takes any damage, if you have the Incapacitated condition, or if you die.</p>
+					</description>
+					<group type="string">Channel Divinity (Cleric)</group>
+					<level type="number">0</level>
+					<locked type="number">1</locked>
+					<name type="string">Turn Undead</name>
+					<prepared type="number">0</prepared>
+					<version type="string">2024</version>
+				</id-00015>
+				<id-00016>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<heallist>
+								<public />
+								<id-00001>
+									<public />
+									<dice type="dice">d8</dice>
+									<stat type="string">wisdom</stat>
+								</id-00001>
+							</heallist>
+							<type type="string">heal</type>
+						</id-00001>
+						<id-00002>
+							<public />
+							<onmissdamage type="string">half</onmissdamage>
+							<savemagic type="number">1</savemagic>
+							<savetype type="string">constitution</savetype>
+							<type type="string">powersave</type>
+						</id-00002>
+						<id-00003>
+							<public />
+							<damagelist>
+								<public />
+								<id-00001>
+									<public />
+									<dice type="dice">d8</dice>
+									<stat type="string">wisdom</stat>
+									<type type="string">necrotic</type>
+								</id-00001>
+							</damagelist>
+							<type type="string">damage</type>
+						</id-00003>
+						<id-00004>
+							<public />
+							<damagelist>
+								<public />
+								<id-00001>
+									<public />
+									<dice type="dice">d8</dice>
+									<stat type="string">wisdom</stat>
+									<type type="string">radiant</type>
+								</id-00001>
+							</damagelist>
+							<type type="string">damage</type>
+						</id-00004>
+					</actions>
+					<description type="formattedtext">
+						<p>You can channel divine energy directly from the Outer Planes to fuel magical effects. You start with two such effects: Divine Spark and Turn Undead, each of which is described below. Each time you use this class's Channel Divinity, choose which Channel Divinity effect from this class to create. You gain additional effect options at higher Cleric levels.</p>
+						<p>You can use this class's Channel Divinity twice. You regain one of its expended uses when you finish a Short Rest, and you regain all expended uses when you finish a Long Rest. You gain additional uses when you reach certain Cleric levels, as shown in the Channel Divinity column of the Cleric Features table.</p>
+						<p>If a Channel Divinity effect requires a saving throw, the DC equals the spell save DC from this class's Spellcasting feature.</p>
+						<p>
+							<b>
+								<i>Divine Spark. </i>
+							</b>As a Magic action, you point your Holy Symbol at another creature you can see within 30 feet of yourself and focus divine energy at it. Roll 1d8 and add your Wisdom modifier. You either restore Hit Points to the creature equal to that total or force the creature to make a Constitution saving throw. On a failed save, the creature takes Necrotic or Radiant damage (your choice) equal to that total. On a successful save, the creature takes half as much damage (round down).</p>
+						<p>You roll an additional d8 when you reach Cleric levels 7 (2d8), 13 (3d8), and 18 (4d8).</p>
+						<p>
+							<b>
+								<i>Turn Undead. </i>
+							</b>As a Magic action, you present your Holy Symbol and censure Undead creatures. Each Undead of your choice within 30 feet of you must make a Wisdom saving throw. If the creature fails its save, it has the Frightened and Incapacitated conditions for 1 minute. For that duration, it tries to move as far from you as it can on its turns. This effect ends early on the creature if it takes any damage, if you have the Incapacitated condition, or if you die.</p>
+					</description>
+					<group type="string">Channel Divinity (Cleric)</group>
+					<level type="number">0</level>
+					<locked type="number">1</locked>
+					<name type="string">Divine Spark</name>
+					<prepared type="number">0</prepared>
+					<version type="string">2024</version>
+				</id-00016>
+				<id-00017>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<allowupcast type="number">1</allowupcast>
+							<autokey type="string">default</autokey>
+							<targeting type="string">targets</targeting>
+							<targetingval type="number">3</targetingval>
+							<targetscalestat type="string">upcast</targetscalestat>
+							<type type="string">cast</type>
+						</id-00001>
+						<id-00002>
+							<public />
+							<autokey type="string">default</autokey>
+							<savemagic type="number">1</savemagic>
+							<savetype type="string">charisma</savetype>
+							<type type="string">powersave</type>
+						</id-00002>
+						<id-00003>
+							<public />
+							<auto type="string">failure</auto>
+							<autokey type="string">default</autokey>
+							<durmod type="number">1</durmod>
+							<durunit type="string">minute</durunit>
+							<label type="string">Bane; (C); ATK: -1d4; SAVE: -1d4</label>
+							<type type="string">effect</type>
+						</id-00003>
+					</actions>
+					<castingtime type="string">Action</castingtime>
+					<components type="string">V, S, M (a drop of blood)</components>
+					<description type="formattedtext">
+						<p>Up to three creatures of your choice that you can see within range must each make a Charisma saving throw. Whenever a target that fails this save makes an attack roll or a saving throw before the spell ends, the target must subtract 1d4 from the attack roll or save.</p>
+						<p>
+							<b>Using a Higher-Level Spell Slot. </b>You can target one additional creature for each spell slot level above 1.</p>
+					</description>
+					<duration type="string">Concentration, up to 1 minute</duration>
+					<group type="string">Spells (Cleric)</group>
+					<level type="number">1</level>
+					<locked type="number">1</locked>
+					<name type="string">Bane</name>
+					<prepared type="number">1</prepared>
+					<range type="string">30 feet</range>
+					<ritual type="number">0</ritual>
+					<school type="string">Enchantment</school>
+					<source type="string">Bard, Cleric, Warlock</source>
+					<version type="string">2024</version>
+				</id-00017>
+				<id-00018>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<heallist>
+								<public />
+								<id-00001>
+									<public />
+								</id-00001>
+							</heallist>
+							<type type="string">heal</type>
+						</id-00001>
+						<id-00002>
+							<public />
+							<heallist>
+								<public />
+								<id-00001>
+									<public />
+								</id-00001>
+							</heallist>
+							<type type="string">heal</type>
+						</id-00002>
+						<id-00003>
+							<public />
+							<heallist>
+								<public />
+								<id-00001>
+									<public />
+								</id-00001>
+							</heallist>
+							<type type="string">heal</type>
+						</id-00003>
+						<id-00004>
+							<public />
+							<heallist>
+								<public />
+								<id-00001>
+									<public />
+								</id-00001>
+							</heallist>
+							<type type="string">heal</type>
+						</id-00004>
+						<id-00005>
+							<public />
+							<heallist>
+								<public />
+								<id-00001>
+									<public />
+								</id-00001>
+							</heallist>
+							<type type="string">heal</type>
+						</id-00005>
+						<id-00006>
+							<public />
+							<heallist>
+								<public />
+								<id-00001>
+									<public />
+								</id-00001>
+							</heallist>
+							<type type="string">heal</type>
+						</id-00006>
+						<id-00007>
+							<public />
+							<heallist>
+								<public />
+								<id-00001>
+									<public />
+								</id-00001>
+							</heallist>
+							<type type="string">heal</type>
+						</id-00007>
+						<id-00008>
+							<public />
+							<heallist>
+								<public />
+								<id-00001>
+									<public />
+								</id-00001>
+							</heallist>
+							<type type="string">heal</type>
+						</id-00008>
+						<id-00009>
+							<public />
+							<heallist>
+								<public />
+								<id-00001>
+									<public />
+								</id-00001>
+							</heallist>
+							<type type="string">heal</type>
+						</id-00009>
+					</actions>
+					<description type="formattedtext">
+						<p>When a spell you cast with a spell slot restores Hit Points to a creature, that creature regains additional Hit Points on the turn you cast the spell. The additional Hit Points equal 2 plus the spell slot&#8217;s level.</p>
+					</description>
+					<group type="string">Class (Cleric)</group>
+					<level type="number">0</level>
+					<locked type="number">1</locked>
+					<name type="string">Disciple of Life</name>
+					<prepared type="number">0</prepared>
+					<version type="string">2024</version>
+				</id-00018>
+				<id-00019>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<allowupcast type="number">1</allowupcast>
+							<autokey type="string">default</autokey>
+							<targeting type="string">targets</targeting>
+							<targetingval type="number">3</targetingval>
+							<type type="string">cast</type>
+						</id-00001>
+						<id-00002>
+							<public />
+							<autokey type="string">default</autokey>
+							<heallist>
+								<public />
+								<id-00001>
+									<public />
+									<bonus type="number">5</bonus>
+									<scalebonus type="number">5</scalebonus>
+									<scalestat type="string">upcast</scalestat>
+								</id-00001>
+							</heallist>
+							<healtype type="string">temp</healtype>
+							<type type="string">heal</type>
+						</id-00002>
+					</actions>
+					<castingtime type="string">Action</castingtime>
+					<components type="string">V, S, M (a strip of white cloth)</components>
+					<description type="formattedtext">
+						<p>Choose up to three creatures within range. Each target&#8217;s Hit Point maximum and current Hit Points increase by 5 for the duration.</p>
+						<p>
+							<b>Using a Higher-Level Spell Slot. </b>Each target&#8217;s Hit Points increase by 5 for each spell slot level above 2.</p>
+					</description>
+					<duration type="string">8 hours</duration>
+					<group type="string">Spells (Cleric)</group>
+					<level type="number">2</level>
+					<locked type="number">1</locked>
+					<name type="string">Aid</name>
+					<prepared type="number">0</prepared>
+					<range type="string">30 feet</range>
+					<ritual type="number">1</ritual>
+					<school type="string">Abjuration</school>
+					<source type="string">Bard, Cleric, Druid, Paladin, Ranger</source>
+					<version type="string">2024</version>
+				</id-00019>
+				<id-00020>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<allowupcast type="number">1</allowupcast>
+							<autokey type="string">default</autokey>
+							<targeting type="string">targets</targeting>
+							<targetingval type="number">3</targetingval>
+							<targetscalestat type="string">upcast</targetscalestat>
+							<type type="string">cast</type>
+						</id-00001>
+						<id-00002>
+							<public />
+							<autokey type="string">default</autokey>
+							<durmod type="number">1</durmod>
+							<durunit type="string">minute</durunit>
+							<label type="string">Bless; (C); ATK: 1d4; SAVE: 1d4</label>
+							<type type="string">effect</type>
+						</id-00002>
+					</actions>
+					<castingtime type="string">Action</castingtime>
+					<components type="string">V, S, M (a Holy Symbol worth 5+ GP)</components>
+					<description type="formattedtext">
+						<p>You bless up to three creatures within range. Whenever a target makes an attack roll or a saving throw before the spell ends, the target adds 1d4 to the attack roll or save.</p>
+						<p>
+							<b>Using a Higher-Level Spell Slot. </b>You can target one additional creature for each spell slot level above 1.</p>
+					</description>
+					<duration type="string">Concentration, up to 1 minute</duration>
+					<group type="string">Spells (Cleric)</group>
+					<level type="number">1</level>
+					<locked type="number">1</locked>
+					<name type="string">Bless</name>
+					<prepared type="number">0</prepared>
+					<range type="string">30 feet</range>
+					<ritual type="number">0</ritual>
+					<school type="string">Enchantment</school>
+					<source type="string">Cleric, Paladin</source>
+					<version type="string">2024</version>
+				</id-00020>
+				<id-00021>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<allowupcast type="number">1</allowupcast>
+							<autokey type="string">default</autokey>
+							<targeting type="string">targets</targeting>
+							<targetingval type="number">1</targetingval>
+							<type type="string">cast</type>
+						</id-00001>
+						<id-00002>
+							<public />
+							<autokey type="string">default</autokey>
+							<heallist>
+								<public />
+								<id-00001>
+									<public />
+									<dice type="dice">2d8</dice>
+									<scaledice type="dice">2d8</scaledice>
+									<scalestat type="string">upcast</scalestat>
+									<stat type="string">base</stat>
+								</id-00001>
+							</heallist>
+							<type type="string">heal</type>
+						</id-00002>
+					</actions>
+					<castingtime type="string">Action</castingtime>
+					<components type="string">V, S</components>
+					<description type="formattedtext">
+						<p>A creature you touch regains a number of Hit Points equal to 2d8 plus your spellcasting ability modifier.</p>
+						<p>
+							<b>Using a Higher-Level Spell Slot. </b>The healing increases by 2d8 for each spell slot level above 1.</p>
+					</description>
+					<duration type="string">Instantaneous</duration>
+					<group type="string">Spells (Cleric)</group>
+					<level type="number">1</level>
+					<locked type="number">1</locked>
+					<name type="string">Cure Wounds</name>
+					<prepared type="number">0</prepared>
+					<range type="string">Touch</range>
+					<ritual type="number">0</ritual>
+					<school type="string">Abjuration</school>
+					<source type="string">Bard, Cleric, Druid, Paladin, Ranger</source>
+					<version type="string">2024</version>
+				</id-00021>
+				<id-00022>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<autokey type="string">default</autokey>
+							<targeting type="string">targets</targeting>
+							<targetingval type="number">1</targetingval>
+							<type type="string">cast</type>
+						</id-00001>
+					</actions>
+					<castingtime type="string">Bonus Action</castingtime>
+					<components type="string">V, S</components>
+					<description type="formattedtext">
+						<p>You touch a creature and end one condition on it: Blinded, Deafened, Paralyzed, or Poisoned.</p>
+					</description>
+					<duration type="string">Instantaneous</duration>
+					<group type="string">Spells (Cleric)</group>
+					<level type="number">2</level>
+					<locked type="number">1</locked>
+					<name type="string">Lesser Restoration</name>
+					<prepared type="number">0</prepared>
+					<range type="string">Touch</range>
+					<ritual type="number">0</ritual>
+					<school type="string">Abjuration</school>
+					<source type="string">Bard, Cleric, Druid, Paladin, Ranger</source>
+					<version type="string">2024</version>
+				</id-00022>
+				<id-00023>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<heallist>
+								<public />
+								<id-00001>
+									<public />
+									<stat type="string">cleric</stat>
+									<statmult type="number">5</statmult>
+								</id-00001>
+							</heallist>
+							<type type="string">heal</type>
+						</id-00001>
+					</actions>
+					<description type="formattedtext">
+						<p>As a Magic action, you present your Holy Symbol and expend a use of your Channel Divinity to evoke healing energy that can restore a number of Hit Points equal to five times your Cleric level. Choose Bloodied creatures within 30 feet of yourself (which can include you), and divide those Hit Points among them. This feature can restore a creature to no more than half its Hit Point maximum.</p>
+					</description>
+					<group type="string">Channel Divinity (Cleric)</group>
+					<level type="number">0</level>
+					<locked type="number">1</locked>
+					<name type="string">Preserve Life</name>
+					<prepared type="number">0</prepared>
+					<version type="string">2024</version>
+				</id-00023>
+				<id-00024>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<allowupcast type="number">1</allowupcast>
+							<autokey type="string">default</autokey>
+							<targeting type="string">self</targeting>
+							<type type="string">cast</type>
+						</id-00001>
+						<id-00002>
+							<public />
+							<autokey type="string">default</autokey>
+							<durmod type="number">1</durmod>
+							<durunit type="string">minute</durunit>
+							<label type="string">Spiritual Weapon; (C)</label>
+							<targeting type="string">self</targeting>
+							<type type="string">effect</type>
+						</id-00002>
+						<id-00003>
+							<public />
+							<autokey type="string">attack</autokey>
+							<type type="string">cast</type>
+						</id-00003>
+						<id-00004>
+							<public />
+							<atktype type="string">melee</atktype>
+							<autokey type="string">attack</autokey>
+							<type type="string">attack</type>
+						</id-00004>
+						<id-00005>
+							<public />
+							<auto type="string">hit</auto>
+							<autokey type="string">attack</autokey>
+							<damagelist>
+								<public />
+								<id-00001>
+									<public />
+									<dice type="dice">d8</dice>
+									<scaledice type="dice">d8</scaledice>
+									<scalestat type="string">upcast</scalestat>
+									<stat type="string">base</stat>
+									<type type="string">force</type>
+								</id-00001>
+							</damagelist>
+							<type type="string">damage</type>
+						</id-00005>
+					</actions>
+					<castingtime type="string">Bonus Action</castingtime>
+					<components type="string">V, S</components>
+					<description type="formattedtext">
+						<p>You create a floating, spectral force that resembles a weapon of your choice and lasts for the duration. The force appears within range in a space of your choice, and you can immediately make one melee spell attack against one creature within 5 feet of the force. On a hit, the target takes Force damage equal to 1d8 plus your spellcasting ability modifier.</p>
+						<p>As a Bonus Action on your later turns, you can move the force up to 20 feet and repeat the attack against a creature within 5 feet of it.</p>
+						<p>
+							<b>Using a Higher-Level Spell Slot. </b>The damage increases by 1d8 for every slot level above 2.</p>
+					</description>
+					<duration type="string">Concentration, up to 1 minute</duration>
+					<group type="string">Spells (Cleric)</group>
+					<level type="number">2</level>
+					<locked type="number">1</locked>
+					<name type="string">Spiritual Weapon</name>
+					<prepared type="number">1</prepared>
+					<range type="string">60 feet</range>
+					<ritual type="number">0</ritual>
+					<school type="string">Evocation</school>
+					<source type="string">Cleric</source>
+					<version type="string">2024</version>
+				</id-00024>
+				<id-00025>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<autokey type="string">default</autokey>
+							<choicelist>
+								<public />
+								<id-00001>
+									<public />
+									<options type="string">acrobatics|animalhandling|arcana|athletics|deception|history|insight|intimidation|investigation|medicine|nature|perception|performance|persuasion|religion|sleightofhand|stealth|survival</options>
+									<tag type="string">SKILL</tag>
+								</id-00001>
+							</choicelist>
+							<targeting type="string">targets</targeting>
+							<targetingval type="number">1</targetingval>
+							<type type="string">cast</type>
+						</id-00001>
+						<id-00002>
+							<public />
+							<autokey type="string">default</autokey>
+							<durmod type="number">1</durmod>
+							<durunit type="string">minute</durunit>
+							<label type="string">Guidance; (C); SKILL: 1d4 [SKILL]</label>
+							<type type="string">effect</type>
+						</id-00002>
+					</actions>
+					<castingtime type="string">Action</castingtime>
+					<components type="string">V, S</components>
+					<description type="formattedtext">
+						<p>You touch a willing creature and choose a skill. Until the spell ends, the creature adds 1d4 to any ability check using the chosen skill.</p>
+					</description>
+					<duration type="string">Concentration, up to 1 minute</duration>
+					<group type="string">Spells (Cleric)</group>
+					<level type="number">0</level>
+					<locked type="number">1</locked>
+					<name type="string">Guidance</name>
+					<prepared type="number">0</prepared>
+					<range type="string">Touch</range>
+					<ritual type="number">0</ritual>
+					<school type="string">Divination</school>
+					<source type="string">Cleric, Druid</source>
+					<version type="string">2024</version>
+				</id-00025>
+				<id-00026>
+					<public />
+					<actions>
+						<public />
+						<id-00001>
+							<public />
+							<allowupcast type="number">1</allowupcast>
+							<autokey type="string">default</autokey>
+							<targeting type="string">targets</targeting>
+							<targetingval type="number">5</targetingval>
+							<type type="string">cast</type>
+						</id-00001>
+						<id-00002>
+							<public />
+							<autokey type="string">default</autokey>
+							<heallist>
+								<public />
+								<id-00001>
+									<public />
+									<dice type="dice">2d8</dice>
+									<scaledice type="dice">d8</scaledice>
+									<scalestat type="string">upcast</scalestat>
+								</id-00001>
+							</heallist>
+							<type type="string">heal</type>
+						</id-00002>
+					</actions>
+					<castingtime type="string">10 minutes</castingtime>
+					<components type="string">V</components>
+					<description type="formattedtext">
+						<p>Up to five creatures of your choice who remain within range for the spell's entire casting gain the benefits of a Short Rest and also regain 2d8 Hit Points. A creature can't be affected by this spell again until that creature finishes a Long Rest.</p>
+						<p>
+							<b>Using a Higher-Level Spell Slot. </b>The healing increases by 1d8 for each spell slot level above 2.</p>
+					</description>
+					<duration type="string">Instantaneous</duration>
+					<group type="string">Spells (Cleric)</group>
+					<level type="number">2</level>
+					<locked type="number">1</locked>
+					<name type="string">Prayer of Healing</name>
+					<prepared type="number">1</prepared>
+					<range type="string">30 feet</range>
+					<ritual type="number">0</ritual>
+					<school type="string">Abjuration</school>
+					<source type="string">Cleric, Paladin</source>
+					<version type="string">2024</version>
+				</id-00026>
+			</powers>
+			<profbonus type="number">2</profbonus>
+			<proficiencylist>
+				<public />
+				<id-00001>
+					<public />
+					<name type="string">Tool: Calligrapher's Supplies</name>
+				</id-00001>
+				<id-00002>
+					<public />
+					<name type="string">Armor: Light</name>
+				</id-00002>
+				<id-00003>
+					<public />
+					<name type="string">Armor: Medium</name>
+				</id-00003>
+				<id-00004>
+					<public />
+					<name type="string">Armor: Shields</name>
+				</id-00004>
+				<id-00005>
+					<public />
+					<name type="string">Weapon: Simple</name>
+				</id-00005>
+				<id-00006>
+					<public />
+					<name type="string">Armor: Heavy</name>
+				</id-00006>
+				<id-00007>
+					<public />
+					<name type="string">Weapon: Martial</name>
+				</id-00007>
+			</proficiencylist>
+			<race type="string">Human</race>
+			<racelink type="windowreference">
+				<class>reference_race</class>
+				<recordname>race.id-00007@DNDSRD521PLAYER</recordname>
+			</racelink>
+			<racename type="string">Human</racename>
+			<raceversion type="string">2024</raceversion>
+			<size type="string">Medium</size>
+			<skilllist>
+				<public />
+				<id-00001>
+					<public />
+					<name type="string">Perception</name>
+					<stat type="string">wisdom</stat>
+				</id-00001>
+				<id-00002>
+					<public />
+					<name type="string">Arcana</name>
+					<prof type="number">1</prof>
+					<stat type="string">intelligence</stat>
+				</id-00002>
+				<id-00003>
+					<public />
+					<name type="string">History</name>
+					<prof type="number">1</prof>
+					<stat type="string">intelligence</stat>
+				</id-00003>
+				<id-00004>
+					<public />
+					<name type="string">Athletics</name>
+					<prof type="number">1</prof>
+					<stat type="string">strength</stat>
+				</id-00004>
+				<id-00005>
+					<public />
+					<name type="string">Medicine</name>
+					<prof type="number">1</prof>
+					<stat type="string">wisdom</stat>
+				</id-00005>
+				<id-00006>
+					<public />
+					<name type="string">Religion</name>
+					<prof type="number">1</prof>
+					<stat type="string">intelligence</stat>
+				</id-00006>
+			</skilllist>
+			<speed>
+				<public />
+				<armor type="number">0</armor>
+				<base type="number">30</base>
+				<misc type="number">0</misc>
+				<temporary type="number">0</temporary>
+				<total type="number">30</total>
+			</speed>
+			<temp>
+				<public />
+			</temp>
+			<token type="token">portrait_id-00002_token</token>
+			<traitlist>
+				<public />
+				<id-00001>
+					<public />
+					<locked type="number">1</locked>
+					<name type="string">Resourceful</name>
+					<text type="formattedtext">
+						<p>You gain Heroic Inspiration whenever you finish a Long Rest.</p>
+					</text>
+				</id-00001>
+				<id-00002>
+					<public />
+					<locked type="number">1</locked>
+					<name type="string">Skillful</name>
+					<text type="formattedtext">
+						<p>You gain proficiency in one skill of your choice.</p>
+					</text>
+				</id-00002>
+				<id-00003>
+					<public />
+					<locked type="number">1</locked>
+					<name type="string">Versatile</name>
+					<text type="formattedtext">
+						<p>You gain an Origin Feat of your choice (see Chapter 5). Skilled is recommended.</p>
+					</text>
+				</id-00003>
+			</traitlist>
+			<weaponlist>
+				<public />
+				<id-00001>
+					<public />
+					<attackbonus type="number">0</attackbonus>
+					<carried type="number">1</carried>
+					<damagelist>
+						<public />
+						<id-00001>
+							<public />
+							<bonus type="number">0</bonus>
+							<dice type="dice">d6</dice>
+							<stat type="string">base</stat>
+							<type type="string">bludgeoning</type>
+						</id-00001>
+					</damagelist>
+					<handling type="number">0</handling>
+					<isidentified type="number">1</isidentified>
+					<mastery type="string">Sap</mastery>
+					<name type="string">Mace</name>
+					<properties type="string">-</properties>
+					<shortcut type="windowreference">
+						<class>item</class>
+						<recordname>....inventorylist.id-00003</recordname>
+					</shortcut>
+					<type type="number">0</type>
+				</id-00001>
+				<id-00002>
+					<public />
+					<attackbonus type="number">0</attackbonus>
+					<carried type="number">2</carried>
+					<damagelist>
+						<public />
+						<id-00001>
+							<public />
+							<bonus type="number">0</bonus>
+							<dice type="dice">d4</dice>
+							<stat type="string">base</stat>
+							<type type="string">bludgeoning</type>
+						</id-00001>
+					</damagelist>
+					<handling type="number">0</handling>
+					<isidentified type="number">1</isidentified>
+					<mastery type="string">Slow</mastery>
+					<name type="string">Club</name>
+					<properties type="string">Light</properties>
+					<shortcut type="windowreference">
+						<class>item</class>
+						<recordname>....inventorylist.id-00013</recordname>
+					</shortcut>
+					<type type="number">0</type>
+				</id-00002>
+			</weaponlist>
+		</id-00002>
+	</charsheet>
+	<class />
+	<combattracker>
+		<public />
+		<list>
+			<public />
+			<id-00001>
+				<public />
+				<abilities>
+					<public />
+					<charisma>
+						<public />
+						<score type="number">12</score>
+					</charisma>
+					<constitution>
+						<public />
+						<score type="number">16</score>
+					</constitution>
+					<dexterity>
+						<public />
+						<score type="number">10</score>
+					</dexterity>
+					<intelligence>
+						<public />
+						<score type="number">9</score>
+					</intelligence>
+					<strength>
+						<public />
+						<score type="number">13</score>
+					</strength>
+					<wisdom>
+						<public />
+						<score type="number">18</score>
+					</wisdom>
+				</abilities>
+				<ac type="number">18</ac>
+				<active type="number">0</active>
+				<deathsavefail type="number">0</deathsavefail>
+				<deathsavesuccess type="number">0</deathsavesuccess>
+				<effects>
+					<public />
+					<id-00001>
+						<public />
+						<duration type="number">10</duration>
+						<isactive type="number">1</isactive>
+						<label type="string">Shillelagh</label>
+					</id-00001>
+				</effects>
+				<friendfoe type="string">friend</friendfoe>
+				<hptemp type="number">0</hptemp>
+				<hptotal type="number">31</hptotal>
+				<init type="number">0</init>
+				<initresult type="number">0</initresult>
+				<isidentified type="number">0</isidentified>
+				<link type="windowreference">
+					<class>charsheet</class>
+					<recordname>charsheet.id-00002</recordname>
+				</link>
+				<name type="string">Healman</name>
+				<reach type="number">5</reach>
+				<size type="string">Medium</size>
+				<space type="number">5</space>
+				<speed type="string">30</speed>
+				<status type="string">Healthy</status>
+				<targets>
+					<public />
+					<id-00002>
+						<public />
+						<noderef type="string">combattracker.list.id-00003</noderef>
+					</id-00002>
+				</targets>
+				<token type="token">portrait_id-00002_token</token>
+				<tokenrefid type="string">4</tokenrefid>
+				<tokenrefnode type="string">image.id-00018.image@FG Battle Maps</tokenrefnode>
+				<tokenvis type="number">0</tokenvis>
+				<type type="string">Human</type>
+				<wounds type="number">0</wounds>
+			</id-00001>
+			<id-00002>
+				<public />
+				<abilities>
+					<public />
+					<charisma>
+						<public />
+						<score type="number">9</score>
+					</charisma>
+					<constitution>
+						<public />
+						<score type="number">16</score>
+					</constitution>
+					<dexterity>
+						<public />
+						<score type="number">18</score>
+					</dexterity>
+					<intelligence>
+						<public />
+						<score type="number">12</score>
+					</intelligence>
+					<strength>
+						<public />
+						<score type="number">13</score>
+					</strength>
+					<wisdom>
+						<public />
+						<score type="number">12</score>
+					</wisdom>
+				</abilities>
+				<ac type="number">15</ac>
+				<active type="number">0</active>
+				<addedvisions type="string">1=senses1</addedvisions>
+				<deathsavefail type="number">0</deathsavefail>
+				<deathsavesuccess type="number">0</deathsavesuccess>
+				<friendfoe type="string">friend</friendfoe>
+				<hptemp type="number">0</hptemp>
+				<hptotal type="number">32</hptotal>
+				<init type="number">4</init>
+				<initresult type="number">0</initresult>
+				<isidentified type="number">0</isidentified>
+				<link type="windowreference">
+					<class>charsheet</class>
+					<recordname>charsheet.id-00001</recordname>
+				</link>
+				<name type="string">Fistson</name>
+				<reach type="number">5</reach>
+				<senses type="string">Darkvision 120</senses>
+				<size type="string">Medium</size>
+				<space type="number">5</space>
+				<speed type="string">40</speed>
+				<status type="string">Healthy</status>
+				<token type="token">portrait_id-00001_token</token>
+				<tokenrefid type="string">2</tokenrefid>
+				<tokenrefnode type="string">image.id-00018.image@FG Battle Maps</tokenrefnode>
+				<tokenvis type="number">0</tokenvis>
+				<type type="string">Drow Elf</type>
+				<wounds type="number">0</wounds>
+			</id-00002>
+			<id-00003>
+				<public />
+				<abilities>
+					<public />
+					<charisma>
+						<public />
+						<bonus type="number">2</bonus>
+						<savemodifier type="number">0</savemodifier>
+						<score type="number">14</score>
+					</charisma>
+					<constitution>
+						<public />
+						<bonus type="number">4</bonus>
+						<savemodifier type="number">3</savemodifier>
+						<score type="number">18</score>
+					</constitution>
+					<dexterity>
+						<public />
+						<bonus type="number">2</bonus>
+						<savemodifier type="number">0</savemodifier>
+						<score type="number">15</score>
+					</dexterity>
+					<intelligence>
+						<public />
+						<bonus type="number">0</bonus>
+						<savemodifier type="number">0</savemodifier>
+						<score type="number">11</score>
+					</intelligence>
+					<strength>
+						<public />
+						<bonus type="number">4</bonus>
+						<savemodifier type="number">0</savemodifier>
+						<score type="number">18</score>
+					</strength>
+					<wisdom>
+						<public />
+						<bonus type="number">1</bonus>
+						<savemodifier type="number">3</savemodifier>
+						<score type="number">12</score>
+					</wisdom>
+				</abilities>
+				<ac type="number">15</ac>
+				<actions>
+					<public />
+					<id-00001>
+						<public />
+						<desc type="string">The devil makes two Chain attacks and uses Conjure Infernal Chain.</desc>
+						<name type="string">Multiattack</name>
+						<value type="string">Multiattack</value>
+					</id-00001>
+					<id-00002>
+						<public />
+						<desc type="string">Melee Attack Roll: +7, reach 10 ft. Hit: 11 (2d6 + 4) Slashing damage. If the target is a Large or smaller creature, it has the Grappled condition (escape DC 14) from one of two chains, and it has the Restrained condition until the grapple ends.</desc>
+						<name type="string">Chain</name>
+						<value type="string">Chain [M] [RNG: 10] [ATK: +7] [DMG: 2d6+4 slashing] [EFF: Grappled] [EFF: Restrained] [W]</value>
+					</id-00002>
+					<id-00003>
+						<public />
+						<desc type="string">The devil conjures a fiery chain to bind a creature. Dexterity Saving Throw: DC 15, one creature the devil can see within 60 feet. Failure: 9 (2d4 + 4) Fire damage, and the target has the Restrained condition until the end of the devil's next turn, at which point the chain disappears. If the target is Large or smaller, the devil moves the target up to 30 feet straight toward itself. Success: The chain disappears.</desc>
+						<name type="string">Conjure Infernal Chain</name>
+						<value type="string">Conjure Infernal Chain [SAVEVS: dexterity 15] [DMG: 2d4+4 fire] [EFF: Restrained (E:ENDNEXT)] [W]</value>
+					</id-00003>
+				</actions>
+				<active type="number">0</active>
+				<addedvisions type="string">1=senses1</addedvisions>
+				<alignment type="string">Lawful Evil</alignment>
+				<bonusactions>
+					<public />
+				</bonusactions>
+				<cr type="string">8</cr>
+				<damageimmunities type="string">Fire, Poison; Poisoned</damageimmunities>
+				<damageresistances type="string">Bludgeoning, Cold, Piercing, Slashing</damageresistances>
+				<damagethreshold type="number">0</damagethreshold>
+				<deathsavefail type="number">0</deathsavefail>
+				<deathsavesuccess type="number">0</deathsavesuccess>
+				<friendfoe type="string">foe</friendfoe>
+				<habitat type="string">Planar (Nine Hells)</habitat>
+				<hd type="string">(10d8 + 40)</hd>
+				<hp type="number">85</hp>
+				<hptemp type="number">0</hptemp>
+				<hptotal type="number">85</hptotal>
+				<init type="number">5</init>
+				<initiative>
+					<public />
+					<misc type="number">3</misc>
+				</initiative>
+				<initresult type="number">10</initresult>
+				<innatespells>
+					<public />
+				</innatespells>
+				<isidentified type="number">1</isidentified>
+				<lairactions>
+					<public />
+				</lairactions>
+				<languages type="string">Infernal; telepathy 120 ft.</languages>
+				<legendaryactions>
+					<public />
+				</legendaryactions>
+				<link type="windowreference">
+					<class>npc</class>
+					<recordname />
+				</link>
+				<locked type="number">1</locked>
+				<name type="string">Chain Devil</name>
+				<nonid_name type="string">Unidentified</nonid_name>
+				<picture type="token">images/Chain Devil.webp@SWKARTFANTASYMONSTERSFM1</picture>
+				<reach type="number">5</reach>
+				<reactions>
+					<public />
+					<id-00001>
+						<public />
+						<desc type="string">Trigger: A creature the devil can see starts its turn within 30 feet of the devil and can see the devil. Response: Wisdom Saving Throw: DC 15, the triggering creature. Failure: The target has the Frightened condition until the end of its turn. Success: The target is immune to this devil's Unnerving Gaze for 24 hours.</desc>
+						<name type="string">Unnerving Gaze</name>
+						<value type="string">Unnerving Gaze [SAVEVS: wisdom 15] [EFF: Frightened] [W]</value>
+					</id-00001>
+				</reactions>
+				<senses type="string">Darkvision 120 ft. (unimpeded by magical Darkness); Passive Perception 11</senses>
+				<size type="string">Medium</size>
+				<sourcelink type="windowreference">
+					<class>npc</class>
+					<recordname>npc.id-00070@DNDSRD521BESTIARY</recordname>
+				</sourcelink>
+				<space type="number">5</space>
+				<speed type="string">30 ft.</speed>
+				<spells>
+					<public />
+				</spells>
+				<spellslots>
+					<public />
+					<level1 type="number">0</level1>
+					<level2 type="number">0</level2>
+					<level3 type="number">0</level3>
+					<level4 type="number">0</level4>
+					<level5 type="number">0</level5>
+					<level6 type="number">0</level6>
+					<level7 type="number">0</level7>
+					<level8 type="number">0</level8>
+					<level9 type="number">0</level9>
+				</spellslots>
+				<status type="string">Healthy</status>
+				<summon type="number">0</summon>
+				<summon_ac_base type="number">0</summon_ac_base>
+				<summon_ac_mod type="number">0</summon_ac_mod>
+				<summon_attack type="number">0</summon_attack>
+				<summon_dc type="number">0</summon_dc>
+				<summon_hp_base type="number">0</summon_hp_base>
+				<summon_hp_mod type="number">0</summon_hp_mod>
+				<summon_hp_mod_threshold type="number">0</summon_hp_mod_threshold>
+				<summon_level type="number">0</summon_level>
+				<summon_mod type="number">0</summon_mod>
+				<summon_pb type="number">0</summon_pb>
+				<token type="token">tokens/Chain Devil.webp@SWKARTFANTASYMONSTERSFM1</token>
+				<token3Dflat type="token">images/Chain Devil.webp@SWKARTFANTASYMONSTERSFM1</token3Dflat>
+				<tokenrefid type="string">8</tokenrefid>
+				<tokenrefnode type="string">image.id-00018.image@FG Battle Maps</tokenrefnode>
+				<tokenvis type="number">0</tokenvis>
+				<traits>
+					<public />
+					<id-00001>
+						<public />
+						<desc type="string">If the devil dies outside the Nine Hells, its body disappears in sulfurous smoke, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Nine Hells.</desc>
+						<name type="string">Diabolical Restoration</name>
+						<value type="string">Diabolical Restoration</value>
+					</id-00001>
+					<id-00002>
+						<public />
+						<desc type="string">The devil has Advantage on saving throws against spells and other magical effects.</desc>
+						<name type="string">Magic Resistance</name>
+						<value type="string">Magic Resistance</value>
+					</id-00002>
+				</traits>
+				<treasure type="string">Implements</treasure>
+				<type type="string">Fiend (Devil)</type>
+				<version type="string">2024</version>
+				<wounds type="number">0</wounds>
+				<xp type="number">3900</xp>
+			</id-00003>
+			<id-00004>
+				<public />
+				<abilities>
+					<public />
+					<charisma>
+						<public />
+						<bonus type="number">-3</bonus>
+						<savemodifier type="number">0</savemodifier>
+						<score type="number">5</score>
+					</charisma>
+					<constitution>
+						<public />
+						<bonus type="number">3</bonus>
+						<savemodifier type="number">0</savemodifier>
+						<score type="number">16</score>
+					</constitution>
+					<dexterity>
+						<public />
+						<bonus type="number">0</bonus>
+						<savemodifier type="number">0</savemodifier>
+						<score type="number">10</score>
+					</dexterity>
+					<intelligence>
+						<public />
+						<bonus type="number">-3</bonus>
+						<savemodifier type="number">0</savemodifier>
+						<score type="number">5</score>
+					</intelligence>
+					<strength>
+						<public />
+						<bonus type="number">4</bonus>
+						<savemodifier type="number">0</savemodifier>
+						<score type="number">19</score>
+					</strength>
+					<wisdom>
+						<public />
+						<bonus type="number">0</bonus>
+						<savemodifier type="number">0</savemodifier>
+						<score type="number">11</score>
+					</wisdom>
+				</abilities>
+				<ac type="number">16</ac>
+				<actions>
+					<public />
+					<id-00001>
+						<public />
+						<desc type="string">The chuul makes two Pincer attacks and uses Paralyzing Tentacles.</desc>
+						<name type="string">Multiattack</name>
+						<value type="string">Multiattack</value>
+					</id-00001>
+					<id-00002>
+						<public />
+						<desc type="string">Melee Attack Roll: +6, reach 10 ft. Hit: 9 (1d10 + 4) Bludgeoning damage. If the target is a Large or smaller creature, it has the Grappled condition (escape DC 14) from one of two pincers.</desc>
+						<name type="string">Pincer</name>
+						<value type="string">Pincer [M] [RNG: 10] [ATK: +6] [DMG: 1d10+4 bludgeoning] [EFF: Grappled] [W]</value>
+					</id-00002>
+					<id-00003>
+						<public />
+						<desc type="string">Constitution Saving Throw: DC 13, one creature Grappled by the chuul. Failure: The target has the Poisoned condition and repeats the save at the end of each of its turns, ending the effect on itself on a success. After 1 minute, it succeeds automatically. While Poisoned, the target has the Paralyzed condition.</desc>
+						<name type="string">Paralyzing Tentacles</name>
+						<value type="string">Paralyzing Tentacles [SAVEVS: constitution 13] [EFF: Poisoned] [EFF: Paralyzed] [W]</value>
+					</id-00003>
+				</actions>
+				<active type="number">0</active>
+				<addedvisions type="string">1=senses1</addedvisions>
+				<alignment type="string">Chaotic Evil</alignment>
+				<bonusactions>
+					<public />
+				</bonusactions>
+				<cr type="string">4</cr>
+				<damageimmunities type="string">Poison; Poisoned</damageimmunities>
+				<damagethreshold type="number">0</damagethreshold>
+				<deathsavefail type="number">0</deathsavefail>
+				<deathsavesuccess type="number">0</deathsavesuccess>
+				<friendfoe type="string">foe</friendfoe>
+				<habitat type="string">Coastal, Swamp, Underdark</habitat>
+				<hd type="string">(9d10 + 27)</hd>
+				<hp type="number">76</hp>
+				<hptemp type="number">0</hptemp>
+				<hptotal type="number">76</hptotal>
+				<init type="number">0</init>
+				<initiative>
+					<public />
+					<misc type="number">0</misc>
+				</initiative>
+				<initresult type="number">2</initresult>
+				<innatespells>
+					<public />
+				</innatespells>
+				<isidentified type="number">1</isidentified>
+				<lairactions>
+					<public />
+				</lairactions>
+				<languages type="string">Understands Deep Speech but can't speak</languages>
+				<legendaryactions>
+					<public />
+				</legendaryactions>
+				<link type="windowreference">
+					<class>npc</class>
+					<recordname />
+				</link>
+				<locked type="number">1</locked>
+				<name type="string">Chuul</name>
+				<nonid_name type="string">Unidentified</nonid_name>
+				<picture type="token">images/Chuul.webp@SWKARTFANTASYMONSTERSFM1</picture>
+				<reach type="number">5</reach>
+				<reactions>
+					<public />
+				</reactions>
+				<senses type="string">Darkvision 60 ft.; Passive Perception 14</senses>
+				<size type="string">Large</size>
+				<skills type="string">Perception +4</skills>
+				<sourcelink type="windowreference">
+					<class>npc</class>
+					<recordname>npc.id-00073@DNDSRD521BESTIARY</recordname>
+				</sourcelink>
+				<space type="number">10</space>
+				<speed type="string">30 ft., Swim 30 ft.</speed>
+				<spells>
+					<public />
+				</spells>
+				<spellslots>
+					<public />
+					<level1 type="number">0</level1>
+					<level2 type="number">0</level2>
+					<level3 type="number">0</level3>
+					<level4 type="number">0</level4>
+					<level5 type="number">0</level5>
+					<level6 type="number">0</level6>
+					<level7 type="number">0</level7>
+					<level8 type="number">0</level8>
+					<level9 type="number">0</level9>
+				</spellslots>
+				<status type="string">Wounded</status>
+				<summon type="number">0</summon>
+				<summon_ac_base type="number">0</summon_ac_base>
+				<summon_ac_mod type="number">0</summon_ac_mod>
+				<summon_attack type="number">0</summon_attack>
+				<summon_dc type="number">0</summon_dc>
+				<summon_hp_base type="number">0</summon_hp_base>
+				<summon_hp_mod type="number">0</summon_hp_mod>
+				<summon_hp_mod_threshold type="number">0</summon_hp_mod_threshold>
+				<summon_level type="number">0</summon_level>
+				<summon_mod type="number">0</summon_mod>
+				<summon_pb type="number">0</summon_pb>
+				<token type="token">tokens/Chuul.webp@SWKARTFANTASYMONSTERSFM1</token>
+				<token3Dflat type="token">images/Chuul.webp@SWKARTFANTASYMONSTERSFM1</token3Dflat>
+				<tokenrefid type="string">6</tokenrefid>
+				<tokenrefnode type="string">image.id-00018.image@FG Battle Maps</tokenrefnode>
+				<tokenvis type="number">0</tokenvis>
+				<traits>
+					<public />
+					<id-00001>
+						<public />
+						<desc type="string">The chuul can breathe air and water.</desc>
+						<name type="string">Amphibious</name>
+						<value type="string">Amphibious</value>
+					</id-00001>
+					<id-00002>
+						<public />
+						<desc type="string">The chuul senses magic within 120 feet of itself. This trait otherwise works like the Detect Magic spell but isn't itself magical.</desc>
+						<name type="string">Sense Magic</name>
+						<value type="string">Sense Magic</value>
+					</id-00002>
+				</traits>
+				<treasure type="string">Relics</treasure>
+				<type type="string">Aberration</type>
+				<version type="string">2024</version>
+				<wounds type="number">10</wounds>
+				<xp type="number">1100</xp>
+			</id-00004>
+		</list>
+		<round type="number">0</round>
+	</combattracker>
+	<currencies>
+		<public />
+		<id-00001>
+			<public />
+			<name type="string">PP</name>
+			<value type="number">10</value>
+			<weight type="number">0.02</weight>
+		</id-00001>
+		<id-00002>
+			<public />
+			<name type="string">GP</name>
+			<value type="number">1</value>
+			<weight type="number">0.02</weight>
+		</id-00002>
+		<id-00003>
+			<public />
+			<name type="string">EP</name>
+			<value type="number">0.5</value>
+			<weight type="number">0.02</weight>
+		</id-00003>
+		<id-00004>
+			<public />
+			<name type="string">SP</name>
+			<value type="number">0.1</value>
+			<weight type="number">0.02</weight>
+		</id-00004>
+		<id-00005>
+			<public />
+			<name type="string">CP</name>
+			<value type="number">0.01</value>
+			<weight type="number">0.02</weight>
+		</id-00005>
+	</currencies>
+	<effects>
+		<public />
+	</effects>
+	<image />
+	<item />
+	<languages>
+		<public />
+		<id-00001>
+			<public />
+			<font type="string">Primordial</font>
+			<name type="string">Primordial</name>
+		</id-00001>
+		<id-00002>
+			<public />
+			<font type="string">Elven</font>
+			<name type="string">Aquan</name>
+		</id-00002>
+		<id-00003>
+			<public />
+			<font type="string">Elven</font>
+			<name type="string">Elvish</name>
+		</id-00003>
+		<id-00004>
+			<public />
+			<font type="string">Celestial</font>
+			<name type="string">Celestial</name>
+		</id-00004>
+		<id-00005>
+			<public />
+			<font type="string">Infernal</font>
+			<name type="string">Infernal</name>
+		</id-00005>
+		<id-00006>
+			<public />
+			<font type="string">Dwarven</font>
+			<name type="string">Gnomish</name>
+		</id-00006>
+		<id-00007>
+			<public />
+			<font type="string">Elven</font>
+			<name type="string">Undercommon</name>
+		</id-00007>
+		<id-00008>
+			<public />
+			<font type="string">Draconic</font>
+			<name type="string">Draconic</name>
+		</id-00008>
+		<id-00009>
+			<public />
+			<font type="string">Infernal</font>
+			<name type="string">Abyssal</name>
+		</id-00009>
+		<id-00010>
+			<public />
+			<font type="string">Elven</font>
+			<name type="string">Sylvan</name>
+		</id-00010>
+		<id-00011>
+			<public />
+			<name type="string">Common</name>
+		</id-00011>
+		<id-00012>
+			<public />
+			<name type="string">Thieves' Cant</name>
+		</id-00012>
+		<id-00013>
+			<public />
+			<name type="string">Druidic</name>
+		</id-00013>
+		<id-00014>
+			<public />
+			<font type="string">Dwarven</font>
+			<name type="string">Terran</name>
+		</id-00014>
+		<id-00015>
+			<public />
+			<name type="string">Aarakocra</name>
+		</id-00015>
+		<id-00016>
+			<public />
+			<font type="string">Draconic</font>
+			<name type="string">Ignan</name>
+		</id-00016>
+		<id-00017>
+			<public />
+			<name type="string">Deep Speech</name>
+		</id-00017>
+		<id-00018>
+			<public />
+			<font type="string">Draconic</font>
+			<name type="string">Auran</name>
+		</id-00018>
+		<id-00019>
+			<public />
+			<name type="string">Halfling</name>
+		</id-00019>
+		<id-00020>
+			<public />
+			<font type="string">Dwarven</font>
+			<name type="string">Orc</name>
+		</id-00020>
+		<id-00021>
+			<public />
+			<font type="string">Dwarven</font>
+			<name type="string">Giant</name>
+		</id-00021>
+		<id-00022>
+			<public />
+			<font type="string">Dwarven</font>
+			<name type="string">Dwarvish</name>
+		</id-00022>
+		<id-00023>
+			<public />
+			<font type="string">Dwarven</font>
+			<name type="string">Goblin</name>
+		</id-00023>
+	</languages>
+	<modifiers>
+		<public />
+	</modifiers>
+	<motd>
+		<public />
+	</motd>
+	<notes />
+	<npc />
+	<options>
+		<public />
+		<DDCL-custom type="string">images/decals/swk_decal.png@SmiteWorks Assets</DDCL-custom>
+	</options>
+	<partysheet>
+		<public />
+		<bonus type="number">0</bonus>
+		<checkdc type="number">0</checkdc>
+		<coinlist>
+			<public />
+			<id-00001>
+				<public />
+				<amount type="number">18</amount>
+				<carriedby type="string">Fistson [11], Healman [7]</carriedby>
+				<name type="string">GP</name>
+			</id-00001>
+		</coinlist>
+		<encounters>
+			<public />
+		</encounters>
+		<hiderollresults type="number">0</hiderollresults>
+		<inventorylist>
+			<public />
+			<id-00001>
+				<public />
+				<carriedby type="string">Healman [1]</carriedby>
+				<count type="number">1</count>
+				<name type="string">Lamp</name>
+			</id-00001>
+			<id-00002>
+				<public />
+				<carriedby type="string">Healman [1]</carriedby>
+				<count type="number">1</count>
+				<name type="string">Chain Mail</name>
+			</id-00002>
+			<id-00003>
+				<public />
+				<carriedby type="string">Fistson [1]</carriedby>
+				<count type="number">1</count>
+				<name type="string">Waterskin</name>
+			</id-00003>
+			<id-00004>
+				<public />
+				<carriedby type="string">Fistson [1]</carriedby>
+				<count type="number">1</count>
+				<name type="string">Artisan's Tool or Musical Instrument chosen for the tool proficiency above</name>
+			</id-00004>
+			<id-00005>
+				<public />
+				<carriedby type="string">Fistson [1]</carriedby>
+				<count type="number">1</count>
+				<name type="string">Spear</name>
+			</id-00005>
+			<id-00006>
+				<public />
+				<carriedby type="string">Healman [1], Fistson [1]</carriedby>
+				<count type="number">2</count>
+				<name type="string">Tinderbox</name>
+			</id-00006>
+			<id-00007>
+				<public />
+				<carriedby type="string">Healman [1]</carriedby>
+				<count type="number">1</count>
+				<name type="string">Club</name>
+			</id-00007>
+			<id-00008>
+				<public />
+				<carriedby type="string">Fistson [1]</carriedby>
+				<count type="number">1</count>
+				<name type="string">Dagger</name>
+			</id-00008>
+			<id-00009>
+				<public />
+				<carriedby type="string">Healman [1]</carriedby>
+				<count type="number">1</count>
+				<name type="string">Mace</name>
+			</id-00009>
+			<id-00010>
+				<public />
+				<carriedby type="string">Healman [1]</carriedby>
+				<count type="number">1</count>
+				<name type="string">Blanket</name>
+			</id-00010>
+			<id-00011>
+				<public />
+				<carriedby type="string">Healman [1], Fistson [1]</carriedby>
+				<count type="number">2</count>
+				<name type="string">Backpack</name>
+			</id-00011>
+			<id-00012>
+				<public />
+				<carriedby type="string">Fistson [2]</carriedby>
+				<count type="number">2</count>
+				<name type="string">Oil (Flask)</name>
+			</id-00012>
+			<id-00013>
+				<public />
+				<carriedby type="string">Fistson [1]</carriedby>
+				<count type="number">1</count>
+				<name type="string">Bedroll</name>
+			</id-00013>
+			<id-00014>
+				<public />
+				<carriedby type="string">Healman [1]</carriedby>
+				<count type="number">1</count>
+				<name type="string">Holy Symbol</name>
+			</id-00014>
+			<id-00015>
+				<public />
+				<carriedby type="string">Fistson [10]</carriedby>
+				<count type="number">10</count>
+				<name type="string">Torch</name>
+			</id-00015>
+			<id-00016>
+				<public />
+				<carriedby type="string">Fistson [1]</carriedby>
+				<count type="number">1</count>
+				<name type="string">Rope</name>
+			</id-00016>
+			<id-00017>
+				<public />
+				<carriedby type="string">Healman [1]</carriedby>
+				<count type="number">1</count>
+				<name type="string">Robe</name>
+			</id-00017>
+			<id-00018>
+				<public />
+				<carriedby type="string">Healman [1]</carriedby>
+				<count type="number">1</count>
+				<name type="string">Holy Water</name>
+			</id-00018>
+			<id-00019>
+				<public />
+				<carriedby type="string">Healman [7], Fistson [10]</carriedby>
+				<count type="number">17</count>
+				<name type="string">Rations (1 day)</name>
+			</id-00019>
+			<id-00020>
+				<public />
+				<carriedby type="string">Healman [1]</carriedby>
+				<count type="number">1</count>
+				<name type="string">Shield</name>
+			</id-00020>
+		</inventorylist>
+		<partyinformation>
+			<public />
+			<id-00001>
+				<public />
+				<ac type="number">15</ac>
+				<chabonus type="number">-1</chabonus>
+				<charisma type="number">9</charisma>
+				<classlevel type="string">Monk 4</classlevel>
+				<conbonus type="number">3</conbonus>
+				<constitution type="number">16</constitution>
+				<dexbonus type="number">4</dexbonus>
+				<dexterity type="number">18</dexterity>
+				<exp type="number">0</exp>
+				<expneeded type="number">6500</expneeded>
+				<hd type="number">4</hd>
+				<hdused type="number">0</hdused>
+				<hptotal type="number">32</hptotal>
+				<intbonus type="number">1</intbonus>
+				<intelligence type="number">12</intelligence>
+				<link type="windowreference">
+					<class>charsheet</class>
+					<recordname>charsheet.id-00001</recordname>
+				</link>
+				<name type="string">Fistson</name>
+				<perception type="number">13</perception>
+				<race type="string">Drow Elf</race>
+				<senses type="string">Darkvision 120</senses>
+				<strbonus type="number">1</strbonus>
+				<strength type="number">13</strength>
+				<token type="token">portrait_id-00001_token</token>
+				<watchid type="number">0</watchid>
+				<wisbonus type="number">1</wisbonus>
+				<wisdom type="number">12</wisdom>
+				<wounds type="number">0</wounds>
+			</id-00001>
+			<id-00002>
+				<public />
+				<ac type="number">18</ac>
+				<chabonus type="number">1</chabonus>
+				<charisma type="number">12</charisma>
+				<classlevel type="string">Cleric 4</classlevel>
+				<conbonus type="number">3</conbonus>
+				<constitution type="number">16</constitution>
+				<dexbonus type="number">0</dexbonus>
+				<dexterity type="number">10</dexterity>
+				<exp type="number">0</exp>
+				<expneeded type="number">6500</expneeded>
+				<hd type="number">4</hd>
+				<hdused type="number">0</hdused>
+				<hptotal type="number">31</hptotal>
+				<intbonus type="number">-1</intbonus>
+				<intelligence type="number">9</intelligence>
+				<link type="windowreference">
+					<class>charsheet</class>
+					<recordname>charsheet.id-00002</recordname>
+				</link>
+				<name type="string">Healman</name>
+				<perception type="number">14</perception>
+				<race type="string">Human</race>
+				<strbonus type="number">1</strbonus>
+				<strength type="number">13</strength>
+				<token type="token">portrait_id-00002_token</token>
+				<watchid type="number">0</watchid>
+				<wisbonus type="number">4</wisbonus>
+				<wisdom type="number">18</wisdom>
+				<wounds type="number">0</wounds>
+			</id-00002>
+		</partyinformation>
+		<quests>
+			<public />
+		</quests>
+		<savedc type="number">0</savedc>
+		<sellpercentage type="number">50</sellpercentage>
+		<skilldc type="number">0</skilldc>
+		<treasureparcelcoinlist>
+			<public />
+			<id-00001>
+				<public />
+				<amount type="number">0</amount>
+				<description type="string">PP</description>
+			</id-00001>
+			<id-00002>
+				<public />
+				<amount type="number">0</amount>
+				<description type="string">GP</description>
+			</id-00002>
+			<id-00003>
+				<public />
+				<amount type="number">0</amount>
+				<description type="string">EP</description>
+			</id-00003>
+			<id-00004>
+				<public />
+				<amount type="number">0</amount>
+				<description type="string">SP</description>
+			</id-00004>
+			<id-00005>
+				<public />
+				<amount type="number">0</amount>
+				<description type="string">CP</description>
+			</id-00005>
+		</treasureparcelcoinlist>
+		<treasureparcelitemlist>
+			<public />
+		</treasureparcelitemlist>
+	</partysheet>
+	<picture>
+		<public />
+	</picture>
+	<race />
+	<reference>
+		<armor />
+		<weapon />
+	</reference>
+	<settings>
+		<sound>
+			<ss />
+		</sound>
+		<tokenlight>
+			<public />
+			<id-00001>
+				<public />
+				<animspeed type="number">25</animspeed>
+				<animtype type="string">flicker</animtype>
+				<bright type="number">15</bright>
+				<color type="string">FFFFF3E1</color>
+				<dim type="number">45</dim>
+				<dimfalloff type="number">50</dimfalloff>
+				<duration type="number">3600</duration>
+				<falloff type="number">25</falloff>
+				<name type="string">Lamp</name>
+				<tag type="string">lamp</tag>
+			</id-00001>
+			<id-00002>
+				<public />
+				<animspeed type="number">100</animspeed>
+				<animtype type="string">flicker</animtype>
+				<bright type="number">5</bright>
+				<color type="string">FFFFFCC3</color>
+				<dim type="number">10</dim>
+				<dimfalloff type="number">50</dimfalloff>
+				<duration type="number">600</duration>
+				<falloff type="number">25</falloff>
+				<name type="string">Candle</name>
+				<tag type="string">candle</tag>
+			</id-00002>
+			<id-00003>
+				<public />
+				<animspeed type="number">25</animspeed>
+				<animtype type="string">flicker</animtype>
+				<bright type="number">20</bright>
+				<color type="string">FFFFF3E1</color>
+				<dim type="number">40</dim>
+				<dimfalloff type="number">50</dimfalloff>
+				<duration type="number">600</duration>
+				<falloff type="number">25</falloff>
+				<name type="string">Torch</name>
+				<tag type="string">torch</tag>
+			</id-00003>
+			<id-00004>
+				<public />
+				<animspeed type="number">100</animspeed>
+				<bright type="number">30</bright>
+				<color type="string">FFF9FEFF</color>
+				<dim type="number">60</dim>
+				<dimfalloff type="number">50</dimfalloff>
+				<duration type="number">3600</duration>
+				<falloff type="number">25</falloff>
+				<name type="string">Lantern</name>
+				<tag type="string">lantern</tag>
+			</id-00004>
+			<id-00005>
+				<public />
+				<animspeed type="number">100</animspeed>
+				<bright type="number">15</bright>
+				<color type="string">FF000000</color>
+				<dim type="number">15</dim>
+				<dimfalloff type="number">50</dimfalloff>
+				<duration type="number">100</duration>
+				<falloff type="number">25</falloff>
+				<name type="string">Spell - Darkness</name>
+				<tag type="string">darkness</tag>
+			</id-00005>
+			<id-00006>
+				<public />
+				<animspeed type="number">100</animspeed>
+				<bright type="number">20</bright>
+				<color type="string">FFFFF3E1</color>
+				<dim type="number">40</dim>
+				<dimfalloff type="number">50</dimfalloff>
+				<duration type="number">600</duration>
+				<falloff type="number">25</falloff>
+				<name type="string">Spell - Light</name>
+				<tag type="string">light</tag>
+			</id-00006>
+			<id-00007>
+				<public />
+				<animspeed type="number">100</animspeed>
+				<bright type="number">60</bright>
+				<color type="string">FFF9FEFF</color>
+				<dim type="number">120</dim>
+				<dimfalloff type="number">50</dimfalloff>
+				<duration type="number">3600</duration>
+				<falloff type="number">25</falloff>
+				<fov type="number">53.13</fov>
+				<name type="string">Lantern - Bullseye</name>
+				<tag type="string">bullseye</tag>
+			</id-00007>
+		</tokenlight>
+	</settings>
+</root>

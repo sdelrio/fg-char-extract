@@ -64,6 +64,60 @@ func TestEncodeCharacterMatchesGolden(t *testing.T) {
 	}
 }
 
+// twoCharacterGoldens maps the modern two-character fixture's entries, in
+// document order, to their expected metadata and golden file (NFR-30).
+var twoCharacterGoldens = []struct {
+	id, name, level, golden string
+}{
+	{id: "id-00001", name: "Fistson", level: "4", golden: "../../testdata/expected_character_fistson_4.xml"},
+	{id: "id-00002", name: "Healman", level: "4", golden: "../../testdata/expected_character_healman_4.xml"},
+}
+
+// TestTwoCharacterCampaignMatchesGoldens covers the modern FG release fixture:
+// two top-level characters parsed in document order, each encoded against its
+// own golden (NFR-30, A-43).
+func TestTwoCharacterCampaignMatchesGoldens(t *testing.T) {
+	const campaignPath = "../../testdata/db-2-chars.xml"
+
+	var parsed []*character.Character
+	err := character.Parse(campaignPath, func(c *character.Character) error {
+		parsed = append(parsed, c)
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("Parse(%q) failed: %v", campaignPath, err)
+	}
+	if len(parsed) != len(twoCharacterGoldens) {
+		t.Fatalf("Parse(%q) returned %d characters, want %d",
+			campaignPath, len(parsed), len(twoCharacterGoldens))
+	}
+
+	for i, want := range twoCharacterGoldens {
+		c := parsed[i]
+		if c.ID != want.id || c.Name != want.name || c.Level != want.level {
+			t.Errorf("character %d = {ID: %q, Name: %q, Level: %q}, want {%q, %q, %q}",
+				i, c.ID, c.Name, c.Level, want.id, want.name, want.level)
+		}
+
+		golden, err := os.ReadFile(want.golden)
+		if err != nil {
+			t.Fatalf("reading golden file %s: %v", want.golden, err)
+		}
+		if bytes.Contains(golden, []byte("\r")) {
+			t.Errorf("%s contains CR bytes, want LF only", want.golden)
+		}
+
+		var got bytes.Buffer
+		if err := character.Encode(&got, c); err != nil {
+			t.Fatalf("Encode(%s) failed: %v", c.ID, err)
+		}
+		if !bytes.Equal(golden, got.Bytes()) {
+			t.Errorf("Encode(%s) bytes do not match %s (want %d bytes, got %d)",
+				c.ID, want.golden, len(golden), got.Len())
+		}
+	}
+}
+
 func TestSkillsMatchGoldenTotals(t *testing.T) {
 	c := firstCharacter(t)
 

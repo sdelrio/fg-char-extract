@@ -24,7 +24,7 @@ web/src/js/                 # ESM sources bundled into web/static/js/app.js: app
 package.json, package-lock.json # tracked root npm project: pinned esbuild + @playwright/test
 scripts/                    # finish-issue.mjs post-merge cleanup, update-htmx.mjs, archive-release-docs.mjs, build-js.mjs, character-filter/sort/filename + build-js tests, optional ui-smoke/ui-visual browser harnesses
 test/e2e/                   # compiled-binary journeys behind the e2e build tag
-testdata/                   # db.xml input + expected_character_*.xml golden files
+testdata/                   # db.xml + db-2-chars.xml inputs, expected_character_*.xml goldens, reference/ raw FG blocks (never goldens)
 docs-site/                  # Astro 7 + Starlight docs -> GitHub Pages; versioned Canary + archives
                             # (src/lib/docs-versions.json, src/lib/version-url.ts, src/content/versions/) — see docs-site/AGENTS.md
 docs-site/LATEST-RELEASE-DEFAULT.md # #55 spike decision record (recommendation only)
@@ -74,6 +74,7 @@ Use `devbox shell` when Go 1.27.4, Node 24, or Task is missing. `devbox.json` pi
 ## Testing
 Golden-file pattern: encode a character and compare byte-for-byte with `testdata/expected_<output>.xml`; fixtures are addressed relative to the package directory (for example `../../testdata/db.xml`), and CLI tests run in `t.TempDir()` via `t.Chdir()` so nothing is written into the repository.
 After an intentional output change: regenerate, inspect, copy to `testdata/expected_...`, rerun `task test`. Add a test for every behavior change.
+Two-character coverage uses `testdata/db-2-chars.xml` with the LF goldens `expected_character_fistson_4.xml` and `expected_character_healman_4.xml`; regenerate them by running the binary and copying its output, never by hand-editing. The raw FG blocks in `testdata/reference/` are reference data only, never goldens.
 Tests for a package's public surface use `package <name>_test`; white-box tests (`package <name>`) are only for genuinely unexported helpers. Tests that change the working directory must not call `t.Parallel()`.
 Server tests use `httptest` plus injected listeners/port ranges; never assume 8080 is free. After editing a `.templ` file, run `task generate` and commit the regenerated `*_templ.go`; `task generate-check` fails on drift.
 After editing `web/src/js/`, run `task js-build` and commit the regenerated `web/static/js/app.js`; `task js-check` and `build-js.test.mjs` fail on drift. Never edit the bundle directly.
