@@ -178,7 +178,7 @@ The tool provides progress information via structured logging:
 ```
 
 :::note
-Diagnostics use [zerolog](https://github.com/rs/zerolog). Informational and debug
+Diagnostics use the tool's built-in structured logger. Informational and debug
 records go to stdout; warnings and errors go to stderr, so redirecting stdout does
 not hide failures. Terminal output is colorized, while redirected, piped, and CI
 output stays plain. `NO_COLOR`, `CLICOLOR=0`, or `TERM=dumb` disables color.
@@ -189,7 +189,7 @@ output stays plain. `NO_COLOR`, `CLICOLOR=0`, or `TERM=dumb` disables color.
 
 If an error occurs, the tool will:
 
-1. Log the error to stderr using structured logging (`zerolog`)
+1. Log the error to stderr using structured logging
 2. Exit with code `1`
 
 ### Common Errors

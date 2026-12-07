@@ -14,7 +14,7 @@ internal/cli/               # CLI, Run/parseArgs/usage, exit codes, serve/extrac
 internal/character/         # Character, Parse, skipElement, Campaign/LoadCampaign/ByID, Encode, CampaignStem, Filename, NormalizeFilename, WriteFile, WriteToWorkingDir
 internal/extract/           # Target, Select, ResolveDir, BuildTargets/BuildDownloadTargets, collision suffixes, Write, Zip, Paths
 internal/auth/              # GenerateToken, Authorize, SameOriginRequest, SetSecurityHeaders, RenderUnauthorized
-internal/logging/           # New/NewWithOptions, level-routing splitWriter, per-stream TTY/NO_COLOR color
+internal/logging/           # New/NewWithOptions, self-contained console Logger, per-stream TTY/NO_COLOR color
 internal/server/            # Config, New, Serve, campaign state, router, handlers (loader, browse, preview, extract, download, save dialog), static handler, port scan, shutdown
 internal/views/             # templ sources + committed *_templ.go (Layout, Loader, Browse, list/detail, save dialog, result, errors)
 web/                        # embed.go (web.Static()) + embedded static tree: tokens.css, app.css, prism.css, app.js, htmx 4.0.2 + version/license, Prism core/markup + version/license, logo
@@ -47,8 +47,8 @@ task htmx-update-patch # update vendored htmx to latest patch in the current min
 task htmx-update-minor # update vendored htmx to latest minor in the current major
 task htmx-update-major # update vendored htmx to latest major in the current major
 task htmx-update-to HTMX_VERSION=x.y.z # pin an exact htmx version
-task build         # generate + dist/fg-char-extract (version via -X main.version)
-task build-all     # clean + darwin/amd64, darwin/arm64, windows/amd64, linux/amd64
+task build         # generate + dist/fg-char-extract (version via -X main.version; keeps DWARF)
+task build-all     # clean + release builds for darwin/amd64, darwin/arm64, windows/amd64, linux/amd64 (stripped, -trimpath)
 task test          # generate + go test -v ./...
 task test-e2e      # build the binary and run test/e2e (go test -tags e2e ./test/e2e/...)
 task ui-smoke      # optional Lightpanda DOM/JS smoke + real-Chrome form POSTs (skips if absent)
@@ -79,7 +79,7 @@ Optional browser checks: `task ui-smoke` uses Lightpanda (CDP) to verify app.js/
 
 ## Conventions
 - Idiomatic stdlib Go, tabs, ~80–100 cols. Wrap errors with `%w`; log with an
-  injected `zerolog.Logger` (Info/Debug → stdout, Warn/Error → stderr); exit 1
+  injected `logging.Logger` (Info/Debug → stdout, Warn/Error → stderr); exit 1
   on failure.
 - Use `xml.CopyToken` (decoder buffers are reused); manually escape `&`, `<`, `>` in char data; normalize `\r` → `\n`.
 - Preserve XML structure, whitespace and indentation — golden files depend on it.

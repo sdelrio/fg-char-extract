@@ -59,7 +59,7 @@ fg-char-extract --serve [--addr host:port] [filename]
 | `--version`, `-v` | Prints `fg-char-extract version <version>`; exits 0; takes precedence over input and server flags |
 | `--help`, `-h` | Prints usage; exits 0 |
 | usage error | Prints the error and usage to stderr; exits 2 |
-| any failure | Logs to stderr with `zerolog`; exits 1 |
+| any failure | Logs to stderr with the internal logger; exits 1 |
 
 Version defaults to `dev`; release builds inject it with
 `-ldflags="-X main.version=<tag>"`. The `main` package lives in
@@ -546,11 +546,11 @@ func Zip(targets []Target) ([]byte, error)
   runtime network calls.
 - `http.Server` timeouts: `ReadHeaderTimeout 5s`, `ReadTimeout 15s`,
   `WriteTimeout 30s`, `IdleTimeout 60s`.
-- Diagnostics use one `zerolog` logger built at startup by `internal/logging`
-  and injected through `server.Config.Logger` and the CLI extraction hook.
+- Diagnostics use one logger built at startup by `internal/logging` and
+  injected through `server.Config.Logger` and the CLI extraction hook.
   Debug/Info records go to stdout; Warn/Error records go to stderr. No record
   is written to both streams, and the default level is Info.
-- `zerolog.ConsoleWriter` keeps the human-readable format
+- The logger keeps the human-readable format
   (`12:30PM INF <message> key=value`). Color is decided independently per
   stream: only interactive terminals get ANSI escapes, and `NO_COLOR` (any
   value), `CLICOLOR=0`, or `TERM=dumb` disables them. Redirected, piped, and CI
@@ -729,7 +729,7 @@ save dialog after an htmx swap.
 
 | ID | Requirement | Verification |
 | --- | --- | --- |
-| NFR-01 | The runtime artifact shall remain a single binary with no external runtime services. `templ`, `zerolog`, and `golang.org/x/term` plus their transitive modules are the only accepted new Go dependencies. | `go list -deps` review |
+| NFR-01 | The runtime artifact shall remain a single binary with no external runtime services. `templ` and `golang.org/x/term` plus their transitive modules are the only accepted new Go dependencies. | `go list -deps` review |
 | NFR-02 | htmx, CSS, fonts, and the logo shall be embedded with `go:embed`; no runtime network access. | `TestNoExternalAssets` |
 | NFR-03 | htmx shall be pinned to a specific 4.x version with its license in `web/static/js/`. | `TestNoExternalAssets` + repo review |
 | NFR-04 | Dynamic pages shall set the security headers and CSP in §4.8. | `TestSecurityHeaders` |
@@ -749,10 +749,11 @@ save dialog after an htmx swap.
 | NFR-18 | Without JavaScript, users shall still edit filenames and extract to the global output directory. | `TestExtractFullPagePreservesForm` + manual |
 | NFR-19 | The entry point shall live in `cmd/fg-char-extract` with no Go files at the module root; domain, extraction, auth, server, views, and CLI code shall live under `internal/` with no import cycles and no `pkg/`; fixtures shall live in `testdata/`. | `TestLayout` (`task test-e2e`), `go build ./...` |
 | NFR-20 | Release builds shall inject and report the build version: `-X main.version=<tag>` shall change both `--version` output and the UI footer. | `TestVersionReportsInjectedVersion`, `TestServeWithCampaign` (e2e), release workflow check |
-| NFR-21 | Diagnostics shall use one injected `zerolog` logger: Debug/Info records go to stdout, Warn/Error records go to stderr, no record is duplicated, level filtering applies, and color is enabled per stream only on interactive terminals unless `NO_COLOR`, `CLICOLOR=0`, or `TERM=dumb` disables it. Usage and `--version` output stays plain. | `TestLevelRouting`, `TestNoDuplicateRecords`, `TestLevelFiltering`, `TestColorIsIndependentPerStream`, `TestNonTerminalOutputIsPlain`, `TestColorAllowed`, `TestRun`, `TestRunExtractFailureExitsOne`, `TestServerDiagnosticsRouteByLevel` |
+| NFR-21 | Diagnostics shall use one injected `logging.Logger`: Debug/Info records go to stdout, Warn/Error records go to stderr, no record is duplicated, level filtering applies, and color is enabled per stream only on interactive terminals unless `NO_COLOR`, `CLICOLOR=0`, or `TERM=dumb` disables it. Usage and `--version` output stays plain. | `TestLevelRouting`, `TestNoDuplicateRecords`, `TestLevelFiltering`, `TestColorIsIndependentPerStream`, `TestNonTerminalOutputIsPlain`, `TestColorAllowed`, `TestRun`, `TestRunExtractFailureExitsOne`, `TestServerDiagnosticsRouteByLevel` |
 | NFR-22 | The security scan shall report zero gosec findings. Intentional user-path reads, the HTTP-only cookie, and same-origin redirects may be suppressed only with the rule ID and an inline justification; output writes and filename parsing shall not need suppressions. | `task gosec` |
 | NFR-23 | The Quickstart shall embed three 1440×900 viewport screenshots of the local UI captured from `testdata/db.xml`; the home FAQ shall reuse the library capture and Usage Examples shall reuse the save-dialog and loader captures. The committed PNGs shall live under `docs-site/public/images/screenshots/`, contain no personal paths or footer version, and stay under 300 KB each. `task docs-screenshots` shall regenerate them with Playwright or skip cleanly. | `task docs-screenshots`, `task test-scripts`, `task docs-build` |
 | NFR-24 | The docs site shall version its pages with `starlight-versions` 0.10.2: the docs from `main` at `/` labelled **Latest** and archived snapshots under `/<slug>/`, a version dropdown in the custom header at 360–1440px styled like the nav dropdowns (the only version signal; no “Latest release” chip), and search scoped per version. Archived pages and `src/content/versions/*.json` are committed and frozen; a build shall not create or rewrite them, and archived pages shall not copy shared images. | `node --test docs-site/src/lib/version-url.test.ts`, `scripts/check-docs-versions.test.mjs`, `task docs-build` (`--build` guard + dist checks) |
+| NFR-25 | Release artifacts shall be built with `-trimpath -buildvcs=false` and stripped with `-s -w`; local `task build` keeps DWARF so debuggers resolve symbols. The stripped release binary shall stay under 8 MiB, so a new dependency that drags in reflection or JSON machinery fails the suite instead of silently doubling the download. | `TestReleaseBinaryFitsBudget` (`task test-e2e`), `task build-all` |
 
 ## 6. Acceptance Scenarios
 
@@ -1206,9 +1207,10 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
       never calls `gh`.
 - [x] Document the workflow in `AGENTS.md` and update `SPEC.md`.
 
-### Phase 14 — Zerolog diagnostics `[x]`
+### Phase 14 — Zerolog diagnostics `[x]` (superseded by D-51)
 - [x] Add `github.com/rs/zerolog` and `golang.org/x/term`; build one logger in
       `internal/logging` around a level-routing writer (NFR-21, issue #40).
+      D-51 later replaced zerolog with the self-contained logger.
 - [x] Route Debug/Info to stdout and Warn/Error to stderr; keep the
       human-readable `ConsoleWriter` format and filter at Info by default.
 - [x] Detect color per stream, honoring `NO_COLOR`, `CLICOLOR=0`, and
@@ -1350,9 +1352,8 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
 - [x] `task test` passes, including the unchanged golden test and `-race`.
 - [x] `task build` produces a single binary that serves the UI with no external
   files.
-- [x] Only `github.com/a-h/templ`, `github.com/rs/zerolog`, and
-  `golang.org/x/term` are direct dependencies; the `tool` directive pins the
-  generator.
+- [x] Only `github.com/a-h/templ` and `golang.org/x/term` are direct
+  dependencies; the `tool` directive pins the generator.
 - [x] `go vet ./...` and `gofmt -l .` are clean.
 - [x] `task docs-build` passes with the new command documented.
 - [x] `task test-scripts` passes; `finish-issue.mjs --help` and `--dry-run` were
@@ -1368,9 +1369,9 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
 - [x] The preview downloads one character's filtered XML without writing files.
 - [x] Default output filenames use the campaign file's basename as the prefix in
       CLI and server modes, including ZIP entries and single downloads (FR-33).
-- [x] Diagnostics use zerolog through an injected logger: Info on stdout,
-      Warn/Error on stderr, plain piped output, and terminal-only color
-      (NFR-21).
+- [x] Diagnostics use the internal logger through an injected `logging.Logger`:
+      Info on stdout, Warn/Error on stderr, plain piped output, and
+      terminal-only color (NFR-21, D-51).
 - [x] `go.mod`, `devbox.json`, and every documented prerequisite declare Go
       1.27.4, and `go mod tidy` leaves the dependency set unchanged.
 - [x] `templ` v0.3.1118 and `golang.org/x/term` v0.48.0 are committed with
@@ -1434,7 +1435,7 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
 | D-40 | Campaign-named ZIP | Name the selection archive after the loaded campaign file's extension-stripped basename (`db.xml` → `db-characters.zip`, `Curse of Strahd.xml` → `Curse of Strahd-characters.zip`), keeping case and inner dots. A blank stem (`.xml`) falls back to `characters.zip`; names are not truncated, since real campaign paths are short and browsers handle the browser-side length. `character.CampaignStem` owns the rule so #38 can reuse it, and `POST /download` builds the header with `mime.FormatMediaType` (RFC 2231) instead of interpolation, preventing header injection. `LibraryData.ZipFilename` renders the same name in the toolbar note, so the header and note cannot drift (#41) |
 | D-41 | Default filename prefix | Reuse `character.CampaignStem` for the default output filename prefix, keeping case, spaces, and inner dots. `Filename` falls back to `character` when the stem is empty (`.xml`), while the archive falls back to `characters.zip`. The stem is passed explicitly as a string instead of being stored on `Character`, and CLI and server derive it the same way (issue #38) |
 | D-42 | Post-review finish script | `scripts/finish-issue.mjs` performs the §5.2 cleanup outside an agent session, so a long manual review cannot expire the session cache just to merge. It resolves the PR from the issue's closing references (open first, then newest merged) so reruns are idempotent, requires a clean tree, refuses a `main` head or non-`main` base, and only switches branches when the merged head is currently checked out. Squash merging stays a `gh pr merge --squash` call; the script then closes the issue if GitHub did not, removes `in-progress` only when present, deletes the branch unless `--keep-branch`, and removes each `blocked_by` edge with verification. `--dry-run` prints the same plan using read-only calls. Pure helpers are covered by `node --test` (`task test-scripts`); the script never calls `gh` from tests |
-| D-43 | Diagnostic logging | `internal/logging` builds one `zerolog` logger around a `splitWriter`: Debug/Info records go to stdout and Warn/Error records to stderr. `MultiLevelWriter` duplicates every record, so it is not used. `ConsoleWriter` keeps the human-readable `time.Kitchen` format and the default level is Info. Color is resolved per stream: an explicit option wins for tests, otherwise color requires a terminal and is disabled by `NO_COLOR` (any value), `CLICOLOR=0`, or `TERM=dumb`; non-TTY output stays plain instead of JSON so piped output remains readable. No new CLI flags are added; the environment variables are the color controls. The logger is injected through `server.Config.Logger` and the CLI `Extract` hook, avoiding process-global state. Usage and `--version` output stay `fmt` lines on their existing streams, and `character.WriteFile` is logging-free so the domain stays independent of the logger (#40) |
+| D-43 | Diagnostic logging | `internal/logging` builds one `zerolog` logger around a `splitWriter`: Debug/Info records go to stdout and Warn/Error records to stderr. `MultiLevelWriter` duplicates every record, so it is not used. `ConsoleWriter` keeps the human-readable `time.Kitchen` format and the default level is Info. Color is resolved per stream: an explicit option wins for tests, otherwise color requires a terminal and is disabled by `NO_COLOR` (any value), `CLICOLOR=0`, or `TERM=dumb`; non-TTY output stays plain instead of JSON so piped output remains readable. No new CLI flags are added; the environment variables are the color controls. The logger is injected through `server.Config.Logger` and the CLI `Extract` hook, avoiding process-global state. Usage and `--version` output stay `fmt` lines on their existing streams, and `character.WriteFile` is logging-free so the domain stays independent of the logger (#40). **Superseded by D-51**: the level contract is unchanged, but the logger no longer uses zerolog |
 | D-44 | Go toolchain baseline | Go 1.27.4 is the declared and provisioned toolchain (`go.mod` plus `devbox.json`); workflows keep reading `go-version-file: go.mod`. Raising the baseline is toolchain-only by itself: generated views, workflows, and behavior stay unchanged. The dependency refresh enabled by the new baseline is recorded in D-45 (#48) |
 | D-45 | Dependency refresh | `templ` moves to v0.3.1118, `golang.org/x/term` to v0.48.0, and their transitive modules to the versions resolved by `go mod tidy`; `gosec@latest` is added to `devbox.json`. Views are regenerated with the new generator, and the e2e readiness request drains its body before closing so `Shutdown` does not wait on an unread connection. Application behavior and the level-to-stream contract are unchanged (#48, #50) |
 | D-46 | Security scan hardening | gosec v2.30.0 (built with the repo Go toolchain) replaces the stale Go 1.26 devbox binary as the canonical scan. Character writes go through `os.Root` with `0600` files, integer parsing checks its errors, and the token redirect is rebuilt as a relative same-origin path. Intentional user-path reads (campaign, browse), the HTTP-only auth cookie, and the redirect helper carry inline `#nosec` justifications; `task gosec` enforces rule IDs and reasons and gates CI |
@@ -1442,6 +1443,7 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
 | D-48 | Docs versioning | Use `starlight-versions` 0.10.2 with Canary at `/` and released snapshots under `/<slug>/`; the latest archived release is one switcher click away because the plugin cannot mark an archive as the default (upstream HiDeoo/starlight-versions#54). Only `0.2` exists now and it is a one-page historical reconstruction from the `fg-char-extract-v0.2.0` README, not a copy of the current docs; `v0.3` is archived at release time. The custom header draws the switcher as a nav dropdown from `docs-versions.json` instead of the plugin's `VersionSelect` (a native `<select>` whose popup the browser paints, so it cannot take the header chrome); it labels the current docs `Latest`, and that switcher is the only version signal, with no “Latest release” chip. Because the plugin rewrites Markdown links but not component props, `src/lib/version-url.ts` resolves header, footer, card, and home links against the selected version, and the nav lists only the pages the version ships. Documentation screenshots render through `DocFigure.astro` so archived builds keep images shared. `scripts/check-docs-versions.mjs` guards the result: `task docs-build` snapshots the version dirs, builds, fails on new generated files, and verifies the switcher (`data-fgce-version-menu` links), archive notice, per-version search metadata, and absence of image copies (#54) |
 | D-49 | Latest-release-default docs | Spike #55 recommends a **single staged build** (“A′”): stage the newest archived release as the docs root and the current docs as the `canary` version, then build once at `/fg-char-extract`. This keeps one Pages artifact, one Pagefind index, and the plugin's native selector/notice/version-scoped search while serving stable at `/` and Canary at `/canary/`. The measured rewrite surface is 22 current-doc links and 27 relative imports plus the inverse transform for the stable archive; the 22 `BASE_URL` component references and 9 shared CSS image URLs need no change. `version-url.ts` must recognize `canary` while keeping `LATEST_RELEASE_VERSION` as the newest non-Canary release. The prototype produced 23 HTML files, 0 broken internal links, correct canonical URLs, and a 5.0 MB artifact. A dual build also works but doubles the artifact, build time, and selector logic. Upstream starlight-versions#54 only addresses “latest” banners, not archive-at-root routing, so it is insufficient alone. Production stays on D-48 until the follow-up implementation lands; see `docs-site/LATEST-RELEASE-DEFAULT.md` (#55) |
 | D-50 | Automated release docs PR | `docs-site/src/lib/docs-versions.json` is the single archive list (newest first) for `astro.config.mjs`, `DOCS_VERSIONS`, and the sidebar archive group. After release-please creates a release, `release-please.yml` runs `scripts/archive-release-docs.mjs --tag <tag>`: it maps `fg-char-extract-v0.3.0` to `0.3` / `v0.3`, inserts the entry, builds the docs from the tag in a temporary worktree so `starlight-versions` generates `src/content/docs/<slug>/` and `src/content/versions/<slug>.json`, and copies them into the checkout. The job pushes `docs/release-<slug>` and opens a PR; it does not deploy. Merging the PR triggers the normal Pages workflow, which updates the archive and the version switcher. Patch releases (`v0.3.1`) reuse `0.3` and produce no docs PR. The optional `RELEASE_DOCS_TOKEN` lets the bot branch trigger PR checks; with only `GITHUB_TOKEN`, GitHub suppresses those events, so the release job runs the archive build (links validator) and the release/version helper tests itself. Prereleases and malformed tags fail the job instead of creating a wrong archive (#55) |
+| D-51 | Smaller, reproducible release binary | Replace `github.com/rs/zerolog` with a self-contained `internal/logging` console writer. It keeps the documented contract — `time.Kitchen` timestamp, `DBG`/`INF`/`WRN`/`ERR` markers, alphabetized `key=value` fields with `error` first, per-stream color, level routing, and the injected `logging.Logger` — and the same `Str`/`Strs`/`Int`/`Err`/`Msg` call shape. The saving comes from zerolog's package-level `InterfaceMarshalFunc = json.Marshal` initializer, which linked Go's reflection-based JSON encoder even though no record ever passed an interface value (verified: 267 KB of `encoding/json` in a one-line program). Removing it drops ~253 KB of JSON code plus zerolog/slog, and the stripped binary fell from 8.02 MB to 7.32 MB. Parse the ignored-tag rule (`^(public|holder.*)$`) with `strings.HasPrefix` instead of a regexp; `html/template` (imported by templ) keeps `regexp` linked either way, so this is a readability change, not a size one. Release builds add `-trimpath -buildvcs=false` and `-s -w` (11.8 MB → 7.3 MB, −38%), while `task build` keeps DWARF; `TestReleaseBinaryFitsBudget` enforces the 8 MiB ceiling. Runtime memory is unchanged (~9 MB RSS); the 32 MB `crypto/internal/fips140/drbg` region is demand-paged BSS and stays while `net/http` and `crypto/rand` are used |
 
 No open questions remain. New questions should be added here with a proposed
 default before implementation changes.
