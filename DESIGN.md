@@ -356,6 +356,12 @@ a 0.15s ease transition. Active presses without moving layout; disabled is 45% o
   `WIS` / `CHA` chips in that order, each with an explicit sign (`+3`, `+0`,
   `-1`). Abilities the character does not define are omitted, and the block is
   hidden when none are present.
+- A **Skills** section follows **Abilities** and lists every `<skilllist>` entry
+  in document order as a signed total plus name (`+5 Athletics`). Proficiency 1
+  adds a quiet marker and screen-reader text “proficient”; proficiency 2 uses
+  “expertise”. The marker is decorative (`aria-hidden`), so the level never
+  depends on color alone. The section is omitted when the sheet has no skills.
+  Totals come from the same formula the encoder uses and never rewrite the XML.
 - Current XP and the XP needed for the next level appear as `XP` and
   `XP NEEDED` metadata rows when the parsed values are present. Values use
   thousands separators; a missing element hides only its row.

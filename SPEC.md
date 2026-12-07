@@ -1,8 +1,8 @@
 # SPEC.md — FG Character Extractor
 
 **Status:** Living specification (Spec-Driven Development)
-**Baseline:** CLI implemented (v0.2.0) · **Phase 2:** `--serve` skeleton implemented · **Phase 3:** loader, browse, and preview implemented · **Phase 4:** selection, filenames, extraction, and ZIP implemented · **Phase 5:** token auth, hardening, tests, and docs implemented · **Phase 6:** single-character XML download implemented · **Phase 7:** single-selection ZIP clarity implemented · **Phase 8:** `cmd/` + `internal/` project layout implemented · **Phases 9–13:** preview, class, ZIP, filename, and finish-script work implemented · **Phase 14:** Zerolog diagnostics implemented · **Phase 15:** Go 1.27.4 toolchain implemented · **Phase 16:** dependency refresh and stable e2e shutdown implemented
-**Last updated:** 2026-12-06
+**Baseline:** CLI implemented (v0.2.0) · **Phase 2:** `--serve` skeleton implemented · **Phase 3:** loader, browse, and preview implemented · **Phase 4:** selection, filenames, extraction, and ZIP implemented · **Phase 5:** token auth, hardening, tests, and docs implemented · **Phase 6:** single-character XML download implemented · **Phase 7:** single-selection ZIP clarity implemented · **Phase 8:** `cmd/` + `internal/` project layout implemented · **Phases 9–13:** preview, class, ZIP, filename, and finish-script work implemented · **Phase 14:** Zerolog diagnostics implemented · **Phase 15:** Go 1.27.4 toolchain implemented · **Phase 16:** dependency refresh and stable e2e shutdown implemented · **Phase 21:** preview skill totals implemented
+**Last updated:** 2026-12-07
 **Design contract:** [DESIGN.md](DESIGN.md) · **Agent rules:** [AGENTS.md](AGENTS.md) · [docs-site/AGENTS.md](docs-site/AGENTS.md)
 **View engine:** [`templ`](https://templ.guide/) v0.3.1118 (pinned with a `tool` directive)
 
@@ -76,11 +76,15 @@ working directory.
   character. The child element name is the character ID.
 - Skip `public` and `holder*` elements and their subtrees at any depth.
 - Capture direct child `<name>`, `<level>`, `<profbonus>`,
-  `<abilities>/<ability>/<bonus>`, and `<classes>/<id>/<name|level>`. Class
+  `<abilities>/<ability>/<bonus>`, `<classes>/<id>/<name|level>`, and
+  `<skilllist>/<id>/<name|stat|prof>` in document order. Class and skill
   entries keep document order, and successive `xml.CharData` chunks are appended
   for both character and class `<name>` values so split values are not truncated.
+- Compute each `CharacterSkill.Total` at the character end tag with the shared
+  `skillTotal(abilityBonus, prof, profBonus)` helper, because `<profbonus>` and
+  `<abilities>` may appear after `<skilllist>`.
 - Inject `<total type="number">ability bonus + (prof × proficiency bonus)</total>`
-  after each `</stat>` inside `<skilllist>`.
+  after each `</stat>` inside `<skilllist>` using that same helper.
 - Write `<campaign-stem>_<ID>_<Level>.xml`, where `<campaign-stem>` is the
   campaign file's basename without its extension; trim level and default it to
   `0`.
@@ -111,7 +115,7 @@ The project follows the Standard Go Project Layout with domain boundaries
 | --- | --- |
 | `cmd/fg-char-extract/main.go` | entry point: `var version` and `main`; wiring only |
 | `internal/cli/` | `CLI`, `New`, `Run`, `parseArgs`, usage, exit codes, CLI/server dispatch |
-| `internal/character/` | `Character`, `Parse`, `skipElement`, `Campaign`/`LoadCampaign`/`ByID`, `Encode`, `CampaignStem`, `Filename`, `NormalizeFilename`, `WriteFile`, `WriteToWorkingDir` |
+| `internal/character/` | `Character`, `CharacterClass`, `CharacterSkill`/`skillTotal`, `Parse`, `skipElement`, `Campaign`/`LoadCampaign`/`ByID`, `Encode`, `CampaignStem`, `Filename`, `NormalizeFilename`, `WriteFile`, `WriteToWorkingDir` |
 | `internal/extract/` | `Target`, `Select`, `ResolveDir`, `BuildTargets`, `BuildDownloadTargets`, collision suffixes, `Write`, `Zip`, `Paths` |
 | `internal/auth/` | `GenerateToken`, `TokensEqual`, `AuthenticatedURL`, `Authorize`, `SameOriginRequest`, `SetSecurityHeaders`, `RenderUnauthorized` |
 | `internal/server/` | `Config`, `New`, `Serve`, router, campaign state, loader/browse/preview/extract/download/save-dialog handlers, static handler, listener/port selection, shutdown |
@@ -245,10 +249,13 @@ Rules:
 5. Preview: name, a `Class` row with the same class summary (or `Level` plus
    `Level <total>` as the fallback), ID, `PROF` with the signed proficiency
    bonus (`+2`, `+0`, `-1`), ability modifiers (`STR` … `CHA`) in standard order,
-   current and next-level XP (`XP`, `XP NEEDED`) when present, raw filtered XML
-   in a closed-by-default `<details>` disclosure with a scrollable
+   a **Skills** section listing every `<skilllist>` entry as a signed total plus
+   name (`+5 Athletics`) in document order with a non-color-only proficiency
+   marker, current and next-level XP (`XP`, `XP NEEDED`) when present, raw
+   filtered XML in a closed-by-default `<details>` disclosure with a scrollable
    `<pre><code>` block, “Extract this character”, and a plain **Download XML**
-   link that saves the same document without writing it to disk.
+   link that saves the same document without writing it to disk. The Skills
+   section is omitted when the sheet has no skills.
 6. “Browse…” opens an in-app save dialog for that character: the current output
    directory, parent/directory rows, a filename field prefilled with the current
    value, and “Use this location”. Confirming fills hidden `dir_<ID>` and
@@ -726,6 +733,7 @@ save dialog after an htmx swap.
 | FR-31 | The parser shall capture every class name and per-class level in document order; the list badge and preview shall show the `Name Level` summary joined by ` / `, skipping incomplete entries and falling back to `Level <total>` when none are usable. | `TestParseCapturesClasses`, `TestClassSummary`, `TestCharacterListShowsClassSummary`, `TestCharacterListFallsBackToLevel`, `TestCharacterDetailShowsClassSummary`, `TestCharacterDetailFallsBackToLevel`, `TestIndexListsClassSummaries` |
 | FR-32 | `POST /download` shall name the archive `<campaign-stem>-characters.zip` from the loaded campaign file's extension-stripped basename (fallback `characters.zip`), set the header with `mime.FormatMediaType`, and show the same name in the toolbar note for both startup and loader paths. | `TestCampaignStem`, `TestCampaignZipFilename`, `TestAttachmentDisposition`, `TestDownloadZip`, `TestDownloadSingleCharacterZip`, `TestDownloadZipNameFromCampaignFile`, `TestDownloadZipNameMatchesLoaderAndStartup`, `TestLibraryShowsCampaignZipFilename` |
 | FR-33 | Default output filenames shall use the campaign file's basename as the prefix in CLI mode, the UI list, the save dialog, extraction, ZIP entries, and single-character downloads. | `TestCampaignStem`, `TestCharacterFilename`, `TestRunUsesCampaignBasename`, `TestCampaignBasenameDefaults` |
+| FR-35 | The preview shall list every parsed `<skilllist>` entry in document order as a signed total plus name, marking proficiency 1 and 2 with a visual marker and screen-reader text (“proficient”, “expertise”); the section is omitted when there are no skills, totals use the encoder's `skillTotal` formula, and the exported XML is unchanged. | `TestParseCapturesSkills`, `TestSkillsMatchGoldenTotals`, `TestCharacterDetailShowsSkills`, `TestCharacterDetailOmitsSkillsWhenMissing`, `TestDetailSkillTotalsMatchGolden`, `TestServeWithCampaign` (e2e) |
 
 ### 5.2 Non-Functional
 
@@ -972,17 +980,27 @@ then the build passes the links validator, leaves
 rendered Latest and archived pages contain the version switcher, the archive
 notice, and per-version search metadata.
 
+**A-36 Preview skill totals**
+Given a character with five `<skilllist>` entries,
+when I open its preview,
+then a **Skills** section after **Abilities** lists each entry in document order
+as a signed total plus name (for the fixture: `+2 Perception`, `+5 Athletics`,
+`+2 Intimidation`, `+2 Nature`, `+2 Survival`), proficiency 1 and 2 carry a
+marker plus “proficient”/“expertise” screen-reader text, every rendered total
+equals the matching `<total>` in `testdata/expected_character_id-00001_4.xml`,
+a sheet with no skills omits the section, and the golden XML stays byte-identical.
+
 ## 7. Test Plan
 
 | Layer | Tests |
 | --- | --- |
 | CLI | `TestParseArgs` table (defaults, `-s`/`--serve`, `--addr`, version precedence, help, usage errors); `TestRun` (golden CLI regression); `TestRunUsesCampaignBasename`; `TestRunVersion`; `TestRunVersionWinsOverUsageError`; `TestRunUsageError`; `TestRunHelp`; `TestRunServe` (config handed to the server, dev cache policy); `TestRunExtractUsesDefaultFilename` |
-| Parser | Name capture (plain and entity-split), missing name fallback, existing golden fixture |
-| Encoder | `Encode` bytes equal `testdata/expected_character_id-00001_4.xml`; `WriteFile` and `WriteToWorkingDir` write the same bytes; ZIP entry bytes match |
+| Parser | Name capture (plain and entity-split), missing name fallback, skill capture with computed totals (`TestParseCapturesSkills`), existing golden fixture |
+| Encoder | `Encode` bytes equal `testdata/expected_character_id-00001_4.xml`; `WriteFile` and `WriteToWorkingDir` write the same bytes; ZIP entry bytes match; `TestSkillsMatchGoldenTotals` proves parsed totals equal the encoder's `<total>` values |
 | Filenames | `TestCampaignStem` (extension stripping, spaces, multiple dots, empty stem); `TestCharacterFilename` (campaign prefix, level trimming/default); `TestNormalizeFilename` (defaults, extension normalization, invalid names, reserved names, 255-byte limit); `TestAssignUniqueNames` (case-insensitive collisions, `_1` suffixes, per-directory namespaces) |
-| Views | Render `Layout`, `Loader`, `Browse`, `CharacterDetail`, `CharacterList`, `ExtractResult`, `Library`, and `SaveDialog` to a buffer; assert escaped XML/user data, active row, extraction fields, the signed `PROF` row (`TestSignedBonus`, `TestCharacterDetailShowsSignedProfBonus`), the Download XML `href`/`download`/`aria-label`, the campaign-named Download ZIP note (`TestLibraryShowsCampaignZipFilename`), htmx targets, the htmx config meta, the footer version, and no inline styles |
+| Views | Render `Layout`, `Loader`, `Browse`, `CharacterDetail`, `CharacterList`, `ExtractResult`, `Library`, and `SaveDialog` to a buffer; assert escaped XML/user data, active row, extraction fields, the signed `PROF` row (`TestSignedBonus`, `TestCharacterDetailShowsSignedProfBonus`), the Skills section with totals and proficiency markers (`TestCharacterDetailShowsSkills`, `TestCharacterDetailOmitsSkillsWhenMissing`), the Download XML `href`/`download`/`aria-label`, the campaign-named Download ZIP note (`TestLibraryShowsCampaignZipFilename`), htmx targets, the htmx config meta, the footer version, and no inline styles |
 | Loader | `TestServeEmptyLoader`, `TestLoadCampaignRoute`, `TestLoadCampaignRouteInvalidPathKeepsServerAlive`, `TestBrowse`, `TestBrowseInvalidPath`, `TestBrowseRedirectsWhenLoaded` |
-| Handlers | `TestRouterIndexEmpty`, `TestRouterIndexLoaded`, `TestIndexListsCharacters`, `TestCharacterDetail`, `TestFragmentNegotiation`, static cache/missing, 404, 405 |
+| Handlers | `TestRouterIndexEmpty`, `TestRouterIndexLoaded`, `TestIndexListsCharacters`, `TestCharacterDetail`, `TestDetailSkillTotalsMatchGolden` (rendered totals equal the golden `<total>` values), `TestFragmentNegotiation`, static cache/missing, 404, 405 |
 | Extraction | `TestExtractSelected`, `TestExtractDefaultFilename`, `TestCampaignBasenameDefaults`, `TestExtractPerCharacterDirs`, `TestExtractAll`, `TestExtractOnly`, `TestExtractNoSelection`, `TestExtractUnknownID`, `TestExtractBadOutDir`, `TestExtractInvalidFilenameWritesNothing`, `TestExtractCollisions`, `TestExtractFullPagePreservesForm`, `TestExtractWithoutCampaign` (`t.TempDir()` + `t.Chdir()`) |
 | Download | `TestDownloadSingleCharacterZip` (one selection: ZIP headers, edited/default entry name, CLI bytes, no disk writes), `TestDownloadZip`, `TestDownloadZipNameFromCampaignFile` (naming table for plain, spaced, quoted, non-ASCII, extensionless, and empty-stem paths), `TestDownloadZipNameMatchesLoaderAndStartup`, `TestDownloadZipCollisions`, `TestDownloadZipEntryNamesAreSafe`, `TestCampaignZipFilename`, `TestAttachmentDisposition`, `TestDownloadInvalidFilename` (ZIP bytes, edited names, suffixes, plain entry names, RFC 2231-safe headers); `TestCharacterDownload`, `TestCharacterDownloadCustomFilename`, `TestCharacterDownloadInvalidFilename`, `TestCharacterDownloadUnknownID`, `TestCharacterDownloadWithoutCampaign`, `TestDetailDownloadLink`, `TestDetailDownloadLinkUsesEditedFilename` (single XML bytes, headers, filename validation, 404, plain GET link) |
 | Save dialog | `TestSaveDialog`, `TestSaveDialogInvalidDir`, `TestSaveDialogUnknownID`, plus `TestLibraryExtractionForm` and `TestDetailExtractButton` for markup |
@@ -1346,6 +1364,18 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
       the bot branch; without it the release job still builds the docs and
       runs the helper tests.
 
+### Phase 21 — Preview skill totals `[x]`
+- [x] Parse every `<skilllist>/<id>` entry into `Character.Skills`
+      (`name`, `stat`, `prof`) in document order and compute `Total` at the
+      character end tag so a later `<profbonus>` or `<abilities>` still counts.
+- [x] Share one `skillTotal(abilityBonus, prof, profBonus)` helper between
+      `Encode` and the parser, so the preview and exported XML cannot drift.
+- [x] Add the **Skills** preview section after **Abilities**: signed total plus
+      name, decorative marker with screen-reader “proficient”/“expertise”, and
+      no section when the sheet has no skills.
+- [x] Cover parse, view, server/golden parity, the unchanged golden bytes, and
+      the served **Skills** heading in `task test-e2e` (FR-35, A-36, D-54).
+
 ## 10. Definition of Done
 
 - [x] All FR/NFR rows have passing automated verification; the remaining manual
@@ -1369,6 +1399,9 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
       and free of local paths and footer versions (NFR-23).
 - [x] Server-rendered full pages show the build version in the footer.
 - [x] The preview downloads one character's filtered XML without writing files.
+- [x] The preview lists computed skill totals from the shared `skillTotal`
+      formula, marks proficiency without relying on color, and omits the section
+      when a sheet has no skills (FR-35, D-54).
 - [x] Default output filenames use the campaign file's basename as the prefix in
       CLI and server modes, including ZIP entries and single downloads (FR-33).
 - [x] Diagnostics use the internal logger through an injected `logging.Logger`:
@@ -1447,6 +1480,7 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
 | D-50 | Automated release docs PR | `docs-site/src/lib/docs-versions.json` is the single archive list (newest first) for `astro.config.mjs`, `DOCS_VERSIONS`, and the sidebar archive group. After release-please creates a release, `release-please.yml` runs `scripts/archive-release-docs.mjs --tag <tag>`: it maps `fg-char-extract-v0.3.0` to `0.3` / `v0.3`, inserts the entry, builds the docs from the tag in a temporary worktree so `starlight-versions` generates `src/content/docs/<slug>/` and `src/content/versions/<slug>.json`, and copies them into the checkout. The job pushes `docs/release-<slug>` and opens a PR; it does not deploy. Merging the PR triggers the normal Pages workflow, which updates the archive and the version switcher. Patch releases (`v0.3.1`) reuse `0.3` and produce no docs PR. The optional `RELEASE_DOCS_TOKEN` lets the bot branch trigger PR checks; with only `GITHUB_TOKEN`, GitHub suppresses those events, so the release job runs the archive build (links validator) and the release/version helper tests itself. Prereleases and malformed tags fail the job instead of creating a wrong archive (#55) |
 | D-51 | Smaller, reproducible release binary | Replace `github.com/rs/zerolog` with a self-contained `internal/logging` console writer. It keeps the documented contract — `time.Kitchen` timestamp, `DBG`/`INF`/`WRN`/`ERR` markers, alphabetized `key=value` fields with `error` first, per-stream color, level routing, and the injected `logging.Logger` — and the same `Str`/`Strs`/`Int`/`Err`/`Msg` call shape. The saving comes from zerolog's package-level `InterfaceMarshalFunc = json.Marshal` initializer, which linked Go's reflection-based JSON encoder even though no record ever passed an interface value (verified: 267 KB of `encoding/json` in a one-line program). Removing it drops ~253 KB of JSON code plus zerolog/slog, and the stripped binary fell from 8.02 MB to 7.32 MB. Parse the ignored-tag rule (`^(public|holder.*)$`) with `strings.HasPrefix` instead of a regexp; `html/template` (imported by templ) keeps `regexp` linked either way, so this is a readability change, not a size one. Release builds add `-trimpath -buildvcs=false` and `-s -w` (11.8 MB → 7.3 MB, −38%), while `task build` keeps DWARF; `TestReleaseBinaryFitsBudget` enforces the 8 MiB ceiling. Runtime memory is unchanged (~9 MB RSS); the 32 MB `crypto/internal/fips140/drbg` region is demand-paged BSS and stays while `net/http` and `crypto/rand` are used |
 | D-52 | Short version display | `internal/cli` normalizes the injected version before printing or rendering it: a release tag such as `fg-char-extract-v0.3.0` becomes `v0.3.0` by stripping the component prefix up to `-v<digit>`, while `dev`, already-short `vX.Y.Z`, prerelease suffixes (`v0.4.0-rc.1`), and plain `0.3.0` pass through unchanged. The same value feeds `--version` and `server.Config.Version`, so the footer matches the CLI and the dev cache policy still keys off `dev`. The release workflow asserts the stripped value (`${tag_name#fg-char-extract-}`) instead of the full tag. The tag itself is unchanged, so release-please, the docs archive mapping, and the artifact names stay as they are (D-30, D-36) |
+| D-54 | One skill-total formula | `character.skillTotal(abilityBonus, prof, profBonus)` is the only implementation of the 5e total. The parser computes `CharacterSkill.Total` at the character end tag (so `<profbonus>`/`<abilities>` order does not matter) and `Encode` uses the same helper when injecting `<total>`; the preview projects `Character.Skills` instead of re-deriving anything. Proficiency 1/2 render a decorative marker plus screen-reader text (“proficient”, “expertise”) so the level is never color-only, and the section is omitted when the sheet has no skills. The feature is presentation-only: token order, whitespace, and golden XML are unchanged (#73) |
 
 No open questions remain. New questions should be added here with a proposed
 default before implementation changes.

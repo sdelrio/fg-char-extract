@@ -19,6 +19,7 @@ type Character struct {
 	Name           string
 	Level          string
 	Classes        []CharacterClass
+	Skills         []CharacterSkill
 	Tokens         []xml.Token
 	ProfBonus      int
 	AbilityBonuses map[string]int
@@ -37,6 +38,32 @@ type Experience struct {
 type CharacterClass struct {
 	Name  string
 	Level string
+}
+
+// CharacterSkill is one entry of a character's <skilllist> block. Skills keep
+// document order; Total is filled once the proficiency bonus and ability
+// bonuses are known.
+type CharacterSkill struct {
+	Name  string
+	Stat  string
+	Prof  int
+	Total int
+}
+
+// skillTotal is the one formula shared by Encode and the preview, so the
+// exported XML and the UI cannot drift.
+func skillTotal(abilityBonus, prof, profBonus int) int {
+	return abilityBonus + prof*profBonus
+}
+
+// computeSkillTotals fills Total for every parsed skill. It runs when the
+// character end tag is seen, because <profbonus> and <abilities> may appear
+// after <skilllist>.
+func (c *Character) computeSkillTotals() {
+	for i := range c.Skills {
+		skill := &c.Skills[i]
+		skill.Total = skillTotal(c.AbilityBonuses[skill.Stat], skill.Prof, c.ProfBonus)
+	}
 }
 
 // ignored reports whether a tag is a Fantasy Grounds metadata wrapper rather
@@ -122,6 +149,9 @@ func Parse(filename string, visit func(*Character) error) error {
 						if p1 == "classes" {
 							currentChar.Classes = append(currentChar.Classes, CharacterClass{})
 						}
+						if p1 == "skilllist" {
+							currentChar.Skills = append(currentChar.Skills, CharacterSkill{})
+						}
 					case 4:
 						p3 = token.Name.Local
 					}
@@ -134,6 +164,7 @@ func Parse(filename string, visit func(*Character) error) error {
 					currentChar.Tokens = append(currentChar.Tokens, tok)
 					if xmlDepth == 1 && token.Name.Local == currentChar.ID {
 						// End of character.
+						currentChar.computeSkillTotals()
 						if err := visit(currentChar); err != nil {
 							return fmt.Errorf("visiting character %s: %w", currentChar.ID, err)
 						}
@@ -185,6 +216,20 @@ func Parse(filename string, visit func(*Character) error) error {
 							class.Name += cdStr
 						case "level":
 							class.Level += cdStr
+						}
+					}
+					if p1 == "skilllist" && len(currentChar.Skills) > 0 {
+						skill := &currentChar.Skills[len(currentChar.Skills)-1]
+						switch p3 {
+						case "name":
+							// Append every chunk so split values are not truncated.
+							skill.Name += cdStr
+						case "stat":
+							skill.Stat += strings.TrimSpace(cdStr)
+						case "prof":
+							if value, ok := parseInt(cdStr); ok {
+								skill.Prof = value
+							}
 						}
 					}
 				}

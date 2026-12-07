@@ -278,13 +278,31 @@ func TestServeWithCampaign(t *testing.T) {
 	if code != http.StatusOK {
 		t.Fatalf("GET / = %d, want 200", code)
 	}
-	for _, want := range []string{"Jugador Uno", "id-00001", "Version " + displayVersion} {
+	for _, want := range []string{
+		"Jugador Uno",
+		"id-00001",
+		"Version " + displayVersion,
+	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("library page missing %q", want)
 		}
 	}
 	if strings.Contains(body, injectedVersion) {
 		t.Errorf("library page leaks the full release tag %q", injectedVersion)
+	}
+
+	detail, code := app.get(t, "/characters/id-00001")
+	if code != http.StatusOK {
+		t.Fatalf("GET /characters/id-00001 = %d, want 200", code)
+	}
+	for _, want := range []string{
+		`<h3 class="fgce-subheading">Skills</h3>`,
+		`<span class="fgce-skill-total">+2</span>`,
+		`<span class="fgce-skill-name">Perception</span>`,
+	} {
+		if !strings.Contains(detail, want) {
+			t.Errorf("character preview missing %q", want)
+		}
 	}
 
 	logs := app.logString()

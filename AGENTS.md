@@ -3,7 +3,7 @@
 ## Project
 Go CLI + local web UI (`github.com/sdelrio/fg-char-extract`, Go 1.27.4) that reads a Fantasy Grounds `db.xml` and writes one `<campaign>_<ID>_<Level>.xml` per entry under `<charsheet>`/`<charsheets>`.
 - Skips tags matching `^(public|holder.*)$`.
-- Injects `skilllist` `<total>` = ability bonus + `prof` × `profbonus`.
+- Injects `skilllist` `<total>` = ability bonus + `prof` × `profbonus` through the shared `skillTotal` helper, which also feeds the preview's Skills section.
 - Wraps output in `<root version="3.1" release="7|CoreRPG:3"><character>…`.
 - `--serve` starts the local UI: `GET /` loader/library, `POST /campaign`, `GET /browse`, `GET /characters/{id}`, `GET /characters/{id}/download`, `GET /save-dialog`, `POST /extract`, and `POST /download`. Non-loopback binds require a startup token; loopback stays token-free. The ZIP download is named `<campaign-stem>-characters.zip` (for example `db-characters.zip`) from the loaded campaign file's basename.
 
@@ -11,7 +11,7 @@ Go CLI + local web UI (`github.com/sdelrio/fg-char-extract`, Go 1.27.4) that rea
 ```
 cmd/fg-char-extract/main.go # main + var version (release builds inject it with -X main.version)
 internal/cli/               # CLI, Run/parseArgs/usage, exit codes, serve/extract dispatch
-internal/character/         # Character, Parse, skipElement, Campaign/LoadCampaign/ByID, Encode, CampaignStem, Filename, NormalizeFilename, WriteFile, WriteToWorkingDir
+internal/character/         # Character, CharacterSkill/skillTotal, Parse, skipElement, Campaign/LoadCampaign/ByID, Encode, CampaignStem, Filename, NormalizeFilename, WriteFile, WriteToWorkingDir
 internal/extract/           # Target, Select, ResolveDir, BuildTargets/BuildDownloadTargets, collision suffixes, Write, Zip, Paths
 internal/auth/              # GenerateToken, Authorize, SameOriginRequest, SetSecurityHeaders, RenderUnauthorized
 internal/logging/           # New/NewWithOptions, self-contained console Logger, per-stream TTY/NO_COLOR color

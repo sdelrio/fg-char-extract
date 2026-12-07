@@ -7,6 +7,8 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -512,6 +514,68 @@ func TestCharacterDetail(t *testing.T) {
 	}
 	if strings.Contains(body, "Proficiency bonus") {
 		t.Error("detail body still shows the long proficiency label")
+	}
+}
+
+// TestDetailSkillTotalsMatchGolden covers FR-35/A-36: the preview's skill
+// totals equal the <total> values the encoder writes into the golden file.
+func TestDetailSkillTotalsMatchGolden(t *testing.T) {
+	s := loadedServer(t, fixturePath)
+
+	rec := get(s, "/characters/id-00001")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	body := rec.Body.String()
+
+	if !strings.Contains(body, `<h3 class="fgce-subheading">Skills</h3>`) {
+		t.Fatal("detail body missing the Skills heading")
+	}
+
+	skillPattern := regexp.MustCompile(
+		`<span class="fgce-skill-total">([+-]\d+)</span>\s*` +
+			`<span class="fgce-skill-name">([^<]+)</span>`)
+	rendered := skillPattern.FindAllStringSubmatch(body, -1)
+	if len(rendered) != 5 {
+		t.Fatalf("rendered %d skills, want 5", len(rendered))
+	}
+
+	goldenBytes, err := os.ReadFile("../../testdata/expected_character_id-00001_4.xml")
+	if err != nil {
+		t.Fatalf("reading golden file: %v", err)
+	}
+	golden := string(goldenBytes)
+	start := strings.Index(golden, "<skilllist>")
+	end := strings.Index(golden, "</skilllist>")
+	if start < 0 || end < start {
+		t.Fatal("golden file has no skilllist section")
+	}
+	block := golden[start:end]
+	entryPattern := regexp.MustCompile(
+		`(?s)<name type="string">([^<]+)</name>.*?` +
+			`<total type="number">(-?\d+)</total>`)
+	entries := entryPattern.FindAllStringSubmatch(block, -1)
+	if len(entries) != len(rendered) {
+		t.Fatalf("golden has %d skills, rendered %d", len(entries), len(rendered))
+	}
+
+	for i, entry := range entries {
+		wantName := entry[1]
+		wantTotal, err := strconv.Atoi(entry[2])
+		if err != nil {
+			t.Fatalf("parsing golden total %q: %v", entry[2], err)
+		}
+		renderedTotal, err := strconv.Atoi(rendered[i][1])
+		if err != nil {
+			t.Fatalf("parsing rendered total %q: %v", rendered[i][1], err)
+		}
+		if rendered[i][2] != wantName {
+			t.Errorf("skill %d name = %q, want %q", i, rendered[i][2], wantName)
+		}
+		if renderedTotal != wantTotal {
+			t.Errorf("skill %q rendered total = %d, golden = %d",
+				wantName, renderedTotal, wantTotal)
+		}
 	}
 }
 

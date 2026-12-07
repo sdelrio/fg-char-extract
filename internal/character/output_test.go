@@ -2,8 +2,11 @@ package character_test
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
+	"regexp"
 	"runtime"
 	"strings"
 	"testing"
@@ -58,6 +61,46 @@ func TestEncodeCharacterMatchesGolden(t *testing.T) {
 	if !bytes.Equal(want, got.Bytes()) {
 		t.Errorf("Encode() bytes do not match %s (want %d bytes, got %d)",
 			goldenPath, len(want), got.Len())
+	}
+}
+
+func TestSkillsMatchGoldenTotals(t *testing.T) {
+	c := firstCharacter(t)
+
+	want := []character.CharacterSkill{
+		{Name: "Perception", Stat: "wisdom", Prof: 1, Total: 2},
+		{Name: "Athletics", Stat: "strength", Prof: 1, Total: 5},
+		{Name: "Intimidation", Stat: "charisma", Prof: 1, Total: 2},
+		{Name: "Nature", Stat: "intelligence", Prof: 1, Total: 2},
+		{Name: "Survival", Stat: "wisdom", Prof: 1, Total: 2},
+	}
+	if !reflect.DeepEqual(c.Skills, want) {
+		t.Fatalf("Skills = %#v, want %#v", c.Skills, want)
+	}
+
+	// A-36/FR-35: the parser totals equal the encoder's <total> values.
+	golden := string(readGolden(t))
+	start := strings.Index(golden, "<skilllist>")
+	end := strings.Index(golden, "</skilllist>")
+	if start < 0 || end < start {
+		t.Fatalf("golden file has no skilllist section")
+	}
+	block := golden[start:end]
+	totalPattern := regexp.MustCompile(`<total type="number">(-?\d+)</total>`)
+	matches := totalPattern.FindAllStringSubmatch(block, -1)
+	if len(matches) != len(c.Skills) {
+		t.Fatalf("golden skilllist has %d totals, parsed %d skills",
+			len(matches), len(c.Skills))
+	}
+	for i, match := range matches {
+		var total int
+		if _, err := fmt.Sscanf(match[1], "%d", &total); err != nil {
+			t.Fatalf("parsing golden total %q: %v", match[1], err)
+		}
+		if total != c.Skills[i].Total {
+			t.Errorf("skill %q Total = %d, golden = %d",
+				c.Skills[i].Name, c.Skills[i].Total, total)
+		}
 	}
 }
 
