@@ -1,0 +1,1208 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root version="5.1" dataversion="20260124" release="11|CoreRPG:8">
+	<character>
+		<abilities>
+			<charisma>
+				<bonus type="number">-1</bonus>
+				<save type="number">-1</save>
+				<savemodifier type="number">0</savemodifier>
+				<saveprof type="number">0</saveprof>
+				<score type="number">9</score>
+			</charisma>
+			<constitution>
+				<bonus type="number">3</bonus>
+				<save type="number">3</save>
+				<savemodifier type="number">0</savemodifier>
+				<saveprof type="number">0</saveprof>
+				<score type="number">16</score>
+			</constitution>
+			<dexterity>
+				<bonus type="number">4</bonus>
+				<save type="number">6</save>
+				<savemodifier type="number">0</savemodifier>
+				<saveprof type="number">1</saveprof>
+				<score type="number">18</score>
+			</dexterity>
+			<intelligence>
+				<bonus type="number">1</bonus>
+				<save type="number">1</save>
+				<savemodifier type="number">0</savemodifier>
+				<saveprof type="number">0</saveprof>
+				<score type="number">12</score>
+			</intelligence>
+			<strength>
+				<bonus type="number">1</bonus>
+				<save type="number">3</save>
+				<savemodifier type="number">0</savemodifier>
+				<saveprof type="number">1</saveprof>
+				<score type="number">13</score>
+			</strength>
+			<wisdom>
+				<bonus type="number">1</bonus>
+				<save type="number">1</save>
+				<savemodifier type="number">0</savemodifier>
+				<saveprof type="number">0</saveprof>
+				<score type="number">12</score>
+			</wisdom>
+		</abilities>
+		<background type="string">Sage</background>
+		<backgroundlink type="windowreference">
+			<class>reference_background</class>
+			<recordname>background.id-00003@DNDSRD521PLAYER</recordname>
+		</backgroundlink>
+		<backgroundversion type="string">2024</backgroundversion>
+		<chardbversion type="number">2</chardbversion>
+		<classes>
+			<id-00001>
+				<casterlevelinvmult type="number">0</casterlevelinvmult>
+				<casterpactmagic type="number">0</casterpactmagic>
+				<hddie type="dice">1d8</hddie>
+				<hdused type="number">0</hdused>
+				<level type="number">4</level>
+				<name type="string">Monk</name>
+				<shortcut type="windowreference">
+					<class>reference_class</class>
+					<recordname>class.id-00004@DND2024FREERULES</recordname>
+				</shortcut>
+				<specialization type="string">Warrior of the Open Hand</specialization>
+				<specializationlink type="windowreference">
+					<class>reference_class_specialization</class>
+					<recordname>class_specialization.id-00006@DNDSRD521PLAYER</recordname>
+				</specializationlink>
+				<specializationversion type="string">2024</specializationversion>
+				<version type="string">2024</version>
+			</id-00001>
+		</classes>
+		<coins>
+			<id-00001>
+				<amount type="number">11</amount>
+				<name type="string">GP</name>
+			</id-00001>
+		</coins>
+		<defenses>
+			<ac>
+				<armor type="number">0</armor>
+				<misc type="number">0</misc>
+				<prof type="number">1</prof>
+				<shield type="number">0</shield>
+				<stat2 type="string">wisdom</stat2>
+				<temporary type="number">0</temporary>
+				<total type="number">15</total>
+			</ac>
+		</defenses>
+		<encumbrance>
+			<encumbered type="number">65</encumbered>
+			<encumberedheavy type="number">130</encumberedheavy>
+			<level type="number">0</level>
+			<liftpushdrag type="number">390</liftpushdrag>
+			<load type="number">59</load>
+			<max type="number">195</max>
+		</encumbrance>
+		<exp type="number">0</exp>
+		<expneeded type="number">6500</expneeded>
+		<featlist>
+			<id-00001>
+				<category type="string">Origin</category>
+				<level type="number">0</level>
+				<locked type="number">1</locked>
+				<name type="string">Magic Initiate (Wizard)</name>
+				<repeatable type="number">0</repeatable>
+				<text type="formattedtext">
+					<p>You gain the following benefits.</p>
+					<p>
+						<b>Two Cantrips. </b>You learn two cantrips of your choice from the Wizard spell list. Intelligence, Wisdom, or Charisma is your spellcasting ability for this feat&#8217;s spells (choose when you select this feat).</p>
+					<p>
+						<b>Level 1 Spell. </b>Choose a level 1 spell from the Wizard spell list. You always have that spell prepared. You can cast it once without a spell slot, and you regain the ability to cast it in that way when you finish a Long Rest. You can also cast the spell using any spell slots you have.</p>
+					<p>Spell Change. Whenever you gain a new level, you can replace one of the spells you chose for this feat with a different spell of the same level from the chosen spell list.</p>
+				</text>
+				<version type="string">2024</version>
+			</id-00001>
+		</featlist>
+		<featurelist>
+			<id-00001>
+				<level type="number">1</level>
+				<locked type="number">1</locked>
+				<name type="string">Martial Arts</name>
+				<text type="formattedtext">
+					<p>Your practice of martial arts gives you mastery of combat styles that use your Unarmed Strike and Monk weapons, which are the following:</p>
+					<p>&#8226; Simple Melee weapons&#13;&#8226; Martial Melee weapons that have the Light property</p>
+					<p>You gain the following benefits while you are unarmed or wielding only Monk weapons and you aren't wearing armor or wielding a Shield.</p>
+					<p>
+						<b>Bonus Unarmed Strike. </b>You can make an Unarmed Strike as a Bonus Action.</p>
+					<p>
+						<b>Martial Arts Die. </b>You can roll 1d6 in place of the normal damage of your Unarmed Strike or Monk weapons. This die changes as you gain Monk levels, as shown in the Martial Arts column of the Monk Features table.</p>
+					<p>
+						<b>Dexterous Attacks. </b>You can use your Dexterity modifier instead of your Strength modifier for the attack and damage rolls of your Unarmed Strikes and Monk weapons. In addition, when you use the Grapple or Shove option of your Unarmed Strike, you can use your Dexterity modifier instead of your Strength modifier to determine the save DC.</p>
+				</text>
+			</id-00001>
+			<id-00002>
+				<level type="number">1</level>
+				<locked type="number">1</locked>
+				<name type="string">Unarmored Defense</name>
+				<text type="formattedtext">
+					<p>While you aren't wearing armor or wielding a Shield, your base Armor Class equals 10 plus your Dexterity and Wisdom modifiers.</p>
+				</text>
+			</id-00002>
+			<id-00003>
+				<level type="number">2</level>
+				<locked type="number">1</locked>
+				<name type="string">Monk's Focus</name>
+				<text type="formattedtext">
+					<p>Your focus and martial training allow you to harness a well of extraordinary energy within yourself. This energy is represented by Focus Points. Your Monk level determines the number of points you have, as shown in the Focus Points column of the Monk Features table.</p>
+					<p>You can expend these points to enhance or fuel certain Monk features. You start knowing three such features: Flurry of Blows, Patient Defense, and Step of the Wind, each of which is detailed below.</p>
+					<p>When you expend a Focus Point, it is unavailable until you finish a Short or Long Rest, at the end of which you regain all your expended points.</p>
+					<p>Some features that use Focus Points require your target to make a saving throw. The save DC equals 8 plus your Wisdom modifier and Proficiency Bonus.</p>
+					<p>
+						<b>Flurry of Blows. </b>You can expend 1 Focus Point to make two Unarmed Strikes as a Bonus Action.</p>
+					<p>
+						<b>Patient Defense. </b>You can take the Disengage action as a Bonus Action. Alternatively, you can expend 1 Focus Point to take both the Disengage and the Dodge actions as a Bonus Action.</p>
+					<p>
+						<b>Step of the Wind. </b>You can take the Dash action as a Bonus Action. Alternatively, you can expend 1 Focus Point to take both the Disengage and Dash actions as a Bonus Action, and your jump distance is doubled for the turn.</p>
+				</text>
+			</id-00003>
+			<id-00004>
+				<level type="number">2</level>
+				<locked type="number">1</locked>
+				<name type="string">Uncanny Metabolism</name>
+				<text type="formattedtext">
+					<p>When you roll Initiative, you can regain all expended Focus Points. When you do so, roll your Martial Arts die, and regain a number of Hit Points equal to your Monk level plus the number rolled.</p>
+					<p>Once you use this feature, you can't use it again until you finish a Long Rest.</p>
+				</text>
+			</id-00004>
+			<id-00005>
+				<level type="number">2</level>
+				<locked type="number">1</locked>
+				<name type="string">Unarmored Movement</name>
+				<text type="formattedtext">
+					<p>Your speed increases by 10 feet while you aren't wearing armor or wielding a Shield. This bonus increases when you reach certain Monk levels, as shown on the Monk Features table.</p>
+				</text>
+			</id-00005>
+			<id-00006>
+				<level type="number">3</level>
+				<locked type="number">1</locked>
+				<name type="string">Deflect Attacks</name>
+				<text type="formattedtext">
+					<p>When an attack roll hits you and its damage includes Bludgeoning, Piercing, or Slashing damage, you can take a Reaction to reduce the attack's total damage against you. The reduction equals 1d10 plus your Dexterity modifier and Monk level.</p>
+					<p>If you reduce the damage to 0, you can expend 1 Focus Point to redirect some of the attack's force. If you do so, choose a creature you can see within 5 feet of yourself if the attack was a melee attack or a creature you can see within 60 feet of yourself that isn't behind Total Cover if the attack was a ranged attack. That creature must succeed on a Dexterity saving throw or take damage equal to two rolls of your Martial Arts die plus your Dexterity modifier. The damage is the same type dealt by the attack.</p>
+				</text>
+			</id-00006>
+			<id-00007>
+				<level type="number">3</level>
+				<locked type="number">1</locked>
+				<name type="string">Monk Subclass</name>
+				<text type="formattedtext">
+					<p>You gain a Monk subclass of your choice. The Warrior of Mercy, Warrior of Shadow, Warrior of the Elements, and Warrior of the Open Hand subclasses are detailed after this class's description. A subclass is a specialization that grants you features at certain Monk levels. For the rest of your career, you gain each of your subclass's features that are of your Monk level or lower</p>
+				</text>
+			</id-00007>
+			<id-00008>
+				<level type="number">3</level>
+				<locked type="number">1</locked>
+				<name type="string">Open Hand Technique</name>
+				<text type="formattedtext">
+					<p>Whenever you hit a creature with an attack granted by your Flurry of Blows, you can impose one of the following effects on that target.</p>
+					<p>
+						<b>
+							<i>Addle. </i>
+						</b>The target can't make Opportunity Attacks until the start of its next turn.</p>
+					<p>
+						<b>
+							<i>Push. </i>
+						</b>The target must succeed on a Strength saving throw or be pushed up to 15 feet away from you.</p>
+					<p>
+						<b>
+							<i>Topple. </i>
+						</b>The target must succeed on a Dexterity saving throw or have the Prone condition.</p>
+				</text>
+			</id-00008>
+			<id-00009>
+				<level type="number">4</level>
+				<locked type="number">1</locked>
+				<name type="string">Slow Fall</name>
+				<text type="formattedtext">
+					<p>You can take a Reaction when you fall to reduce any damage you take from the fall by an amount equal to five times your Monk level.</p>
+				</text>
+			</id-00009>
+		</featurelist>
+		<hp>
+			<deathsavefail type="number">0</deathsavefail>
+			<deathsavesuccess type="number">0</deathsavesuccess>
+			<temporary type="number">0</temporary>
+			<total type="number">32</total>
+			<wounds type="number">0</wounds>
+		</hp>
+		<initiative>
+			<misc type="number">0</misc>
+			<prof type="number">0</prof>
+			<temporary type="number">0</temporary>
+			<total type="number">4</total>
+		</initiative>
+		<inspiration type="number">0</inspiration>
+		<inventorylist>
+			<id-00001>
+				<bonus type="number">0</bonus>
+				<carried type="number">2</carried>
+				<cost type="string">1 GP</cost>
+				<count type="number">1</count>
+				<damage type="string">1d6 Piercing</damage>
+				<locked type="number">1</locked>
+				<mastery type="string">Sap</mastery>
+				<name type="string">Spear</name>
+				<properties type="string">Thrown (Range 20/60), Versatile (1d8)</properties>
+				<rarity type="string">common</rarity>
+				<subtype type="string">Simple Melee Weapons</subtype>
+				<type type="string">Weapon</type>
+				<version type="string">2024</version>
+				<weight type="number">3</weight>
+			</id-00001>
+			<id-00002>
+				<bonus type="number">0</bonus>
+				<carried type="number">2</carried>
+				<cost type="string">2 GP</cost>
+				<count type="number">1</count>
+				<damage type="string">1d4 Piercing</damage>
+				<locked type="number">1</locked>
+				<mastery type="string">Nick</mastery>
+				<name type="string">Dagger</name>
+				<properties type="string">Finesse, Light, Thrown (Range 20/60)</properties>
+				<rarity type="string">common</rarity>
+				<subtype type="string">Simple Melee Weapons</subtype>
+				<type type="string">Weapon</type>
+				<version type="string">2024</version>
+				<weight type="number">1</weight>
+			</id-00002>
+			<id-00003>
+				<carried type="number">1</carried>
+				<count type="number">1</count>
+				<locked type="number">1</locked>
+				<name type="string">Artisan's Tool or Musical Instrument chosen for the tool proficiency above</name>
+			</id-00003>
+			<id-00004>
+				<carried type="number">1</carried>
+				<cost type="string">2 GP</cost>
+				<count type="number">1</count>
+				<description type="formattedtext">
+					<p>A Backpack holds up to 30 pounds within 1 cubic foot. It can also serve as a saddlebag.</p>
+				</description>
+				<locked type="number">1</locked>
+				<name type="string">Backpack</name>
+				<rarity type="string">common</rarity>
+				<subtype type="string">Standard</subtype>
+				<type type="string">Adventuring Gear</type>
+				<version type="string">2024</version>
+				<weight type="number">5</weight>
+			</id-00004>
+			<id-00005>
+				<carried type="number">1</carried>
+				<cost type="string">1 GP</cost>
+				<count type="number">1</count>
+				<description type="formattedtext">
+					<p>A Bedroll sleeps one Small or Medium creature. While in a Bedroll, you automatically succeed on saving throws against extreme cold (see the Dungeon Master's Guide).</p>
+				</description>
+				<locked type="number">1</locked>
+				<name type="string">Bedroll</name>
+				<rarity type="string">common</rarity>
+				<subtype type="string">Standard</subtype>
+				<type type="string">Adventuring Gear</type>
+				<version type="string">2024</version>
+				<weight type="number">7</weight>
+			</id-00005>
+			<id-00006>
+				<carried type="number">1</carried>
+				<cost type="string">1 SP</cost>
+				<count type="number">2</count>
+				<description type="formattedtext">
+					<p>You can douse a creature, object, or space with Oil or use it as fuel, as detailed below.</p>
+					<p>
+						<b>
+							<i>Dousing a Creature or an Object. </i>
+						</b>When you take the Attack action, you can replace one of your attacks with throwing an Oil flask. Target one creature or object within 20 feet of yourself. The target must succeed on a Dexterity saving throw (DC 8 plus your Dexterity modifier and Proficiency Bonus) or be covered in oil. If the target takes Fire damage before the oil dries (after 1 minute), the target takes an extra 5 Fire damage from burning oil.</p>
+					<p>
+						<b>
+							<i>Dousing a Space. </i>
+						</b>You can take the Utilize action to pour an Oil flask on level ground to cover a 5-foot-square area within 5 feet of yourself. If lit, the oil burns until the end of the turn 2 rounds from when the oil was lit (or 12 seconds) and deals 5 Fire damage to any creature that enters the area or ends its turn there. A creature can take this damage only once per turn.</p>
+					<p>
+						<b>
+							<i>Fuel. </i>
+						</b>Oil serves as fuel for Lamps and Lanterns. Once lit, a flask of Oil burns for 6 hours in a Lamp or Lantern. That duration doesn't need to be consecutive; you can extinguish the burning Oil (as a Utilize action) and rekindle it again until it has burned for a total of 6 hours.</p>
+				</description>
+				<locked type="number">1</locked>
+				<name type="string">Oil (Flask)</name>
+				<rarity type="string">common</rarity>
+				<subtype type="string">Standard</subtype>
+				<type type="string">Adventuring Gear</type>
+				<version type="string">2024</version>
+				<weight type="number">1</weight>
+			</id-00006>
+			<id-00007>
+				<carried type="number">1</carried>
+				<cost type="string">5 SP</cost>
+				<count type="number">10</count>
+				<description type="formattedtext">
+					<p>Rations consist of travel-ready food, including jerky, dried fruit, hardtack, and nuts. See &#34;Malnutrition&#34; in the rules glossary for the risks of not eating.</p>
+				</description>
+				<locked type="number">1</locked>
+				<name type="string">Rations (1 day)</name>
+				<rarity type="string">common</rarity>
+				<subtype type="string">Standard</subtype>
+				<type type="string">Adventuring Gear</type>
+				<version type="string">2024</version>
+				<weight type="number">2</weight>
+			</id-00007>
+			<id-00008>
+				<carried type="number">1</carried>
+				<cost type="string">1 GP</cost>
+				<count type="number">1</count>
+				<description type="formattedtext">
+					<p>As a Utilize action, you can tie a knot with Rope if you succeed on a DC 10 Dexterity (Sleight of Hand) check. The Rope can be burst with a successful DC 20 Strength (Athletics) check.</p>
+					<p>You can bind an unwilling creature with the Rope only if the creature has the Grappled, Incapacitated, or Restrained condition. If the creature's legs are bound, the creature has the Restrained condition until it escapes. Escaping the Rope requires the creature to make a successful DC 15 Dexterity (Acrobatics) check as an action.</p>
+				</description>
+				<locked type="number">1</locked>
+				<name type="string">Rope</name>
+				<rarity type="string">common</rarity>
+				<subtype type="string">Standard</subtype>
+				<type type="string">Adventuring Gear</type>
+				<version type="string">2024</version>
+				<weight type="number">5</weight>
+			</id-00008>
+			<id-00009>
+				<carried type="number">1</carried>
+				<cost type="string">5 SP</cost>
+				<count type="number">1</count>
+				<description type="formattedtext">
+					<p>A Tinderbox is a small container holding flint, fire steel, and tinder (usually dry cloth soaked in light oil) used to kindle a fire. Using it to light a Candle, Lamp, Lantern, or Torch-or anything else with exposed fuel-takes a Bonus Action. Lighting any other fire takes 1 minute.</p>
+				</description>
+				<locked type="number">1</locked>
+				<name type="string">Tinderbox</name>
+				<rarity type="string">common</rarity>
+				<subtype type="string">Standard</subtype>
+				<type type="string">Adventuring Gear</type>
+				<version type="string">2024</version>
+				<weight type="number">1</weight>
+			</id-00009>
+			<id-00010>
+				<carried type="number">1</carried>
+				<cost type="string">1 CP</cost>
+				<count type="number">10</count>
+				<description type="formattedtext">
+					<p>A Torch burns for 1 hour, casting Bright Light in a 20-foot radius and Dim Light for an additional 20 feet. When you take the Attack action, you can attack with the Torch, using it as a Simple Melee weapon. On a hit, the target takes 1 Fire damage.</p>
+				</description>
+				<locked type="number">1</locked>
+				<name type="string">Torch</name>
+				<rarity type="string">common</rarity>
+				<subtype type="string">Standard</subtype>
+				<type type="string">Adventuring Gear</type>
+				<version type="string">2024</version>
+				<weight type="number">1</weight>
+			</id-00010>
+			<id-00011>
+				<carried type="number">1</carried>
+				<cost type="string">2 SP</cost>
+				<count type="number">1</count>
+				<description type="formattedtext">
+					<p>A Waterskin holds up to 4 pints. If you don't drink sufficient water, you risk dehydration (see the rules glossary).</p>
+				</description>
+				<locked type="number">1</locked>
+				<name type="string">Waterskin</name>
+				<rarity type="string">common</rarity>
+				<subtype type="string">Standard</subtype>
+				<type type="string">Adventuring Gear</type>
+				<version type="string">2024</version>
+				<weight type="number">5</weight>
+			</id-00011>
+		</inventorylist>
+		<languagelist>
+			<id-00001>
+				<name type="string">Common</name>
+			</id-00001>
+			<id-00002>
+				<name type="string">Dwarvish</name>
+			</id-00002>
+			<id-00003>
+				<name type="string">Elvish</name>
+			</id-00003>
+		</languagelist>
+		<level type="number">4</level>
+		<name type="string">Fistson</name>
+		<perception type="number">13</perception>
+		<perceptionmodifier type="number">0</perceptionmodifier>
+		<portrait type="token">portraits/FG Fantasy/darkelf_female_fantasy.jpg</portrait>
+		<powergroup>
+			<id-00001>
+				<name type="string">Focus (Monk)</name>
+				<stat type="string">wisdom</stat>
+			</id-00001>
+			<id-00002>
+				<name type="string">Spells (Elf)</name>
+				<stat type="string">charisma</stat>
+			</id-00002>
+			<id-00003>
+				<name type="string">Spells (Magic Initiate (Wizard))</name>
+				<stat type="string">wisdom</stat>
+			</id-00003>
+		</powergroup>
+		<powers>
+			<id-00001>
+				<actions>
+					<id-00001>
+						<atktype type="string">melee</atktype>
+						<type type="string">attack</type>
+					</id-00001>
+					<id-00002>
+						<damagelist>
+							<id-00001>
+								<dice type="dice">d6</dice>
+								<stat type="string">dexterity</stat>
+								<type type="string">bludgeoning</type>
+							</id-00001>
+						</damagelist>
+						<type type="string">damage</type>
+					</id-00002>
+				</actions>
+				<description type="formattedtext">
+					<p>Your practice of martial arts gives you mastery of combat styles that use your Unarmed Strike and Monk weapons, which are the following:</p>
+					<p>&#8226; Simple Melee weapons&#13;&#8226; Martial Melee weapons that have the Light property</p>
+					<p>You gain the following benefits while you are unarmed or wielding only Monk weapons and you aren't wearing armor or wielding a Shield.</p>
+					<p>
+						<b>Bonus Unarmed Strike. </b>You can make an Unarmed Strike as a Bonus Action.</p>
+					<p>
+						<b>Martial Arts Die. </b>You can roll 1d6 in place of the normal damage of your Unarmed Strike or Monk weapons. This die changes as you gain Monk levels, as shown in the Martial Arts column of the Monk Features table.</p>
+					<p>
+						<b>Dexterous Attacks. </b>You can use your Dexterity modifier instead of your Strength modifier for the attack and damage rolls of your Unarmed Strikes and Monk weapons. In addition, when you use the Grapple or Shove option of your Unarmed Strike, you can use your Dexterity modifier instead of your Strength modifier to determine the save DC.</p>
+				</description>
+				<group type="string">Class (Monk)</group>
+				<locked type="number">1</locked>
+				<name type="string">Martial Arts</name>
+				<version type="string">2024</version>
+			</id-00001>
+			<id-00002>
+				<actions>
+					<id-00001>
+						<label type="string">Step of the Wind; Disengage; NOTE: Dash; NOTE: Jump doubled</label>
+						<targeting type="string">self</targeting>
+						<type type="string">effect</type>
+					</id-00001>
+				</actions>
+				<description type="formattedtext">
+					<p>Your focus and martial training allow you to harness a well of extraordinary energy within yourself. This energy is represented by Focus Points. Your Monk level determines the number of points you have, as shown in the Focus Points column of the Monk Features table.</p>
+					<p>You can expend these points to enhance or fuel certain Monk features. You start knowing three such features: Flurry of Blows, Patient Defense, and Step of the Wind, each of which is detailed below.</p>
+					<p>When you expend a Focus Point, it is unavailable until you finish a Short or Long Rest, at the end of which you regain all your expended points.</p>
+					<p>Some features that use Focus Points require your target to make a saving throw. The save DC equals 8 plus your Wisdom modifier and Proficiency Bonus.</p>
+					<p>
+						<b>Flurry of Blows. </b>You can expend 1 Focus Point to make two Unarmed Strikes as a Bonus Action.</p>
+					<p>
+						<b>Patient Defense. </b>You can take the Disengage action as a Bonus Action. Alternatively, you can expend 1 Focus Point to take both the Disengage and the Dodge actions as a Bonus Action.</p>
+					<p>
+						<b>Step of the Wind. </b>You can take the Dash action as a Bonus Action. Alternatively, you can expend 1 Focus Point to take both the Disengage and Dash actions as a Bonus Action, and your jump distance is doubled for the turn.</p>
+				</description>
+				<group type="string">Focus (Monk)</group>
+				<locked type="number">1</locked>
+				<name type="string">Step of the Wind</name>
+				<version type="string">2024</version>
+			</id-00002>
+			<id-00003>
+				<actions />
+				<description type="formattedtext">
+					<p>Your focus and martial training allow you to harness a well of extraordinary energy within yourself. This energy is represented by Focus Points. Your Monk level determines the number of points you have, as shown in the Focus Points column of the Monk Features table.</p>
+					<p>You can expend these points to enhance or fuel certain Monk features. You start knowing three such features: Flurry of Blows, Patient Defense, and Step of the Wind, each of which is detailed below.</p>
+					<p>When you expend a Focus Point, it is unavailable until you finish a Short or Long Rest, at the end of which you regain all your expended points.</p>
+					<p>Some features that use Focus Points require your target to make a saving throw. The save DC equals 8 plus your Wisdom modifier and Proficiency Bonus.</p>
+					<p>
+						<b>Flurry of Blows. </b>You can expend 1 Focus Point to make two Unarmed Strikes as a Bonus Action.</p>
+					<p>
+						<b>Patient Defense. </b>You can take the Disengage action as a Bonus Action. Alternatively, you can expend 1 Focus Point to take both the Disengage and the Dodge actions as a Bonus Action.</p>
+					<p>
+						<b>Step of the Wind. </b>You can take the Dash action as a Bonus Action. Alternatively, you can expend 1 Focus Point to take both the Disengage and Dash actions as a Bonus Action, and your jump distance is doubled for the turn.</p>
+				</description>
+				<group type="string">Focus (Monk)</group>
+				<locked type="number">1</locked>
+				<name type="string">Flurry of Blows</name>
+				<version type="string">2024</version>
+			</id-00003>
+			<id-00004>
+				<actions>
+					<id-00001>
+						<durmod type="number">1</durmod>
+						<label type="string">Patient Defense; NOTE: Disengage</label>
+						<targeting type="string">self</targeting>
+						<type type="string">effect</type>
+					</id-00001>
+					<id-00002>
+						<durmod type="number">1</durmod>
+						<label type="string">Patient Defense; NOTE: Disengage; NOTE: Dodge</label>
+						<targeting type="string">self</targeting>
+						<type type="string">effect</type>
+					</id-00002>
+				</actions>
+				<description type="formattedtext">
+					<p>Your focus and martial training allow you to harness a well of extraordinary energy within yourself. This energy is represented by Focus Points. Your Monk level determines the number of points you have, as shown in the Focus Points column of the Monk Features table.</p>
+					<p>You can expend these points to enhance or fuel certain Monk features. You start knowing three such features: Flurry of Blows, Patient Defense, and Step of the Wind, each of which is detailed below.</p>
+					<p>When you expend a Focus Point, it is unavailable until you finish a Short or Long Rest, at the end of which you regain all your expended points.</p>
+					<p>Some features that use Focus Points require your target to make a saving throw. The save DC equals 8 plus your Wisdom modifier and Proficiency Bonus.</p>
+					<p>
+						<b>Flurry of Blows. </b>You can expend 1 Focus Point to make two Unarmed Strikes as a Bonus Action.</p>
+					<p>
+						<b>Patient Defense. </b>You can take the Disengage action as a Bonus Action. Alternatively, you can expend 1 Focus Point to take both the Disengage and the Dodge actions as a Bonus Action.</p>
+					<p>
+						<b>Step of the Wind. </b>You can take the Dash action as a Bonus Action. Alternatively, you can expend 1 Focus Point to take both the Disengage and Dash actions as a Bonus Action, and your jump distance is doubled for the turn.</p>
+				</description>
+				<group type="string">Focus (Monk)</group>
+				<locked type="number">1</locked>
+				<name type="string">Patient Defense</name>
+				<version type="string">2024</version>
+			</id-00004>
+			<id-00005>
+				<actions />
+				<description type="formattedtext">
+					<p>Your focus and martial training allow you to harness a well of extraordinary energy within yourself. This energy is represented by Focus Points. Your Monk level determines the number of points you have, as shown in the Focus Points column of the Monk Features table.</p>
+					<p>You can expend these points to enhance or fuel certain Monk features. You start knowing three such features: Flurry of Blows, Patient Defense, and Step of the Wind, each of which is detailed below.</p>
+					<p>When you expend a Focus Point, it is unavailable until you finish a Short or Long Rest, at the end of which you regain all your expended points.</p>
+					<p>Some features that use Focus Points require your target to make a saving throw. The save DC equals 8 plus your Wisdom modifier and Proficiency Bonus.</p>
+					<p>
+						<b>Flurry of Blows. </b>You can expend 1 Focus Point to make two Unarmed Strikes as a Bonus Action.</p>
+					<p>
+						<b>Patient Defense. </b>You can take the Disengage action as a Bonus Action. Alternatively, you can expend 1 Focus Point to take both the Disengage and the Dodge actions as a Bonus Action.</p>
+					<p>
+						<b>Step of the Wind. </b>You can take the Dash action as a Bonus Action. Alternatively, you can expend 1 Focus Point to take both the Disengage and Dash actions as a Bonus Action, and your jump distance is doubled for the turn.</p>
+				</description>
+				<group type="string">Focus (Monk)</group>
+				<locked type="number">1</locked>
+				<name type="string">Focus</name>
+				<prepared type="number">2</prepared>
+				<usesperiod type="string">enc</usesperiod>
+				<version type="string">2024</version>
+			</id-00005>
+			<id-00006>
+				<actions>
+					<id-00001>
+						<heallist>
+							<id-00001>
+								<dice type="dice">d6</dice>
+								<stat type="string">monk</stat>
+							</id-00001>
+						</heallist>
+						<type type="string">heal</type>
+					</id-00001>
+				</actions>
+				<description type="formattedtext">
+					<p>When you roll Initiative, you can regain all expended Focus Points. When you do so, roll your Martial Arts die, and regain a number of Hit Points equal to your Monk level plus the number rolled.</p>
+					<p>Once you use this feature, you can't use it again until you finish a Long Rest.</p>
+				</description>
+				<group type="string">Focus (Monk)</group>
+				<locked type="number">1</locked>
+				<name type="string">Uncanny Metabolism</name>
+				<prepared type="number">1</prepared>
+				<version type="string">2024</version>
+			</id-00006>
+			<id-00007>
+				<actions>
+					<id-00001>
+						<savetype type="string">dexterity</savetype>
+						<type type="string">powersave</type>
+					</id-00001>
+					<id-00002>
+						<damagelist>
+							<id-00001>
+								<dice type="dice">2d6</dice>
+								<stat type="string">dexterity</stat>
+							</id-00001>
+						</damagelist>
+						<type type="string">damage</type>
+					</id-00002>
+				</actions>
+				<description type="formattedtext">
+					<p>When an attack roll hits you and its damage includes Bludgeoning, Piercing, or Slashing damage, you can take a Reaction to reduce the attack's total damage against you. The reduction equals 1d10 plus your Dexterity modifier and Monk level.</p>
+					<p>If you reduce the damage to 0, you can expend 1 Focus Point to redirect some of the attack's force. If you do so, choose a creature you can see within 5 feet of yourself if the attack was a melee attack or a creature you can see within 60 feet of yourself that isn't behind Total Cover if the attack was a ranged attack. That creature must succeed on a Dexterity saving throw or take damage equal to two rolls of your Martial Arts die plus your Dexterity modifier. The damage is the same type dealt by the attack.</p>
+				</description>
+				<group type="string">Focus (Monk)</group>
+				<locked type="number">1</locked>
+				<name type="string">Deflect Attacks (Redirect)</name>
+				<version type="string">2024</version>
+			</id-00007>
+			<id-00008>
+				<actions>
+					<id-00001>
+						<heallist>
+							<id-00001>
+								<dice type="dice">d10</dice>
+								<stat type="string">dexterity</stat>
+							</id-00001>
+							<id-00002>
+								<stat type="string">monk</stat>
+							</id-00002>
+						</heallist>
+						<type type="string">heal</type>
+					</id-00001>
+				</actions>
+				<description type="formattedtext">
+					<p>When an attack roll hits you and its damage includes Bludgeoning, Piercing, or Slashing damage, you can take a Reaction to reduce the attack's total damage against you. The reduction equals 1d10 plus your Dexterity modifier and Monk level.</p>
+					<p>If you reduce the damage to 0, you can expend 1 Focus Point to redirect some of the attack's force. If you do so, choose a creature you can see within 5 feet of yourself if the attack was a melee attack or a creature you can see within 60 feet of yourself that isn't behind Total Cover if the attack was a ranged attack. That creature must succeed on a Dexterity saving throw or take damage equal to two rolls of your Martial Arts die plus your Dexterity modifier. The damage is the same type dealt by the attack.</p>
+				</description>
+				<group type="string">Class (Monk)</group>
+				<locked type="number">1</locked>
+				<name type="string">Deflect Attacks</name>
+				<version type="string">2024</version>
+			</id-00008>
+			<id-00009>
+				<actions>
+					<id-00001>
+						<savetype type="string">strength</savetype>
+						<type type="string">powersave</type>
+					</id-00001>
+				</actions>
+				<description type="formattedtext">
+					<p>Whenever you hit a creature with an attack granted by your Flurry of Blows, you can impose one of the following effects on that target.</p>
+					<p>
+						<b>
+							<i>Addle. </i>
+						</b>The target can't make Opportunity Attacks until the start of its next turn.</p>
+					<p>
+						<b>
+							<i>Push. </i>
+						</b>The target must succeed on a Strength saving throw or be pushed up to 15 feet away from you.</p>
+					<p>
+						<b>
+							<i>Topple. </i>
+						</b>The target must succeed on a Dexterity saving throw or have the Prone condition.</p>
+				</description>
+				<group type="string">Focus (Monk)</group>
+				<locked type="number">1</locked>
+				<name type="string">Flurry of Blows (Push)</name>
+				<version type="string">2024</version>
+			</id-00009>
+			<id-00010>
+				<actions>
+					<id-00001>
+						<durmod type="number">1</durmod>
+						<label type="string">NOTE: No Oportunity Attacks</label>
+						<type type="string">effect</type>
+					</id-00001>
+				</actions>
+				<description type="formattedtext">
+					<p>Whenever you hit a creature with an attack granted by your Flurry of Blows, you can impose one of the following effects on that target.</p>
+					<p>
+						<b>
+							<i>Addle. </i>
+						</b>The target can't make Opportunity Attacks until the start of its next turn.</p>
+					<p>
+						<b>
+							<i>Push. </i>
+						</b>The target must succeed on a Strength saving throw or be pushed up to 15 feet away from you.</p>
+					<p>
+						<b>
+							<i>Topple. </i>
+						</b>The target must succeed on a Dexterity saving throw or have the Prone condition.</p>
+				</description>
+				<group type="string">Focus (Monk)</group>
+				<locked type="number">1</locked>
+				<name type="string">Flurry of Blows (Addle)</name>
+				<version type="string">2024</version>
+			</id-00010>
+			<id-00011>
+				<actions>
+					<id-00001>
+						<savetype type="string">dexterity</savetype>
+						<type type="string">powersave</type>
+					</id-00001>
+					<id-00002>
+						<label type="string">Prone</label>
+						<type type="string">effect</type>
+					</id-00002>
+				</actions>
+				<description type="formattedtext">
+					<p>Whenever you hit a creature with an attack granted by your Flurry of Blows, you can impose one of the following effects on that target.</p>
+					<p>
+						<b>
+							<i>Addle. </i>
+						</b>The target can't make Opportunity Attacks until the start of its next turn.</p>
+					<p>
+						<b>
+							<i>Push. </i>
+						</b>The target must succeed on a Strength saving throw or be pushed up to 15 feet away from you.</p>
+					<p>
+						<b>
+							<i>Topple. </i>
+						</b>The target must succeed on a Dexterity saving throw or have the Prone condition.</p>
+				</description>
+				<group type="string">Focus (Monk)</group>
+				<locked type="number">1</locked>
+				<name type="string">Flurry of Blows (Topple)</name>
+				<version type="string">2024</version>
+			</id-00011>
+			<id-00012>
+				<actions>
+					<id-00001>
+						<label type="string">Fey Ancestry; IF: TAG(charmed); ADVSAV</label>
+						<targeting type="string">self</targeting>
+						<type type="string">effect</type>
+					</id-00001>
+				</actions>
+				<description type="formattedtext">
+					<p>You have Advantage on saving throws you make to avoid or end the Charmed condition.</p>
+				</description>
+				<group type="string">Species (Elf)</group>
+				<locked type="number">1</locked>
+				<name type="string">Fey Ancestry</name>
+				<version type="string">2024</version>
+			</id-00012>
+			<id-00013>
+				<actions>
+					<id-00001>
+						<label type="string">Trance; IMMUNE: sleep</label>
+						<targeting type="string">self</targeting>
+						<type type="string">effect</type>
+					</id-00001>
+				</actions>
+				<description type="formattedtext">
+					<p>You don't need to sleep, and magic can't put you to sleep. You can finish a Long Rest in 4 hours if you spend those hours in a trancelike meditation, during which you retain consciousness.</p>
+				</description>
+				<group type="string">Species (Elf)</group>
+				<locked type="number">1</locked>
+				<name type="string">Trance</name>
+				<version type="string">2024</version>
+			</id-00013>
+			<id-00014>
+				<actions>
+					<id-00001>
+						<autokey type="string">default</autokey>
+						<type type="string">cast</type>
+					</id-00001>
+					<id-00002>
+						<autokey type="string">default</autokey>
+						<durmod type="number">1</durmod>
+						<durunit type="string">minute</durunit>
+						<label type="string">Dancing Lights; (C)</label>
+						<targeting type="string">self</targeting>
+						<type type="string">effect</type>
+					</id-00002>
+				</actions>
+				<castingtime type="string">Action</castingtime>
+				<components type="string">V, S, M (a bit of phosphorus)</components>
+				<description type="formattedtext">
+					<p>You create up to four torch-size lights within range, making them appear as torches, lanterns, or glowing orbs that hover for the duration. Alternatively, you combine the four lights into one glowing Medium form that is vaguely humanlike. Whichever form you choose, each light sheds Dim Light in a 10-foot radius.</p>
+					<p>As a Bonus Action, you can move the lights up to 60 feet to a space within range. A light must be within 20 feet of another light created by this spell, and a light vanishes if it exceeds the spell's range.</p>
+				</description>
+				<duration type="string">Concentration, up to 1 minute</duration>
+				<group type="string">Spells (Elf)</group>
+				<level type="number">0</level>
+				<locked type="number">1</locked>
+				<name type="string">Dancing Lights</name>
+				<range type="string">120 feet</range>
+				<ritual type="number">0</ritual>
+				<school type="string">Illusion</school>
+				<source type="string">Bard, Sorcerer, Wizard</source>
+				<version type="string">2024</version>
+			</id-00014>
+			<id-00015>
+				<actions>
+					<id-00001>
+						<autokey type="string">default</autokey>
+						<targeting type="string">cube</targeting>
+						<targetingval type="number">20</targetingval>
+						<targetingval2 type="number">20</targetingval2>
+						<type type="string">cast</type>
+					</id-00001>
+					<id-00002>
+						<autokey type="string">default</autokey>
+						<savemagic type="number">1</savemagic>
+						<savetype type="string">dexterity</savetype>
+						<type type="string">powersave</type>
+					</id-00002>
+					<id-00003>
+						<auto type="string">failure</auto>
+						<autokey type="string">default</autokey>
+						<durmod type="number">1</durmod>
+						<durunit type="string">minute</durunit>
+						<label type="string">Faerie Fire; (C); LIGHT: 0/10 light; @ADVATK; NOINVISIBLE</label>
+						<type type="string">effect</type>
+					</id-00003>
+				</actions>
+				<castingtime type="string">Action</castingtime>
+				<components type="string">V</components>
+				<description type="formattedtext">
+					<p>Objects in a 20-foot Cube within range are outlined in blue, green, or violet light (your choice). Each creature in the Cube is also outlined if it fails a Dexterity saving throw. For the duration, objects and affected creatures shed Dim Light in a 10-foot radius and can't benefit from the Invisible condition.</p>
+					<p>Attack rolls against an affected creature or object have Advantage if the attacker can see it.</p>
+				</description>
+				<duration type="string">Concentration, up to 1 minute</duration>
+				<group type="string">Spells (Elf)</group>
+				<level type="number">1</level>
+				<locked type="number">1</locked>
+				<name type="string">Faerie Fire</name>
+				<prepared type="number">1</prepared>
+				<range type="string">60 feet</range>
+				<ritual type="number">0</ritual>
+				<school type="string">Evocation</school>
+				<source type="string">Bard, Druid</source>
+				<version type="string">2024</version>
+			</id-00015>
+			<id-00016>
+				<actions>
+					<id-00001>
+						<autokey type="string">default</autokey>
+						<type type="string">cast</type>
+					</id-00001>
+					<id-00002>
+						<autokey type="string">default</autokey>
+						<durmod type="number">10</durmod>
+						<durunit type="string">minute</durunit>
+						<label type="string">Darkness; (C)</label>
+						<targeting type="string">self</targeting>
+						<type type="string">effect</type>
+					</id-00002>
+					<id-00003>
+						<autokey type="string">targeted</autokey>
+						<durmod type="number">10</durmod>
+						<durunit type="string">minute</durunit>
+						<label type="string">LIGHT: 15/15 FF000000; (C)</label>
+						<type type="string">effect</type>
+					</id-00003>
+				</actions>
+				<castingtime type="string">Action</castingtime>
+				<components type="string">V, M (bat fur and a piece of coal)</components>
+				<description type="formattedtext">
+					<p>For the duration, magical Darkness spreads from a point within range and fills a 15-foot-radius Sphere. Darkvision can't see through it, and nonmagical light can't illuminate it.</p>
+					<p>Alternatively, you cast the spell on an object that isn't being worn or carried, causing the Darkness to fill a 15-foot Emanation originating from that object. Covering that object with something opaque, such as a bowl or helm, blocks the Darkness.</p>
+					<p>If any of this spell's area overlaps with an area of Bright Light or Dim Light created by a spell of level 2 or lower, that other spell is dispelled.</p>
+				</description>
+				<duration type="string">Concentration, up to 10 minutes</duration>
+				<group type="string">Spells (Elf)</group>
+				<level type="number">2</level>
+				<locked type="number">1</locked>
+				<name type="string">Darkness</name>
+				<prepared type="number">1</prepared>
+				<range type="string">60 feet</range>
+				<ritual type="number">0</ritual>
+				<school type="string">Evocation</school>
+				<source type="string">Sorcerer, Warlock, Wizard</source>
+				<version type="string">2024</version>
+			</id-00016>
+			<id-00017>
+				<actions>
+					<id-00001>
+						<autokey type="string">default</autokey>
+						<type type="string">cast</type>
+					</id-00001>
+					<id-00002>
+						<autokey type="string">default</autokey>
+						<durmod type="number">1</durmod>
+						<durunit type="string">minute</durunit>
+						<label type="string">Dancing Lights; (C)</label>
+						<targeting type="string">self</targeting>
+						<type type="string">effect</type>
+					</id-00002>
+				</actions>
+				<castingtime type="string">Action</castingtime>
+				<components type="string">V, S, M (a bit of phosphorus)</components>
+				<description type="formattedtext">
+					<p>You create up to four torch-size lights within range, making them appear as torches, lanterns, or glowing orbs that hover for the duration. Alternatively, you combine the four lights into one glowing Medium form that is vaguely humanlike. Whichever form you choose, each light sheds Dim Light in a 10-foot radius.</p>
+					<p>As a Bonus Action, you can move the lights up to 60 feet to a space within range. A light must be within 20 feet of another light created by this spell, and a light vanishes if it exceeds the spell's range.</p>
+				</description>
+				<duration type="string">Concentration, up to 1 minute</duration>
+				<group type="string">Spells (Magic Initiate (Wizard))</group>
+				<level type="number">0</level>
+				<locked type="number">1</locked>
+				<name type="string">Dancing Lights</name>
+				<range type="string">120 feet</range>
+				<ritual type="number">0</ritual>
+				<school type="string">Illusion</school>
+				<source type="string">Bard, Sorcerer, Wizard</source>
+				<version type="string">2024</version>
+			</id-00017>
+			<id-00018>
+				<actions>
+					<id-00001>
+						<autokey type="string">default</autokey>
+						<targeting type="string">self</targeting>
+						<type type="string">cast</type>
+					</id-00001>
+					<id-00002>
+						<atktype type="string">melee</atktype>
+						<autokey type="string">default</autokey>
+						<type type="string">attack</type>
+					</id-00002>
+					<id-00003>
+						<apply type="string">roll</apply>
+						<autokey type="string">default</autokey>
+						<durmod type="number">1</durmod>
+						<label type="string">True Strike; DMG: [CANTRIP]d6 radiant</label>
+						<targeting type="string">self</targeting>
+						<type type="string">effect</type>
+					</id-00003>
+					<id-00004>
+						<apply type="string">roll</apply>
+						<autokey type="string">default</autokey>
+						<durmod type="number">1</durmod>
+						<label type="string">True Strike (Radiant); DMGBASETYPE: radiant</label>
+						<targeting type="string">self</targeting>
+						<type type="string">effect</type>
+					</id-00004>
+				</actions>
+				<castingtime type="string">Action</castingtime>
+				<components type="string">S, M (a weapon with which you have proficiency and that is worth 1+ CP)</components>
+				<description type="formattedtext">
+					<p>Guided by a flash of magical insight, you make one attack with the weapon used in the spell's casting. The attack uses your spellcasting ability for the attack and damage rolls instead of using Strength or Dexterity. If the attack deals damage, it can be Radiant damage or the weapon's normal damage type (your choice).</p>
+					<p>
+						<b>Cantrip Upgrade. </b>Whether you deal Radiant damage or the weapon's normal damage type, the attack deals extra Radiant damage when you reach levels 5 (1d6), 11 (2d6), and 17 (3d6).</p>
+				</description>
+				<duration type="string">Instantaneous</duration>
+				<group type="string">Spells (Magic Initiate (Wizard))</group>
+				<level type="number">0</level>
+				<locked type="number">1</locked>
+				<name type="string">True Strike</name>
+				<range type="string">Self</range>
+				<ritual type="number">0</ritual>
+				<school type="string">Divination</school>
+				<source type="string">Bard, Sorcerer, Warlock, Wizard</source>
+				<version type="string">2024</version>
+			</id-00018>
+			<id-00019>
+				<actions>
+					<id-00001>
+						<autokey type="string">default</autokey>
+						<targeting type="string">self</targeting>
+						<type type="string">cast</type>
+					</id-00001>
+					<id-00002>
+						<autokey type="string">default</autokey>
+						<durmod type="number">1</durmod>
+						<label type="string">Shield; AC: 5</label>
+						<targeting type="string">self</targeting>
+						<type type="string">effect</type>
+					</id-00002>
+				</actions>
+				<castingtime type="string">Reaction, which you take when you are hit by an attack roll or targeted by the Magic Missile spell</castingtime>
+				<components type="string">V, S</components>
+				<description type="formattedtext">
+					<p>An imperceptible barrier of magical force protects you. Until the start of your next turn, you have a +5 bonus to AC, including against the triggering attack, and you take no damage from Magic Missile.</p>
+				</description>
+				<duration type="string">1 round</duration>
+				<group type="string">Spells (Magic Initiate (Wizard))</group>
+				<level type="number">1</level>
+				<locked type="number">1</locked>
+				<name type="string">Shield</name>
+				<prepared type="number">1</prepared>
+				<range type="string">Self</range>
+				<ritual type="number">0</ritual>
+				<school type="string">Abjuration</school>
+				<source type="string">Sorcerer, Wizard</source>
+				<version type="string">2024</version>
+			</id-00019>
+			<id-00020>
+				<actions>
+					<id-00001>
+						<heallist>
+							<id-00001>
+								<stat type="string">monk</stat>
+								<statmult type="number">5</statmult>
+							</id-00001>
+						</heallist>
+						<healtargeting type="string">self</healtargeting>
+						<type type="string">heal</type>
+					</id-00001>
+				</actions>
+				<description type="formattedtext">
+					<p>You can take a Reaction when you fall to reduce any damage you take from the fall by an amount equal to five times your Monk level.</p>
+				</description>
+				<group type="string">Class (Monk)</group>
+				<locked type="number">1</locked>
+				<name type="string">Slow Fall</name>
+				<version type="string">2024</version>
+			</id-00020>
+		</powers>
+		<profbonus type="number">2</profbonus>
+		<proficiencylist>
+			<id-00001>
+				<name type="string">Weapon: Simple</name>
+			</id-00001>
+			<id-00002>
+				<name type="string">Weapon: Martial weapons that have the Light property</name>
+			</id-00002>
+			<id-00003>
+				<name type="string">Tool: Carpenter's Tools</name>
+			</id-00003>
+			<id-00004>
+				<name type="string">Tool: Calligrapher's Supplies</name>
+			</id-00004>
+		</proficiencylist>
+		<race type="string">Drow Elf</race>
+		<racelink type="windowreference">
+			<class>reference_race</class>
+			<recordname>race.id-00003@DNDSRD521PLAYER</recordname>
+		</racelink>
+		<racename type="string">Elf</racename>
+		<raceversion type="string">2024</raceversion>
+		<senses type="string">Darkvision 120</senses>
+		<size type="string">Medium</size>
+		<skilllist>
+			<id-00001>
+				<name type="string">Perception</name>
+				<prof type="number">1</prof>
+				<stat type="string">wisdom</stat>
+			</id-00001>
+			<id-00002>
+				<name type="string">Acrobatics</name>
+				<prof type="number">1</prof>
+				<stat type="string">dexterity</stat>
+			</id-00002>
+			<id-00003>
+				<name type="string">History</name>
+				<prof type="number">1</prof>
+				<stat type="string">intelligence</stat>
+			</id-00003>
+			<id-00004>
+				<name type="string">Arcana</name>
+				<prof type="number">1</prof>
+				<stat type="string">intelligence</stat>
+			</id-00004>
+		</skilllist>
+		<speed>
+			<armor type="number">0</armor>
+			<base type="number">30</base>
+			<misc type="number">10</misc>
+			<temporary type="number">0</temporary>
+			<total type="number">40</total>
+		</speed>
+		<subracelink type="windowreference">
+			<class>reference_subrace</class>
+			<recordname>race_subrace.id-00001@DND2024FREERULES</recordname>
+		</subracelink>
+		<subracename type="string">Drow Elf</subracename>
+		<subraceversion type="string">2024</subraceversion>
+		<temp />
+		<token type="token">portrait_id-00001_token</token>
+		<traitlist>
+			<id-00001>
+				<locked type="number">1</locked>
+				<name type="string">Darkvision</name>
+				<text type="formattedtext">
+					<p>You have Darkvision with a range of 60 feet.</p>
+				</text>
+			</id-00001>
+			<id-00002>
+				<locked type="number">1</locked>
+				<name type="string">Fey Ancestry</name>
+				<text type="formattedtext">
+					<p>You have Advantage on saving throws you make to avoid or end the Charmed condition.</p>
+				</text>
+			</id-00002>
+			<id-00003>
+				<locked type="number">1</locked>
+				<name type="string">Keen Senses</name>
+				<text type="formattedtext">
+					<p>You have Proficiency in the Insight, Perception, or Survival skill.</p>
+				</text>
+			</id-00003>
+			<id-00004>
+				<locked type="number">1</locked>
+				<name type="string">Trance</name>
+				<text type="formattedtext">
+					<p>You don't need to sleep, and magic can't put you to sleep. You can finish a Long Rest in 4 hours if you spend those hours in a trancelike meditation, during which you retain consciousness.</p>
+				</text>
+			</id-00004>
+			<id-00005>
+				<locked type="number">1</locked>
+				<name type="string">Enhanced Darkvision</name>
+				<text type="formattedtext">
+					<p>The range of your Darkvision increases to 120 feet.</p>
+				</text>
+			</id-00005>
+			<id-00006>
+				<locked type="number">1</locked>
+				<name type="string">Drow Elf Spells</name>
+				<text type="formattedtext">
+					<p>You know the <i>Dancing Lights </i>cantrip.</p>
+					<p>At 3rd level, you gain the ability to cast the <i>Faerie Fire </i>spell.</p>
+					<p>At 5th level, you gain the ability to cast the <i>Darkness </i>spell.</p>
+					<p>Once you cast a Spell granted by this trait, you can't cast that Spell with it again until you finish a Long Rest; however, you can cast the Spell using any Spell Slots you have of the appropriate level.</p>
+					<p>Intelligence, Wisdom, or Charisma is your spellcasting ability for the Spells you cast with this trait (choose the ability when you select the lineage).</p>
+					<linklist>
+						<link class="power" recordname="spell.dancinglights@DND2024FREERULES">Spell: Dancing Lights</link>
+						<link class="power" recordname="spell.faeriefire@DND2024FREERULES">Spell: Faerie Fire</link>
+						<link class="power" recordname="spell.darkness@DND2024FREERULES">Spell: Darkness</link>
+					</linklist>
+				</text>
+			</id-00006>
+		</traitlist>
+		<weaponlist>
+			<id-00001>
+				<attackbonus type="number">0</attackbonus>
+				<damagelist>
+					<id-00001>
+						<bonus type="number">0</bonus>
+						<dice type="dice">d6</dice>
+						<stat type="string">base</stat>
+						<type type="string">piercing</type>
+					</id-00001>
+				</damagelist>
+				<isidentified type="number">1</isidentified>
+				<mastery type="string">Sap</mastery>
+				<name type="string">Spear</name>
+				<properties type="string">Thrown (Range 20/60), Versatile (1d8)</properties>
+				<shortcut type="windowreference">
+					<class>item</class>
+					<recordname>....inventorylist.id-00001</recordname>
+				</shortcut>
+				<type type="number">0</type>
+			</id-00001>
+			<id-00002>
+				<attackbonus type="number">0</attackbonus>
+				<damagelist>
+					<id-00001>
+						<bonus type="number">0</bonus>
+						<dice type="dice">d6</dice>
+						<stat type="string">base</stat>
+						<type type="string">piercing</type>
+					</id-00001>
+				</damagelist>
+				<isidentified type="number">1</isidentified>
+				<mastery type="string">Sap</mastery>
+				<name type="string">Spear</name>
+				<properties type="string">Thrown (Range 20/60), Versatile (1d8)</properties>
+				<shortcut type="windowreference">
+					<class>item</class>
+					<recordname>....inventorylist.id-00001</recordname>
+				</shortcut>
+				<type type="number">2</type>
+			</id-00002>
+			<id-00003>
+				<attackbonus type="number">0</attackbonus>
+				<damagelist>
+					<id-00001>
+						<bonus type="number">0</bonus>
+						<dice type="dice">d4</dice>
+						<stat type="string">base</stat>
+						<type type="string">piercing</type>
+					</id-00001>
+				</damagelist>
+				<isidentified type="number">1</isidentified>
+				<mastery type="string">Nick</mastery>
+				<name type="string">Dagger</name>
+				<properties type="string">Finesse, Light, Thrown (Range 20/60)</properties>
+				<shortcut type="windowreference">
+					<class>item</class>
+					<recordname>....inventorylist.id-00002</recordname>
+				</shortcut>
+				<type type="number">0</type>
+			</id-00003>
+			<id-00004>
+				<attackbonus type="number">0</attackbonus>
+				<damagelist>
+					<id-00001>
+						<bonus type="number">0</bonus>
+						<dice type="dice">d4</dice>
+						<stat type="string">base</stat>
+						<type type="string">piercing</type>
+					</id-00001>
+				</damagelist>
+				<isidentified type="number">1</isidentified>
+				<mastery type="string">Nick</mastery>
+				<name type="string">Dagger</name>
+				<properties type="string">Finesse, Light, Thrown (Range 20/60)</properties>
+				<shortcut type="windowreference">
+					<class>item</class>
+					<recordname>....inventorylist.id-00002</recordname>
+				</shortcut>
+				<type type="number">2</type>
+			</id-00004>
+		</weaponlist>
+	</character>
+</root>

@@ -5,6 +5,7 @@ devbox.lock
 # Root npm files pin the UI build and optional browser tooling (D-60).
 *.xml
 !testdata/*.xml
+!testdata/reference/*.xml
 dist/**
 docs-site/node_modules/
 docs-site/dist/

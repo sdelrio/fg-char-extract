@@ -226,6 +226,69 @@ func TestCLIExtract(t *testing.T) {
 	})
 }
 
+// TestCLIExtractTwoCharacters is A-43: the modern two-character fixture writes
+// exactly the two default campaign-stem files, byte-identical to their goldens,
+// and logs both extractions without stderr.
+func TestCLIExtractTwoCharacters(t *testing.T) {
+	// Generated name -> committed golden, both derived from the campaign stem.
+	wantFiles := map[string]string{
+		"db-2-chars_id-00001_4.xml": "expected_character_fistson_4.xml",
+		"db-2-chars_id-00002_4.xml": "expected_character_healman_4.xml",
+	}
+	workDir := t.TempDir()
+
+	stdout, stderr, code := runBinary(t, workDir, filepath.Join(repoRoot, "testdata", "db-2-chars.xml"))
+	if code != 0 {
+		t.Fatalf("extraction exited %d, want 0; stderr: %s", code, stderr)
+	}
+	if stderr != "" {
+		t.Errorf("stderr = %q, want empty", stderr)
+	}
+	if got := strings.Count(stdout, "Character extracted successfully"); got != len(wantFiles) {
+		t.Errorf("stdout has %d success records, want %d: %q", got, len(wantFiles), stdout)
+	}
+	for name := range wantFiles {
+		if !strings.Contains(stdout, "filename="+name) {
+			t.Errorf("stdout does not log filename=%s: %q", name, stdout)
+		}
+	}
+
+	entries, err := os.ReadDir(workDir)
+	if err != nil {
+		t.Fatalf("reading output directory: %v", err)
+	}
+	if len(entries) != len(wantFiles) {
+		t.Fatalf("wrote %d files, want %d: %v", len(entries), len(wantFiles), entryNames(entries))
+	}
+	for _, entry := range entries {
+		goldenName, ok := wantFiles[entry.Name()]
+		if !ok {
+			t.Errorf("unexpected output file %q", entry.Name())
+			continue
+		}
+		got, err := os.ReadFile(filepath.Join(workDir, entry.Name()))
+		if err != nil {
+			t.Fatalf("reading generated file: %v", err)
+		}
+		golden, err := os.ReadFile(filepath.Join(repoRoot, "testdata", goldenName))
+		if err != nil {
+			t.Fatalf("reading golden file %s: %v", goldenName, err)
+		}
+		if !bytes.Equal(golden, got) {
+			t.Errorf("%s does not match %s (want %d bytes, got %d)",
+				entry.Name(), goldenName, len(golden), len(got))
+		}
+	}
+}
+
+func entryNames(entries []os.DirEntry) []string {
+	names := make([]string, len(entries))
+	for i, entry := range entries {
+		names[i] = entry.Name()
+	}
+	return names
+}
+
 func assertGoldenOutput(t *testing.T, workDir string, golden []byte) {
 	t.Helper()
 
