@@ -9,7 +9,7 @@
 // Capture rules (issue #51):
 //   - 1440x900 viewport, not a full-page capture.
 //   - repo fixture only, so names and counts stay reproducible.
-//   - no personal paths or footer version in the images.
+//   - no personal paths or header version in the images.
 import { mkdir, rm } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -81,13 +81,13 @@ function skip(message) {
 	console.log("  npx playwright install chromium");
 }
 
-// hideChrome removes capture-only chrome: the footer version would otherwise
+// hideChrome removes capture-only chrome: the header version would otherwise
 // go stale at each release, and the dialog's current-directory line would leak
 // a local path. The app sets `style-src 'self'`, so remove nodes instead of
 // injecting styles.
 async function hideChrome(page, { hideDialogPath = false } = {}) {
 	await page.evaluate((hideDialog) => {
-		document.querySelector(".fgce-footer-version")?.remove();
+		document.querySelector(".fgce-version")?.remove();
 		if (!hideDialog) {
 			return;
 		}

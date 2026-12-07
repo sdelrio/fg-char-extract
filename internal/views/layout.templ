@@ -38,29 +38,34 @@ templ Layout(data PageData) {
 					<a href="https://sdelrio.github.io/fg-char-extract/">Documentation</a>
 					<a href="https://github.com/sdelrio/fg-char-extract">GitHub</a>
 				</nav>
-				<details class="fgce-nav-mobile">
-					<summary class="fgce-nav-toggle" aria-label="Open menu">
-						<svg viewBox="0 0 24 24" aria-hidden="true" width="22" height="22">
-							<path d="M3 6h18M3 12h18M3 18h18" fill="none" stroke="currentColor" stroke-width="2"/>
-						</svg>
-					</summary>
-					<nav class="fgce-nav-mobile-links" aria-label="Main">
-						<a
-							href="/campaign"
-							if data.ActiveNav == "campaign" {
-								aria-current="page"
-							}
-						>Campaign</a>
-						<a
-							href="/"
-							if data.ActiveNav == "characters" {
-								aria-current="page"
-							}
-						>Characters</a>
-						<a href="https://sdelrio.github.io/fg-char-extract/">Documentation</a>
-						<a href="https://github.com/sdelrio/fg-char-extract">GitHub</a>
-					</nav>
-				</details>
+				<div class="fgce-topbar-end">
+					if data.Version != "" {
+						<span class="fgce-version">Version { data.Version }</span>
+					}
+					<details class="fgce-nav-mobile">
+						<summary class="fgce-nav-toggle" aria-label="Open menu">
+							<svg viewBox="0 0 24 24" aria-hidden="true" width="22" height="22">
+								<path d="M3 6h18M3 12h18M3 18h18" fill="none" stroke="currentColor" stroke-width="2"/>
+							</svg>
+						</summary>
+						<nav class="fgce-nav-mobile-links" aria-label="Main">
+							<a
+								href="/campaign"
+								if data.ActiveNav == "campaign" {
+									aria-current="page"
+								}
+							>Campaign</a>
+							<a
+								href="/"
+								if data.ActiveNav == "characters" {
+									aria-current="page"
+								}
+							>Characters</a>
+							<a href="https://sdelrio.github.io/fg-char-extract/">Documentation</a>
+							<a href="https://github.com/sdelrio/fg-char-extract">GitHub</a>
+						</nav>
+					</details>
+				</div>
 			</header>
 			<main id="main" class="fgce-container">
 				<p class="fgce-eyebrow">{ data.Eyebrow }</p>
@@ -71,9 +76,6 @@ templ Layout(data PageData) {
 			</main>
 			<footer class="fgce-footer">
 				<p>FG Character Extractor is an unofficial community tool and is not affiliated with SmiteWorks.</p>
-				if data.Version != "" {
-					<p class="fgce-footer-version">Version { data.Version }</p>
-				}
 			</footer>
 		</body>
 	</html>

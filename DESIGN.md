@@ -202,6 +202,9 @@ same widths rather than inventing a second grid.
 - 61px black bar (`#000000` on the docs site, `--fgce-black` `#202020` in the
   binary), 1.5px gold bottom rule, `position` sticky/fixed as in docs.
 - Brand: inline SVG logo at 46px high (52px in footer), left aligned.
+- Three-zone header grid: brand left, nav centered, version/status right. The
+  binary centers **Campaign**/**Characters**/Documentation/GitHub so the nav
+  reads like the docs home instead of hugging the right edge.
 - Nav: Poppins 15px uppercase white; hover/active gold; 13px below 1200px on
   the docs site. The binary uses the same padded nav-link style as the docs
   home (15px, `.55rem .7rem` padding, gold hover/active) and drops to 13px with
@@ -210,6 +213,10 @@ same widths rather than inventing a second grid.
   **Characters** (`/`), **Documentation** (published docs site), and **GitHub**.
   The current page's link is gold with `aria-current="page"`. No dropdowns and
   no Download button.
+- Version: the binary shows `Version <build version>` at the top right, matching
+  the docs-site version switcher's position and type scale (12–13px Poppins
+  uppercase). It is not repeated in the footer; the value comes from the same
+  build injection as the CLI and defaults to `dev`.
 - Download is a teal filled pill (`24px` radius, matching the home buttons) with
   white text on the docs site only; hover turns orange and adds the home glow.
 - Search sits at the far right; at ≤900px collapse the binary nav into the
@@ -245,9 +252,6 @@ same widths rather than inventing a second grid.
   icon + legal links.
 - Disclaimer is mandatory: **“FG Character Extractor is an unofficial community
   tool and is not affiliated with SmiteWorks.”**
-- The binary footer also shows `Version <build version>` beneath the disclaimer
-  in muted gold monospace type; the value comes from the same build injection
-  as the CLI and defaults to `dev`.
 - Legal links: GitHub · Report an Issue · Releases · Fantasy Grounds, 12px
   uppercase, white → gold hover.
 

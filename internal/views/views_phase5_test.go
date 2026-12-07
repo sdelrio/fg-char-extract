@@ -44,11 +44,15 @@ func TestLayoutShowsVersion(t *testing.T) {
 		Version: "v9.9.9",
 	}))
 
-	if !strings.Contains(body, "fgce-footer-version") {
-		t.Error("layout missing footer version class")
+	headerEnd := strings.Index(body, "</header>")
+	if headerEnd < 0 || !strings.Contains(body[:headerEnd], "fgce-version") {
+		t.Error("layout missing top-right version in the header")
 	}
 	if !strings.Contains(body, "Version v9.9.9") {
 		t.Errorf("layout missing version label: %s", body)
+	}
+	if strings.Contains(body, "fgce-footer-version") {
+		t.Error("layout still renders the version in the footer")
 	}
 }
 
