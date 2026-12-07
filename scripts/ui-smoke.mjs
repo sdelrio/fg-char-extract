@@ -137,6 +137,13 @@ async function checkRosterSort() {
 			"document.querySelector('#character-sort').disabled",
 		);
 		assert(!sortDisabled, "sort control is disabled for a three-row roster");
+		const filterLabel = await page.evaluate(
+			"document.querySelector('#character-filter').labels[0].textContent.trim()",
+		);
+		assert(
+			filterLabel === "Filter characters",
+			`unexpected filter label: ${filterLabel}`,
+		);
 
 		await page.evaluate(
 			"(() => { const box = document.querySelector('input[name=id][value=id-2]'); box.checked = true; box.dispatchEvent(new Event('change', { bubbles: true })); })()",
@@ -252,81 +259,14 @@ try {
 		`unexpected filename label: ${filenameLabel}`,
 	);
 
-	const filterLabel = await page.evaluate(
-		"document.querySelector('#character-filter').labels[0].textContent.trim()",
+	const toolbarHidden = await page.evaluate(
+		"document.querySelector('[data-character-toolbar]') === null && document.querySelector('[data-character-empty]') === null",
 	);
 	assert(
-		filterLabel === "Filter characters",
-		`unexpected filter label: ${filterLabel}`,
+		toolbarHidden,
+		"single-character roster still renders the filter/sort toolbar",
 	);
-	const initialStatus = await page.evaluate(
-		"document.querySelector('[data-character-status]').textContent",
-	);
-	assert(
-		initialStatus === "0 selected · 1 shown of 1",
-		`unexpected initial filter status: ${initialStatus}`,
-	);
-
-	async function typeFilter(value) {
-		await page.evaluate(
-			`(() => { const input = document.querySelector('#character-filter'); input.value = ${JSON.stringify(value)}; input.dispatchEvent(new Event('input', { bubbles: true })); })()`,
-		);
-	}
-
-	await typeFilter("zzz");
-	await page.waitFor(
-		"document.querySelector('[data-character-row]').hidden && !document.querySelector('[data-character-empty]').hidden",
-		"empty filter state",
-	);
-	const emptyStatus = await page.evaluate(
-		"document.querySelector('[data-character-status]').textContent",
-	);
-	assert(
-		emptyStatus === "0 selected · 0 shown of 1",
-		`unexpected empty filter status: ${emptyStatus}`,
-	);
-
-	await page.evaluate("document.querySelector('[data-clear-filter]').click()");
-	await page.waitFor(
-		"!document.querySelector('[data-character-row]').hidden && document.querySelector('[data-character-empty]').hidden",
-		"clear filter",
-	);
-
-	await page.evaluate("document.querySelector('[data-select-shown]').click()");
-	await page.waitFor(
-		"document.querySelector('input[name=id]').checked && document.querySelector('[data-character-status]').textContent === '1 selected · 1 shown of 1'",
-		"select shown",
-	);
-
-	await typeFilter("zzz");
-	await page.waitFor(
-		"document.querySelector('[data-character-row]').hidden",
-		"filter hides the selected row",
-	);
-	const hiddenSelected = await page.evaluate(
-		"document.querySelector('input[name=id]').checked",
-	);
-	assert(hiddenSelected, "filtering cleared the row selection");
-	const hiddenStatus = await page.evaluate(
-		"document.querySelector('[data-character-status]').textContent",
-	);
-	assert(
-		hiddenStatus === "1 selected · 0 shown of 1",
-		`unexpected hidden-selection status: ${hiddenStatus}`,
-	);
-
-	await page.evaluate("document.querySelector('[data-clear-filter]').click()");
-	await page.waitFor(
-		"!document.querySelector('[data-character-row]').hidden && document.querySelector('input[name=id]').checked",
-		"clear filter keeps the selection",
-	);
-
-	await page.evaluate("document.querySelector('[data-clear-selection]').click()");
-	await page.waitFor(
-		"!document.querySelector('input[name=id]').checked && document.querySelector('[data-character-status]').textContent === '0 selected · 1 shown of 1'",
-		"clear selection",
-	);
-	console.log("  - filter hid the row, kept the selection, and updated the live count");
+	console.log("  - single-character roster hides the filter/sort toolbar");
 
 	// Lightpanda currently lacks Headers[Symbol.iterator], which htmx 4 uses
 	// when reading response headers. This only patches the test browser.

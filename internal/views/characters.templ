@@ -73,32 +73,32 @@ templ Library(data LibraryData) {
 }
 
 templ CharacterList(characters []CharacterItem, selectedID string) {
-	<div class="fgce-character-toolbar fgce-js-only" data-character-toolbar>
-		<div class="fgce-filter-field">
-			<label class="fgce-label" for="character-filter">Filter characters</label>
-			<input
-				class="fgce-input"
-				id="character-filter"
-				type="search"
-				placeholder="Name, ID, or class"
-				autocomplete="off"
-				spellcheck="false"
-				data-character-filter
-			/>
-		</div>
-		<div class="fgce-filter-actions">
-			<button
-				class="fgce-button fgce-button--secondary"
-				type="button"
-				data-select-shown
-			>Select shown</button>
-			<button
-				class="fgce-button fgce-button--secondary"
-				type="button"
-				data-clear-selection
-			>Clear</button>
-		</div>
-		if len(characters) > 1 {
+	if len(characters) > 1 {
+		<div class="fgce-character-toolbar fgce-js-only" data-character-toolbar>
+			<div class="fgce-filter-field">
+				<label class="fgce-label" for="character-filter">Filter characters</label>
+				<input
+					class="fgce-input"
+					id="character-filter"
+					type="search"
+					placeholder="Name, ID, or class"
+					autocomplete="off"
+					spellcheck="false"
+					data-character-filter
+				/>
+			</div>
+			<div class="fgce-filter-actions">
+				<button
+					class="fgce-button fgce-button--secondary"
+					type="button"
+					data-select-shown
+				>Select shown</button>
+				<button
+					class="fgce-button fgce-button--secondary"
+					type="button"
+					data-clear-selection
+				>Clear</button>
+			</div>
 			<div class="fgce-sort-field">
 				<label class="fgce-label" for="character-sort">Sort characters</label>
 				<select
@@ -118,14 +118,14 @@ templ CharacterList(characters []CharacterItem, selectedID string) {
 			<p id="character-sort-note" class="fgce-sr-only">
 				Sorting changes display order only; reloading restores document order.
 			</p>
-		}
-		<p
-			class="fgce-helper fgce-filter-status fgce-js-only"
-			role="status"
-			aria-live="polite"
-			data-character-status
-		></p>
-	</div>
+			<p
+				class="fgce-helper fgce-filter-status fgce-js-only"
+				role="status"
+				aria-live="polite"
+				data-character-status
+			></p>
+		</div>
+	}
 	<ul class="fgce-character-list">
 		for _, character := range characters {
 			<li
@@ -191,14 +191,16 @@ templ CharacterList(characters []CharacterItem, selectedID string) {
 				</div>
 			</li>
 		}
-		<li class="fgce-character-empty fgce-js-only" data-character-empty hidden>
-			<p>No characters match the filter.</p>
-			<button
-				class="fgce-button fgce-button--secondary"
-				type="button"
-				data-clear-filter
-			>Clear filter</button>
-		</li>
+		if len(characters) > 1 {
+			<li class="fgce-character-empty fgce-js-only" data-character-empty hidden>
+				<p>No characters match the filter.</p>
+				<button
+					class="fgce-button fgce-button--secondary"
+					type="button"
+					data-clear-filter
+				>Clear filter</button>
+			</li>
+		}
 	</ul>
 }
 

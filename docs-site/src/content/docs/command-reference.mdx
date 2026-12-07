@@ -54,7 +54,7 @@ fg-char-extract --serve testdata/db.xml
 
 <DocFigure
   src="images/screenshots/quickstart-library.png"
-  alt="The Characters page showing the filter toolbar, the character list with a Barbarian 4 badge, editable filename fields, and a preview of Jugador Uno."
+  alt="The Characters page showing the character list with a Barbarian 4 badge, editable filename fields, and a preview of Jugador Uno."
   width={1440}
   height={900}
 >
@@ -69,7 +69,8 @@ selection as `<campaign-stem>-characters.zip` (for example `db-characters.zip` f
 **Filter characters** narrows the roster by name, ID, or class, and **Select shown** ticks the
 visible rows while **Clear** unticks every row; filtering only hides rows, so hidden selections
 still submit. With at least two characters, **Sort characters** reorders the existing rows without
-resetting the form.
+resetting the form. The filter, sort, selection, and live-count toolbar is omitted entirely for a
+one-character roster.
 The list badge and preview show each class with its level (`Barbarian 4 / Wizard 3`) in document
 order, falling back to `Level <total>` when a character has no class data. The preview also lists
 each skill's computed total (`+5 Athletics`) in sheet order, marking proficient and expertise

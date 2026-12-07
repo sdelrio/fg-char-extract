@@ -16,6 +16,7 @@ func TestCharacterListRendersFilterToolbar(t *testing.T) {
 				{Name: "Wizard", Level: "3"},
 			},
 		},
+		{ID: "id-2", Name: "Bob", Level: "3"},
 	}, ""))
 
 	for _, want := range []string{
@@ -48,6 +49,7 @@ func TestCharacterListRendersFilterToolbar(t *testing.T) {
 func TestCharacterListFilterIsProgressiveEnhancement(t *testing.T) {
 	body := render(t, CharacterList([]CharacterItem{
 		{ID: "id-1", Name: "Alice", Level: "3"},
+		{ID: "id-2", Name: "Bob", Level: "5"},
 	}, ""))
 
 	for _, want := range []string{
@@ -58,6 +60,38 @@ func TestCharacterListFilterIsProgressiveEnhancement(t *testing.T) {
 		if !strings.Contains(body, want) {
 			t.Errorf("filter markup missing the JavaScript-only hook %q: %s", want, body)
 		}
+	}
+}
+
+func TestCharacterListHidesRosterToolsForFewerThanTwoRows(t *testing.T) {
+	tests := []struct {
+		name       string
+		characters []CharacterItem
+	}{
+		{name: "zero rows"},
+		{name: "one row", characters: []CharacterItem{{ID: "id-1", Name: "Alice", Level: "3"}}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			body := render(t, CharacterList(tt.characters, ""))
+
+			for _, unwanted := range []string{
+				"fgce-character-toolbar",
+				"character-filter",
+				"Filter characters",
+				"Select shown",
+				"data-character-status",
+				"data-character-empty",
+				"No characters match",
+				"character-sort",
+				"Sort characters",
+			} {
+				if strings.Contains(body, unwanted) {
+					t.Errorf("small roster still renders tool markup %q: %s", unwanted, body)
+				}
+			}
+		})
 	}
 }
 

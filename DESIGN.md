@@ -296,7 +296,8 @@ does not repeat the campaign path or the switch action. Above the list, a
 JavaScript-only toolbar adds the labeled **Filter characters** search field, a
 **Sort characters** select, a polite live count, **Select shown**, and
 **Clear**; non-matching rows are hidden rather than removed, and an inline
-empty-filter row offers **Clear filter**. Filtering never changes checkbox,
+empty-filter row offers **Clear filter**. The toolbar is omitted entirely when
+the roster has fewer than two characters. Filtering never changes checkbox,
 filename, or directory state; sorting moves the existing rows and re-applies the
 filter without resetting those values. The toolbar uses the existing panel,
 input, helper, and secondary-button tokens.

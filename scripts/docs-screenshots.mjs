@@ -21,9 +21,9 @@ export const SCREENSHOT_VIEWPORT = { width: 1440, height: 900 };
 export const SCREENSHOTS = [
 	{
 		name: "quickstart-library.png",
-		alt: "The Characters page showing the filter toolbar, a character list with a Barbarian 4 badge, filename fields, the Jugador Uno preview with abilities and skills, and the Extract and Download actions.",
+		alt: "The Characters page showing a character list with a Barbarian 4 badge, filename fields, the Jugador Uno preview with abilities and skills, and the Extract and Download actions.",
 		caption:
-			"After `--serve testdata/db.xml` the Characters page lets you filter, sort, and tick characters, edit filenames, preview a sheet, then extract or download.",
+			"After `--serve testdata/db.xml` the Characters page lets you tick characters, edit filenames, preview a sheet, then extract or download.",
 		viewport: SCREENSHOT_VIEWPORT,
 	},
 	{
