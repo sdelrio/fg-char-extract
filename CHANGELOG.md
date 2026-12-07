@@ -1,5 +1,41 @@
 # Changelog
 
+## [1.0.0](https://github.com/sdelrio/fg-char-extract/compare/fg-char-extract-v0.3.0...fg-char-extract-v1.0.0) (2026-12-07)
+
+
+### ⚠ BREAKING CHANGES
+
+* the next release is the first stable major (1.0.0). This empty commit only steers release-please; it changes no code or docs.
+
+### Features
+
+* **preview:** show computed skill totals on the character sheet ([#73](https://github.com/sdelrio/fg-char-extract/issues/73)) ([#76](https://github.com/sdelrio/fg-char-extract/issues/76)) ([ee4e514](https://github.com/sdelrio/fg-char-extract/commit/ee4e514676660a24019a07e6adc8cf3aae708065))
+* **server:** switch campaigns without restarting the server ([#74](https://github.com/sdelrio/fg-char-extract/issues/74)) ([#77](https://github.com/sdelrio/fg-char-extract/issues/77)) ([1c2f8ce](https://github.com/sdelrio/fg-char-extract/commit/1c2f8cea814a3c1a1067dd98a390cc3a68f03dd3))
+* **ui:** add roster filter and bulk selection ([#72](https://github.com/sdelrio/fg-char-extract/issues/72)) ([d6eba67](https://github.com/sdelrio/fg-char-extract/commit/d6eba6734c76700fb9607b630ead7c4136c7a73a))
+* **ui:** apply filename patterns to selected characters ([#80](https://github.com/sdelrio/fg-char-extract/issues/80)) ([b11c81a](https://github.com/sdelrio/fg-char-extract/commit/b11c81a148790418b445deed9bc3ed3d3b7fd5f2))
+* **ui:** pick the global output directory ([#79](https://github.com/sdelrio/fg-char-extract/issues/79)) ([77ca179](https://github.com/sdelrio/fg-char-extract/commit/77ca1791119a4ee6e9fc2ba84130a7362b925ce7))
+* **ui:** ship the branded favicon ([#82](https://github.com/sdelrio/fg-char-extract/issues/82)) ([#84](https://github.com/sdelrio/fg-char-extract/issues/84)) ([668b697](https://github.com/sdelrio/fg-char-extract/commit/668b69727336e69b4ab8a24a1376cc42263650d4))
+* **ui:** sort the character roster ([#78](https://github.com/sdelrio/fg-char-extract/issues/78)) ([b5ea6a4](https://github.com/sdelrio/fg-char-extract/commit/b5ea6a46e63dac60a8a87ed7d9bfacc232abc7ba))
+
+
+### Bug Fixes
+
+* **cli:** show the short release version ([#71](https://github.com/sdelrio/fg-char-extract/issues/71)) ([4d11840](https://github.com/sdelrio/fg-char-extract/commit/4d11840ddb22cb6368ce99f036f79d5d281ef25a))
+* **ui:** hide roster toolbar for single-character campaigns ([#78](https://github.com/sdelrio/fg-char-extract/issues/78)) ([b8769f1](https://github.com/sdelrio/fg-char-extract/commit/b8769f1662b566e655bd535f2d6cb1e8731e4cec))
+* **ui:** hide sort control for single-character rosters ([#78](https://github.com/sdelrio/fg-char-extract/issues/78)) ([8148eab](https://github.com/sdelrio/fg-char-extract/commit/8148eabc37ca50fb0f5977a3e14727f7c96777d2))
+
+
+### Build System
+
+* **release:** include build commits in release notes ([#68](https://github.com/sdelrio/fg-char-extract/issues/68)) ([644e261](https://github.com/sdelrio/fg-char-extract/commit/644e261cfa7b1ef142b7fb1e1c12a77c3e856a56))
+* **release:** shrink the release binary by 38% ([#67](https://github.com/sdelrio/fg-char-extract/issues/67)) ([c23695b](https://github.com/sdelrio/fg-char-extract/commit/c23695bdb0edd307c3321dc00496c890a995a650))
+* **ui:** bundle custom JavaScript with esbuild ([#81](https://github.com/sdelrio/fg-char-extract/issues/81)) ([ffaae9a](https://github.com/sdelrio/fg-char-extract/commit/ffaae9a47965ea27b12e27cd22f437c2bcac031f))
+
+
+### Miscellaneous Chores
+
+* prepare the 1.0.0 release ([ed946bf](https://github.com/sdelrio/fg-char-extract/commit/ed946bfcfbbad2c3a7c5a5973ed861254ed4df16))
+
 ## [0.3.0](https://github.com/sdelrio/fg-char-extract/compare/fg-char-extract-v0.2.0...fg-char-extract-v0.3.0) (2026-12-07)
 
 
