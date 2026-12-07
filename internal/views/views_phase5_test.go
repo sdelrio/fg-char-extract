@@ -29,13 +29,20 @@ func TestLayoutAddsHTMXConfigWithoutInlineStyles(t *testing.T) {
 		`src="/static/js/prism-core.min.js"`,
 		`src="/static/js/prism-markup.min.js"`,
 		`src="/static/js/htmx.min.js"`,
-		`src="/static/js/character-filter.js"`,
-		`src="/static/js/character-sort.js"`,
 		`src="/static/js/app.js"`,
 		`data-manual`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("layout missing %q", want)
+		}
+	}
+	for _, unwanted := range []string{
+		"character-filter.js",
+		"character-sort.js",
+		"character-filename.js",
+	} {
+		if strings.Contains(body, unwanted) {
+			t.Errorf("layout still loads per-helper script %q", unwanted)
 		}
 	}
 }

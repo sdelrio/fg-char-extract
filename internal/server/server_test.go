@@ -833,8 +833,6 @@ func TestNoExternalAssets(t *testing.T) {
 		"/static/js/HTMX_VERSION",
 		"/static/js/prism-core.min.js",
 		"/static/js/prism-markup.min.js",
-		"/static/js/character-filter.js",
-		"/static/js/character-sort.js",
 		"/static/js/PRISM-LICENSE.txt",
 		"/static/js/PRISM_VERSION",
 		"/static/css/tokens.css",
@@ -845,6 +843,16 @@ func TestNoExternalAssets(t *testing.T) {
 	} {
 		if rec := get(s, path); rec.Code != http.StatusOK {
 			t.Errorf("GET %s = %d, want 200", path, rec.Code)
+		}
+	}
+
+	for _, path := range []string{
+		"/static/js/character-filter.js",
+		"/static/js/character-sort.js",
+		"/static/js/character-filename.js",
+	} {
+		if rec := get(s, path); rec.Code != http.StatusNotFound {
+			t.Errorf("GET %s = %d, want 404 after bundling", path, rec.Code)
 		}
 	}
 

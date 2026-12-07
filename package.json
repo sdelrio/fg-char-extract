@@ -1,0 +1,7 @@
+{
+  "type": "module",
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "esbuild": "0.25.0"
+  }
+}

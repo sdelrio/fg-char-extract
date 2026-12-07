@@ -2,9 +2,7 @@
 .task/
 devbox.lock
 /node_modules/
-# Stray root-level npm files (the docs site keeps its own tracked package.json).
-/package.json
-/package-lock.json
+# Root npm files pin the UI build and optional browser tooling (D-60).
 *.xml
 !testdata/*.xml
 dist/**

@@ -121,7 +121,9 @@ The project follows the Standard Go Project Layout with domain boundaries
 | `internal/server/` | `Config`, `New`, `Serve`, router, campaign state/replacement, loader/switch/campaign/browse/preview/extract/download/save-dialog/output-dialog/filenames handlers, static handler, listener/port selection, shutdown |
 | `internal/views/*.templ` | typed components (`Layout`, `Loader`, `Campaign`, `Browse`, `CharacterList`, `CharacterDetail`, `SaveDialog`, `OutputDialog`, `BulkRenameDialog`, `ExtractResult`, `ErrorPanel`) |
 | `internal/views/*_templ.go` | generated Go views (committed) |
-| `web/embed.go`, `web/static/` | `web.Static()` embedding `tokens.css`, `app.css`, `app.js`, `character-filter.js`, `character-sort.js`, `character-filename.js`, vendored htmx 4.0.2, logo (D-35) |
+| `web/embed.go`, `web/static/` | `web.Static()` embedding `tokens.css`, `app.css`, `prism.css`, the bundled `app.js`, vendored htmx 4.0.2, Prism, logo (D-35, D-60) |
+| `web/src/js/` | ESM sources for the custom UI: `app.js` entry, `roster.js`, `bulk-rename.js`, `dialogs.js`, `dom.js`, `xml.js`, and the pure `filter.js`/`sort.js`/`filename.js` (bundled by esbuild, D-60) |
+| `package.json`, `package-lock.json` | tracked root npm project: pinned `esbuild` (bundle) and `@playwright/test` (optional browser tasks) (D-60) |
 | `internal/**/*_test.go` | unit tests beside the code they cover: `package x_test` at public boundaries, white-box only for unexported helpers |
 | `test/e2e/` | compiled-binary journeys behind the `e2e` build tag (D-36) |
 | `testdata/` | `db.xml` fixture and expected output |
@@ -345,7 +347,8 @@ JavaScript-only **Browse…** action beside the global output directory, backed 
 `GET /output-dialog`, that fills `#output-dir` without submitting the form.
 Phase 27 adds a JavaScript-only **Bulk rename…** dialog that expands a
 constrained filename pattern for the selection through `POST /filenames` and
-re-renders the library without writing files. Detail links
+re-renders the library without writing files. Phase 28 moves the custom
+JavaScript to ESM sources and ships one committed minified bundle. Detail links
 still swap only `#detail`; extraction swaps only `#extract-result`, so checkbox
 and filename state outside those targets survive. Browse controls are rendered for
 JavaScript users only (`html.fgce-js`), while the inline filename fields and the
@@ -763,8 +766,9 @@ chrome, §7 components, §8 motion, and §9 htmx 4 rules.
 - No `hx-push-url` in the MVP; deep links work when typed.
 - Every checkbox has a label containing the character name; every icon-only
   control has `aria-label`.
-- `#detail` and `#extract-result` are `aria-live="polite"`; embedded `app.js`
-  focuses `[data-autofocus]` after `htmx:after:swap`. No inline JavaScript.
+- `#detail` and `#extract-result` are `aria-live="polite"`; the bundled
+  `app.js` focuses `[data-autofocus]` after `htmx:after:swap`. No inline
+  JavaScript.
 - Focus-visible is a 2px `--fgce-gold-bright` outline. Honor
   `prefers-reduced-motion`.
 - Do not encode status by color alone; combine text, icon, and border.
@@ -824,7 +828,9 @@ save dialog after an htmx swap.
   the active component.
 - Phase 3 vendors htmx 4.0.2 (`web/static/js/htmx.min.js`) with its 0BSD license
   (`HTMX-LICENSE.txt`) and serves it from `/static/`; there is no CDN or runtime
-  network dependency. The view scripts load with `defer`. `Layout` sets
+  network dependency. All view scripts load with `defer`, and `Layout` loads a
+  single custom bundle (`/static/js/app.js`) after the vendor scripts. `Layout`
+  sets
   `<meta name="htmx-config" content='{"includeIndicatorCSS": false}'>` so the
   indicator styles stay in `app.css`. Refresh the vendor copy with
   `task htmx-update-patch`, `task htmx-update-minor`, or
@@ -842,18 +848,21 @@ save dialog after an htmx swap.
   FG tokens. No CDN and no `templ.Raw`.
 - `.templ` files stay presentation-only. Parsing, validation, path resolution,
   filename derivation, and filesystem writes stay in Go.
-- `app.js` is limited to focus/announcement glue, the save- and output-dialog
-  field fill, the bulk-rename dialog preview and form-state handoff, forwarding
-  the row's current filename to preview/download
-  requests, roster
-  filter/sort/selection wiring, and lazy Prism highlighting of an opened XML
-  disclosure; no business logic, no framework. The pure search/count rules live
-  in `web/static/js/character-filter.js`, the pure sort comparators in
-  `web/static/js/character-sort.js`, and the pure pattern expansion in
-  `web/static/js/character-filename.js`, so `node --test` can exercise them
-  without a browser; `app.js` only toggles `hidden`, moves row nodes,
-  reads/writes checkboxes, copies the selection into the dialog, updates the
-  status line, and enables/disables the rename controls.
+- The custom UI JavaScript is written as ES modules under `web/src/js/`:
+  `app.js` (boot + htmx request/swap/click glue), `roster.js` (filter, sort,
+  selection), `bulk-rename.js`, `dialogs.js`, `dom.js`, `xml.js`, and the pure
+  `filter.js`/`sort.js`/`filename.js`. esbuild bundles the entry into the
+  committed, minified `web/static/js/app.js` with no sourcemap and no vendor
+  code; `node --test` imports the ESM sources directly. `task js-build`
+  regenerates the bundle and `task js-check` fails when it is stale or missing,
+  so `task build`, `task build-all`, and release CI need no Node or esbuild.
+  The bundle is limited to focus/announcement glue, the save-, output-, and
+  bulk-rename dialog behavior, forwarding the row's current filename to
+  preview/download requests, roster filter/sort/selection wiring, and lazy Prism
+  highlighting; no business logic and no framework. `app.js` only toggles
+  `hidden`, moves row nodes, reads/writes checkboxes, copies the selection into
+  the dialog, updates the status line, and enables/disables the rename controls.
+  There are no `window.FGCE*` helper globals.
 
 ## 5. Requirements
 
@@ -934,6 +943,7 @@ save dialog after an htmx swap.
 | NFR-26 | Roster filtering shall be progressive enhancement: the toolbar, live count, and empty-filter row are `fgce-js-only`, no-JavaScript pages show no filter controls or stale counts, count changes are announced through a polite live region debounced by 150 ms, filter state is never persisted, and the toolbar shall be omitted for fewer than two characters. | `TestCharacterListFilterIsProgressiveEnhancement`, `TestCharacterListHidesRosterToolsForFewerThanTwoRows`, `task ui-smoke` |
 | NFR-27 | Roster sorting shall be progressive enhancement: the sort select is `fgce-js-only`, its screen-reader description explains that display order is temporary, moving rows shall not clone or re-render them, hidden filtered rows keep their state, and sort state is never persisted or reflected in the URL. | `TestCharacterListRendersSortControl`, `character-sort.test.mjs`, `task ui-smoke` |
 | NFR-28 | Bulk rename shall be progressive enhancement: the button and dialog are `fgce-js-only`, the pattern lives outside `#extract-form` so Enter never submits extraction, the preview is a polite live region, errors use `role="alert"`, Apply is disabled for an empty selection or invalid preview, and the dialog never persists the last pattern. The no-JavaScript path keeps per-row filename fields. | `TestBulkRenameDialog`, `TestLibraryShowsBulkRename`, `character-filename.test.mjs`, `task ui-smoke` |
+| NFR-29 | The custom UI JavaScript shall ship as one committed, minified bundle at `/static/js/app.js`, built from ESM sources under `web/src/js/` by a pinned esbuild devDependency. `task js-check` and the Node suite shall fail when the bundle is stale or missing. Vendored htmx/Prism stay separate and unmodified, no sourcemap is served, there are no helper globals, and `task build`/`task build-all` shall not require Node or esbuild. | `TestLayoutAddsHTMXConfigWithoutInlineStyles`, `TestNoExternalAssets`, `build-js.test.mjs`, `task js-check`, `task test-scripts` |
 
 ## 6. Acceptance Scenarios
 
@@ -1232,7 +1242,7 @@ redirects to `/campaign`.
 | Parser | Name capture (plain and entity-split), missing name fallback, skill capture with computed totals (`TestParseCapturesSkills`), existing golden fixture |
 | Encoder | `Encode` bytes equal `testdata/expected_character_id-00001_4.xml`; `WriteFile` and `WriteToWorkingDir` write the same bytes; ZIP entry bytes match; `TestSkillsMatchGoldenTotals` proves parsed totals equal the encoder's `<total>` values |
 | Filenames | `TestCampaignStem` (extension stripping, spaces, multiple dots, empty stem); `TestCharacterFilename` (campaign prefix, level trimming/default); `TestNormalizeFilename` (defaults, extension normalization, invalid names, reserved names, 255-byte limit); `TestAssignUniqueNames` (case-insensitive collisions, `_1` suffixes, per-directory namespaces) |
-| Views | Render `Layout`, `Loader`, `Campaign`, `Browse`, `CharacterDetail`, `CharacterList`, `ExtractResult`, `Library`, `SaveDialog`, and `OutputDialog` to a buffer; assert escaped XML/user data, active row, extraction fields, the signed `PROF` row (`TestSignedBonus`, `TestCharacterDetailShowsSignedProfBonus`), the Skills section with totals and proficiency markers (`TestCharacterDetailShowsSkills`, `TestCharacterDetailOmitsSkillsWhenMissing`), the switch loader (`TestLoaderShowsEmptyState`, `TestLoaderReplacingWarnsAndPreselectsCurrentCampaign`), the Campaign/Characters split and nav (`TestCampaignPageShowsPathCountAndSwitchAction`, `TestLibraryOmitsCampaignChrome`, `TestLayoutShowsCampaignAndCharactersNav`), the roster filter toolbar, search haystack, and no-JS hooks (`TestCharacterListRendersFilterToolbar`, `TestCharacterListFilterIsProgressiveEnhancement`, `TestCharacterListHidesRosterToolsForFewerThanTwoRows`, `TestCharacterSearch`, `TestLibraryExplainsExtractAll`), the roster sort control and sort keys (`TestCharacterListRendersSortControl`, `TestCharacterListHidesSortForSingleRow`, `TestCharacterListRendersSortKeys`), the output-directory picker rows and error state (`TestOutputDialogRendersDirectoryPicker`, `TestOutputDialogErrorKeepsNavigationUsable`), the bulk-rename dialog, token help, and toolbar button (`TestBulkRenameDialog`, `TestBulkRenameDialogEscapesPattern`, `TestBulkRenameDialogUsesPostedPattern`, `TestLibraryShowsBulkRename`), the Download XML `href`/`download`/`aria-label`, the campaign-named Download ZIP note (`TestLibraryShowsCampaignZipFilename`), htmx targets, the htmx config meta, the header version, and no inline styles |
+| Views | Render `Layout`, `Loader`, `Campaign`, `Browse`, `CharacterDetail`, `CharacterList`, `ExtractResult`, `Library`, `SaveDialog`, and `OutputDialog` to a buffer; assert escaped XML/user data, active row, extraction fields, the signed `PROF` row (`TestSignedBonus`, `TestCharacterDetailShowsSignedProfBonus`), the Skills section with totals and proficiency markers (`TestCharacterDetailShowsSkills`, `TestCharacterDetailOmitsSkillsWhenMissing`), the switch loader (`TestLoaderShowsEmptyState`, `TestLoaderReplacingWarnsAndPreselectsCurrentCampaign`), the Campaign/Characters split and nav (`TestCampaignPageShowsPathCountAndSwitchAction`, `TestLibraryOmitsCampaignChrome`, `TestLayoutShowsCampaignAndCharactersNav`), the roster filter toolbar, search haystack, and no-JS hooks (`TestCharacterListRendersFilterToolbar`, `TestCharacterListFilterIsProgressiveEnhancement`, `TestCharacterListHidesRosterToolsForFewerThanTwoRows`, `TestCharacterSearch`, `TestLibraryExplainsExtractAll`), the roster sort control and sort keys (`TestCharacterListRendersSortControl`, `TestCharacterListHidesSortForSingleRow`, `TestCharacterListRendersSortKeys`), the output-directory picker rows and error state (`TestOutputDialogRendersDirectoryPicker`, `TestOutputDialogErrorKeepsNavigationUsable`), the bulk-rename dialog, token help, and toolbar button (`TestBulkRenameDialog`, `TestBulkRenameDialogEscapesPattern`, `TestBulkRenameDialogUsesPostedPattern`, `TestLibraryShowsBulkRename`), the Download XML `href`/`download`/`aria-label`, the campaign-named Download ZIP note (`TestLibraryShowsCampaignZipFilename`), htmx targets, the single custom script tag, the htmx config meta, the header version, and no inline styles |
 | Loader | `TestServeEmptyLoader`, `TestCampaignPageEmpty`, `TestRouterIndexEmpty`, `TestRouterIndexLoaded`, `TestLoadRouteWhenEmpty`, `TestLoadRouteWhenLoaded`, `TestLoadCampaignRoute`, `TestLoadCampaignReplaceSwapsCampaign`, `TestLoadCampaignReplaceFailureKeepsCurrent`, `TestLoadCampaignRouteInvalidPathKeepsServerAlive`, `TestBrowse`, `TestBrowseWorksWhenLoaded`, `TestBrowseInvalidPath` |
 | Handlers | `TestRouterIndexEmpty`, `TestRouterIndexLoaded`, `TestIndexListsCharacters`, `TestCharacterDetail`, `TestDetailSkillTotalsMatchGolden` (rendered totals equal the golden `<total>` values), `TestFragmentNegotiation`, static cache/missing, 404, 405 |
 | Extraction | `TestExtractSelected`, `TestExtractDefaultFilename`, `TestCampaignBasenameDefaults`, `TestExtractPerCharacterDirs`, `TestExtractAll`, `TestExtractOnly`, `TestExtractNoSelection`, `TestExtractUnknownID`, `TestExtractBadOutDir`, `TestExtractInvalidFilenameWritesNothing`, `TestExtractCollisions`, `TestExtractFullPagePreservesForm`, `TestExtractWithoutCampaign` (`t.TempDir()` + `t.Chdir()`) |
@@ -1249,7 +1259,7 @@ redirects to `/campaign`.
 | Layout | `TestLayout`: entry point in `cmd/fg-char-extract`, no Go files at the module root, every library package under `internal/`, no `pkg/`, fixtures in `testdata/` |
 | End to end (`//go:build e2e`) | `TestVersionReportsInjectedVersion` (release-style `-X main.version` build), `TestCLIExtract` (golden bytes from the compiled binary, explicit path and default `db.xml`), `TestCLIUsageErrors`, `TestServeWithCampaign` (page, header version, startup log, SIGINT shutdown), `TestServeLoaderThenLoad` (loader at `/campaign`, `/` redirect, bad path keeps the server up, load from the UI, Campaign/Characters pages, switch campaign through `/load`, `409` without `replace=1`), `TestServeBadFileExitsBeforeListen`, `TestServeNonLoopbackRequiresToken`; run with `task test-e2e` |
 | Browser (optional) | `task ui-smoke` (Lightpanda: app.js/htmx boot, accessibility labels, output-directory picker (confirm fills the field, focus returns, no `/extract` request), bulk rename (preview, apply, preserved selection, no extraction), save dialog, extraction, roster filter and live count, selection preserved while filtered, multi-row sort with selection/filter preserved; Chrome when installed: native loader and Download ZIP form POSTs), `task ui-visual` (Playwright screenshots at 360/768/1024/1440), and `task docs-screenshots` (Playwright Quickstart library/dialog/campaign/loader captures from `testdata/db.xml`); all skip cleanly when the tool is absent |
-| Scripts | `task test-scripts` (`node --test`): `parseNumber`, `parseArgs`, `linkedIssue`, `selectPRForIssue`, `hasLabel`, and `parseNumberList`; the roster filter's `normalizeQuery`, `matchesSearch`, and `statusText` (`character-filter.test.mjs`); the roster sort's document/name/level/class comparators and tie-breakers (`character-sort.test.mjs`); the bulk filename pattern's `expandPattern`, `sanitizeToken`, and `previewPattern` (`character-filename.test.mjs`); the docs screenshot plan plus committed 1440×900 PNG size checks; `check-docs-versions` helpers (`parsePorcelain`, `newChanges`, `versionedImageCopies`, `checkDistHtml`); `version-url` helpers (`normalizeBase`, `activeVersion`, `versionHref`, `archivedHref`); `docs-base-surface` helpers (`matchDocLinks`, `matchRelativeImports`, `matchCssBaseUrls`, `matchBaseUrlUsages`, `summarize`); `archive-release-docs` helpers (`parseReleaseTag`, `compareDocsVersions`, `addDocsVersion`, `branchName`); helpers stay pure so the tests never call `gh`, launch a browser, or build the site |
+| Scripts | `task test-scripts` (`node --test`): `parseNumber`, `parseArgs`, `linkedIssue`, `selectPRForIssue`, `hasLabel`, and `parseNumberList`; the roster filter's `normalizeQuery`, `matchesSearch`, and `statusText` (`character-filter.test.mjs`); the roster sort's document/name/level/class comparators and tie-breakers (`character-sort.test.mjs`); the bulk filename pattern's `expandPattern`, `sanitizeToken`, and `previewPattern` (`character-filename.test.mjs`); the esbuild bundle's deterministic minified output plus the committed/missing/stale `checkBundle` cases (`build-js.test.mjs`); the docs screenshot plan plus committed 1440×900 PNG size checks; `check-docs-versions` helpers (`parsePorcelain`, `newChanges`, `versionedImageCopies`, `checkDistHtml`); `version-url` helpers (`normalizeBase`, `activeVersion`, `versionHref`, `archivedHref`); `docs-base-surface` helpers (`matchDocLinks`, `matchRelativeImports`, `matchCssBaseUrls`, `matchBaseUrlUsages`, `summarize`); `archive-release-docs` helpers (`parseReleaseTag`, `compareDocsVersions`, `addDocsVersion`, `branchName`); helpers stay pure so the tests never call `gh`, launch a browser, or build the site |
 | Manual | Keyboard-only pass, screen-reader spot check, save, output, and bulk-rename dialogs, four viewport widths, no external requests |
 
 Tests shall not depend on port 8080 being free. Tests that change directory must
@@ -1658,7 +1668,7 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
       directory state untouched; add the inline empty-filter row with
       **Clear filter**, and explain **Extract all** in its `title`.
 - [x] Move the pure search and status rules into
-      `web/static/js/character-filter.js`, cover them with `node --test` and
+      `web/src/js/filter.js`, cover them with `node --test` and
       `task test-scripts`, and extend `task ui-smoke` with filter, count, and
       selection checks (FR-34, NFR-26, A-34, D-53).
 - [x] Omit the entire toolbar and empty-filter row for rosters with fewer than
@@ -1671,7 +1681,7 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
       without cloning, reapply the active filter, and keep selection, filename,
       and directory state.
 - [x] Put the pure comparators and stable tie-breakers in
-      `web/static/js/character-sort.js`, cover them with `node --test` and
+      `web/src/js/sort.js`, cover them with `node --test` and
       `task test-scripts`, and extend `task ui-smoke` with a multi-row sort
       journey (FR-38, NFR-27, A-39, D-57).
 
@@ -1696,7 +1706,7 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
       `NormalizeFilename` validation (`TestFilenameFromPattern`).
 - [x] Add the JavaScript-only **Bulk rename…** dialog with the pattern field,
       token legend, live preview, `role="alert"` error, and Apply state, plus
-      the pure `character-filename.js` mirror (`TestBulkRenameDialog`,
+      the pure `filename.js` mirror (`TestBulkRenameDialog`,
       `character-filename.test.mjs`).
 - [x] Add `POST /filenames` that reuses `extract.Select` and
       `applyExtractForm` to re-render the library with selection, edits,
@@ -1708,11 +1718,27 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
 - [x] Extend `task ui-smoke` to preview, apply, and verify a pattern without
       extracting (FR-40, NFR-28, API-16, A-41, D-59).
 
+### Phase 28 — One bundled custom script `[x]`
+- [x] Convert the custom JS to ESM modules under `web/src/js/` and remove the
+      `window.FGCECharacter*` globals, splitting the entry into roster,
+      bulk-rename, dialog, DOM, XML, and pure filter/sort/filename modules.
+- [x] Pin `esbuild`, add `scripts/build-js.mjs`, and commit the minified
+      `web/static/js/app.js`; add `task js-build` and `task js-check`
+      (`build-js.test.mjs`).
+- [x] Load one custom script in `Layout`, assert it in the view/static tests,
+      and assert the old helper paths are no longer served
+      (`TestLayoutAddsHTMXConfigWithoutInlineStyles`, `TestNoExternalAssets`).
+- [x] Point the Node helper tests at the ESM sources and add the missing JS
+      suites to CI, which now installs the root lockfile and runs `task
+      js-check` plus `task test-scripts` (NFR-29, D-60).
+
 ## 10. Definition of Done
 
 - [x] All FR/NFR rows have passing automated verification; the remaining manual
   accessibility review is listed below.
 - [x] `task generate-check` passes; no stale `*_templ.go` files.
+- [x] `task js-check` passes; `web/static/js/app.js` is current and the sources
+  have no helper globals.
 - [x] `task test` passes, including the unchanged golden test and `-race`.
 - [x] `task build` produces a single binary that serves the UI with no external
   files.
@@ -1818,13 +1844,14 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
 | D-50 | Automated release docs PR | `docs-site/src/lib/docs-versions.json` is the single archive list (newest first) for `astro.config.mjs`, `DOCS_VERSIONS`, and the sidebar archive group. After release-please creates a release, `release-please.yml` runs `scripts/archive-release-docs.mjs --tag <tag>`: it maps `fg-char-extract-v0.3.0` to `0.3` / `v0.3`, inserts the entry, builds the docs from the tag in a temporary worktree so `starlight-versions` generates `src/content/docs/<slug>/` and `src/content/versions/<slug>.json`, and copies them into the checkout. The job pushes `docs/release-<slug>` and opens a PR; it does not deploy. Merging the PR triggers the normal Pages workflow, which updates the archive and the version switcher. Patch releases (`v0.3.1`) reuse `0.3` and produce no docs PR. The optional `RELEASE_DOCS_TOKEN` lets the bot branch trigger PR checks; with only `GITHUB_TOKEN`, GitHub suppresses those events, so the release job runs the archive build (links validator) and the release/version helper tests itself. Prereleases and malformed tags fail the job instead of creating a wrong archive (#55) |
 | D-51 | Smaller, reproducible release binary | Replace `github.com/rs/zerolog` with a self-contained `internal/logging` console writer. It keeps the documented contract — `time.Kitchen` timestamp, `DBG`/`INF`/`WRN`/`ERR` markers, alphabetized `key=value` fields with `error` first, per-stream color, level routing, and the injected `logging.Logger` — and the same `Str`/`Strs`/`Int`/`Err`/`Msg` call shape. The saving comes from zerolog's package-level `InterfaceMarshalFunc = json.Marshal` initializer, which linked Go's reflection-based JSON encoder even though no record ever passed an interface value (verified: 267 KB of `encoding/json` in a one-line program). Removing it drops ~253 KB of JSON code plus zerolog/slog, and the stripped binary fell from 8.02 MB to 7.32 MB. Parse the ignored-tag rule (`^(public|holder.*)$`) with `strings.HasPrefix` instead of a regexp; `html/template` (imported by templ) keeps `regexp` linked either way, so this is a readability change, not a size one. Release builds add `-trimpath -buildvcs=false` and `-s -w` (11.8 MB → 7.3 MB, −38%), while `task build` keeps DWARF; `TestReleaseBinaryFitsBudget` enforces the 8 MiB ceiling. Runtime memory is unchanged (~9 MB RSS); the 32 MB `crypto/internal/fips140/drbg` region is demand-paged BSS and stays while `net/http` and `crypto/rand` are used |
 | D-52 | Short version display | `internal/cli` normalizes the injected version before printing or rendering it: a release tag such as `fg-char-extract-v0.3.0` becomes `v0.3.0` by stripping the component prefix up to `-v<digit>`, while `dev`, already-short `vX.Y.Z`, prerelease suffixes (`v0.4.0-rc.1`), and plain `0.3.0` pass through unchanged. The same value feeds `--version` and `server.Config.Version`, so the header matches the CLI and the dev cache policy still keys off `dev`. The release workflow asserts the stripped value (`${tag_name#fg-char-extract-}`) instead of the full tag. The tag itself is unchanged, so release-please, the docs archive mapping, and the artifact names stay as they are (D-30, D-36) |
-| D-53 | Roster filter and bulk selection | The Characters page filters client-side: each row carries a server-rendered, lowercased `data-search` haystack (display name + ID + class summary), and `app.js` toggles only the row's `hidden` attribute, so checkbox, filename, and directory inputs keep their state and hidden selections still submit. The toolbar, live `role="status"` count, and empty-filter row are `fgce-js-only`, and the whole toolbar plus empty-filter row are omitted for fewer than two characters, so the no-JavaScript roster and its counts are unchanged. Input is debounced by 150 ms before the polite live region updates; **Select shown** ticks only visible rows, **Clear** unticks every row, and **Clear filter** empties the query. The pure `normalizeQuery`/`matchesSearch`/`statusText` rules live in `character-filter.js` and are unit-tested with `node --test`, while `task ui-smoke` checks the DOM behavior when a browser is available. There is no server search, saved filter, or persistence; sorting is client-side only (D-57) (#72) |
+| D-53 | Roster filter and bulk selection | The Characters page filters client-side: each row carries a server-rendered, lowercased `data-search` haystack (display name + ID + class summary), and `app.js` toggles only the row's `hidden` attribute, so checkbox, filename, and directory inputs keep their state and hidden selections still submit. The toolbar, live `role="status"` count, and empty-filter row are `fgce-js-only`, and the whole toolbar plus empty-filter row are omitted for fewer than two characters, so the no-JavaScript roster and its counts are unchanged. Input is debounced by 150 ms before the polite live region updates; **Select shown** ticks only visible rows, **Clear** unticks every row, and **Clear filter** empties the query. The pure `normalizeQuery`/`matchesSearch`/`statusText` rules live in `web/src/js/filter.js` and are unit-tested with `node --test`, while `task ui-smoke` checks the DOM behavior when a browser is available. There is no server search, saved filter, or persistence; sorting is client-side only (D-57) (#72) |
 | D-54 | One skill-total formula | `character.skillTotal(abilityBonus, prof, profBonus)` is the only implementation of the 5e total. The parser computes `CharacterSkill.Total` at the character end tag (so `<profbonus>`/`<abilities>` order does not matter) and `Encode` uses the same helper when injecting `<total>`; the preview projects `Character.Skills` instead of re-deriving anything. Proficiency 1/2 render a decorative marker plus screen-reader text (“proficient”, “expertise”) so the level is never color-only, and the section is omitted when the sheet has no skills. The feature is presentation-only: token order, whitespace, and golden XML are unchanged (#73) |
 | D-55 | Explicit campaign replacement | Keep one campaign in memory, but allow a controlled swap. The library's **Load another…** action opens `GET /load`, which reuses the loader with the current path prefilled, a warning that selection and filename edits are discarded, a hidden `replace=1`, and a “Replace campaign” button. `POST /campaign` parses the new campaign first and only then swaps it under the existing mutex, so a bad path returns `400` and leaves the current campaign in place; without `replace=1` the documented `409` still protects a loaded campaign from a stale tab. `GET /browse` no longer redirects and its file form carries `replace=1`, so the switch loader can browse to the replacement; the error page returns to `/load` and preserves the flag on retry. Token auth and same-origin checks are unchanged because they run before routing (#74) |
 | D-56 | Campaign and Characters pages | The loaded UI splits along the header nav: **Campaign** (`/campaign`) owns campaign metadata — absolute path, character count, and **Load another…** — while **Characters** (`/`) owns the roster, extraction toolbar, and preview. `GET /` redirects `303` to `/campaign` when nothing is loaded, so there is one canonical loader; `GET /load` remains the switch form. Full pages use a three-zone header — brand left, nav centered, version top right — and mark the active nav link with `aria-current="page"`; the links reuse the docs-home chrome (15px padded uppercase items, 13px below 1440px, gold hover/active; below 900px the hamburger panel), while loader/browse/switch pages keep **Campaign** active and the roster and character deep links keep **Characters** active. Campaign metadata is no longer repeated in the list heading, which also removes the old “Load another…”-to-“Output directory” spacing defect. The split is presentational and route-level: campaign state, extraction, downloads, and `replace=1` behavior are unchanged (#74) |
-| D-57 | Client-side roster sorting | Each list row carries `data-sort-name`, `data-sort-id`, `data-sort-level`, and `data-sort-class` rendered from the same values as the visible name, ID, level, and badge. The JavaScript-only select sorts a copy of the row descriptors and moves the existing `<li>` nodes into a `DocumentFragment` before the empty-filter row, so checkbox, filename, and directory inputs are never cloned or re-rendered. Name and class comparisons are case-insensitive; levels parse as integers with empty/missing values treated as `0`; every non-document mode falls back to display name, then ID, then original document order, and `document` restores that original index order. After a move, the active filter is re-applied so hidden rows stay hidden. The pure comparators live in `character-sort.js` and are Node-tested; `app.js` owns only the DOM wiring. The select is hidden for fewer than two rows, hidden without JavaScript, and never persisted or reflected in the URL (#78) |
+| D-57 | Client-side roster sorting | Each list row carries `data-sort-name`, `data-sort-id`, `data-sort-level`, and `data-sort-class` rendered from the same values as the visible name, ID, level, and badge. The JavaScript-only select sorts a copy of the row descriptors and moves the existing `<li>` nodes into a `DocumentFragment` before the empty-filter row, so checkbox, filename, and directory inputs are never cloned or re-rendered. Name and class comparisons are case-insensitive; levels parse as integers with empty/missing values treated as `0`; every non-document mode falls back to display name, then ID, then original document order, and `document` restores that original index order. After a move, the active filter is re-applied so hidden rows stay hidden. The pure comparators live in `web/src/js/sort.js` and are Node-tested; `app.js` owns only the DOM wiring. The select is hidden for fewer than two rows, hidden without JavaScript, and never persisted or reflected in the URL (#78) |
 | D-58 | Global output-directory picker | The typed output path stays authoritative, and a JavaScript-only **Browse…** button beside it opens `GET /output-dialog?dir=`, a directory-only fragment rendered into `<dialog id="output-dialog">`. It reuses the shared `listDirectories` helper and `dialogDirectories` view with the save dialog but lists no files and needs no loaded campaign. `app.js` appends the current `#output-dir` value to the request, opens the dialog after the htmx swap, and focuses the first navigable row; **Use this directory** closes the dialog, copies the absolute path into `#output-dir`, and focuses the field without submitting or writing. A missing, NUL, or non-directory path returns `400` with the error inside the dialog and a working-directory listing; a read failure returns a bare `500` that does not echo the path. The route is GET-only and inherits token, same-origin, security-header, `404`, and `405` behavior. Creating directories, remembering the last path, and choosing files stay out of scope (#79) |
-| D-59 | Bulk filename patterns | Renaming uses a constrained token pattern instead of arbitrary templates, narrowing the blanket template exclusion in §8/D-41 for this one bulk action. The JavaScript-only dialog lives outside `#extract-form` so Enter cannot submit extraction, mirrors the live selection, `file_*`, `dir_*`, `out`, and `preview` into hidden inputs, and previews the first three expansions with the pure `character-filename.js`. `POST /filenames` resolves the selection with `extract.Select`, expands `{campaign}`, `{id}`, `{level}`, and `{name}` through `character.FilenameFromPattern`, sanitizes token values (`/`, `\`, control → `-`), appends `.xml`, and reuses `NormalizeFilename` for reserved names, dots, and the 255-byte limit; then it re-renders the library with the posted form state and preview and never writes or extracts. Unknown tokens, separators, `.xml`, blank patterns, reserved names, oversized names, unknown IDs, and an empty selection return `400` naming the row. Collision suffixes stay an extraction/ZIP concern, and the server remains authoritative while the JavaScript mirror is Node-tested (#80) |
+| D-59 | Bulk filename patterns | Renaming uses a constrained token pattern instead of arbitrary templates, narrowing the blanket template exclusion in §8/D-41 for this one bulk action. The JavaScript-only dialog lives outside `#extract-form` so Enter cannot submit extraction, mirrors the live selection, `file_*`, `dir_*`, `out`, and `preview` into hidden inputs, and previews the first three expansions with the pure `web/src/js/filename.js`. `POST /filenames` resolves the selection with `extract.Select`, expands `{campaign}`, `{id}`, `{level}`, and `{name}` through `character.FilenameFromPattern`, sanitizes token values (`/`, `\`, control → `-`), appends `.xml`, and reuses `NormalizeFilename` for reserved names, dots, and the 255-byte limit; then it re-renders the library with the posted form state and preview and never writes or extracts. Unknown tokens, separators, `.xml`, blank patterns, reserved names, oversized names, unknown IDs, and an empty selection return `400` naming the row. Collision suffixes stay an extraction/ZIP concern, and the server remains authoritative while the JavaScript mirror is Node-tested (#80) |
+| D-60 | ESM sources with one committed esbuild bundle | The custom UI is authored as ES modules under `web/src/js/` (`app.js` entry plus roster, bulk-rename, dialogs, dom, xml, and the pure filter/sort/filename helpers) and bundled by a pinned `esbuild` devDependency into the committed, minified `web/static/js/app.js` (IIFE, `es2020`, no sourcemap, no vendor code). The root `package.json`/`package-lock.json` become tracked project files (refreshed with npm 11.19.1), replacing the old stray-npm-file ignore. This replaces four `defer` scripts and the `window.FGCECharacter*` globals with one request and explicit imports. `task js-build` regenerates the bundle; `task js-check` and `build-js.test.mjs` fail on drift or a missing file, mirroring the templ `generate-check` pattern. The bundle is committed so `task build`, `task build-all`, and the release workflow stay Node-free, and the scripts CI job installs the root lockfile, runs `task js-check`, and runs the full `task test-scripts` matrix instead of a stale hardcoded list. `node --test` imports the ESM sources directly, so the filter, sort, and filename rules remain unit-tested (#81) |
 
 No open questions remain. New questions should be added here with a proposed
 default before implementation changes.

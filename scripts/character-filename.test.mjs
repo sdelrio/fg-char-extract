@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import filename from "../web/static/js/character-filename.js";
+import filename from "../web/src/js/filename.js";
 
 const alice = { name: "Alice", id: "id-1", level: "4", campaign: "db" };
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import sorter from "../web/static/js/character-sort.js";
+import sorter from "../web/src/js/sort.js";
 
 const rows = [
 	{ name: "Zed", id: "id-3", level: "2", className: "Wizard 2", index: 0 },

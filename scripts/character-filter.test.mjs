@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import filter from "../web/static/js/character-filter.js";
+import filter from "../web/src/js/filter.js";
 
 test("normalizeQuery trims and lowercases", () => {
 	assert.equal(filter.normalizeQuery("  BARBARIAN  "), "barbarian");

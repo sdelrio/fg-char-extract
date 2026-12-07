@@ -19,8 +19,10 @@ internal/auth/              # GenerateToken, Authorize, SameOriginRequest, SetSe
 internal/logging/           # New/NewWithOptions, self-contained console Logger, per-stream TTY/NO_COLOR color
 internal/server/            # Config, New, Serve, campaign state/replacement, router, handlers (loader, switch, campaign page, browse, preview, extract, download, save dialog, output dialog, bulk rename), static handler, port scan, shutdown
 internal/views/             # templ sources + committed *_templ.go (Layout, Loader, Campaign, Browse, list/detail with filter/sort toolbar, save/output/bulk dialogs, result, errors)
-web/                        # embed.go (web.Static()) + embedded static tree: tokens.css, app.css, prism.css, app.js, character-filter.js, character-sort.js, character-filename.js, htmx 4.0.2 + version/license, Prism core/markup + version/license, logo
-scripts/                    # finish-issue.mjs post-merge cleanup, update-htmx.mjs, archive-release-docs.mjs, character-filter/sort/filename.test.mjs, optional ui-smoke/ui-visual browser harnesses
+web/                        # embed.go (web.Static()) + embedded static tree: tokens.css, app.css, prism.css, bundled app.js, htmx 4.0.2 + version/license, Prism core/markup + version/license, logo
+web/src/js/                 # ESM sources bundled into web/static/js/app.js: app entry, roster, bulk-rename, dialogs, dom, xml, pure filter/sort/filename
+package.json, package-lock.json # tracked root npm project: pinned esbuild + @playwright/test
+scripts/                    # finish-issue.mjs post-merge cleanup, update-htmx.mjs, archive-release-docs.mjs, build-js.mjs, character-filter/sort/filename + build-js tests, optional ui-smoke/ui-visual browser harnesses
 test/e2e/                   # compiled-binary journeys behind the e2e build tag
 testdata/                   # db.xml input + expected_character_*.xml golden files
 docs-site/                  # Astro 7 + Starlight docs -> GitHub Pages; versioned Canary + archives
@@ -49,6 +51,8 @@ task htmx-update-patch # update vendored htmx to latest patch in the current min
 task htmx-update-minor # update vendored htmx to latest minor in the current major
 task htmx-update-major # update vendored htmx to latest major in the current major
 task htmx-update-to HTMX_VERSION=x.y.z # pin an exact htmx version
+task js-build      # bundle web/src/js into web/static/js/app.js (esbuild)
+task js-check      # fail if the committed JavaScript bundle is stale
 task build         # generate + dist/fg-char-extract (version via -X main.version; keeps DWARF)
 task build-all     # clean + release builds for darwin/amd64, darwin/arm64, windows/amd64, linux/amd64 (stripped, -trimpath)
 task test          # generate + go test -v ./...
@@ -72,9 +76,10 @@ Golden-file pattern: encode a character and compare byte-for-byte with `testdata
 After an intentional output change: regenerate, inspect, copy to `testdata/expected_...`, rerun `task test`. Add a test for every behavior change.
 Tests for a package's public surface use `package <name>_test`; white-box tests (`package <name>`) are only for genuinely unexported helpers. Tests that change the working directory must not call `t.Parallel()`.
 Server tests use `httptest` plus injected listeners/port ranges; never assume 8080 is free. After editing a `.templ` file, run `task generate` and commit the regenerated `*_templ.go`; `task generate-check` fails on drift.
+After editing `web/src/js/`, run `task js-build` and commit the regenerated `web/static/js/app.js`; `task js-check` and `build-js.test.mjs` fail on drift. Never edit the bundle directly.
 Extraction tests use `t.TempDir()`/`t.Chdir()` and check exact bytes, final collision names, ZIP entries, the one-selection ZIP response, single-XML download, and that validation failures write nothing.
 `task test-e2e` builds the binary with `-X main.version` and exercises it end to end; the suite is tag-gated so `task test` stays fast, and CI runs both.
-`task test-scripts` runs `node --test` on the maintenance scripts, the release docs helpers, and the docs-site link helpers; those tests cover pure helpers only (no `gh`, no browser, no network) and must run under Node 24 so the `.ts` spec is type-stripped natively.
+`task test-scripts` runs `node --test` on the maintenance scripts, the JavaScript helper and bundle tests, the release docs helpers, and the docs-site link helpers; those tests cover pure helpers and the esbuild bundle only (no `gh`, no browser, no network) and must run under Node 24 so the `.ts` spec is type-stripped natively.
 `task gosec` pins gosec v2.30.0 and builds it with the repo's Go toolchain; it must report 0 issues. Every suppression must name its rule and justify it with a `--` reason.
 After a manual review, finish a PR-mode issue with `node scripts/finish-issue.mjs <issue>` (or `--pr <number>`). It squash-merges the reviewed PR, closes the issue if needed, removes the `in-progress` label, drops the `blocked_by` edges this issue owned, and syncs `main`; `--dry-run` prints the plan. It needs a clean working tree and refuses `main` as the PR head.
 Optional browser checks: `task ui-smoke` uses Lightpanda (CDP) to verify app.js/htmx boot, accessibility labels, the output-directory picker (confirm fills the field, focus returns, no `/extract` request), bulk rename (preview, apply, preserved selection, no extraction), the save dialog, and an extraction write; it skips when `lightpanda` is absent. Lightpanda needs a test-harness `Headers.prototype[Symbol.iterator]` polyfill for htmx 4. When Chrome or Chromium is installed, the same task also drives a real browser through CDP to submit the loader and `Download ZIP` forms natively; that check skips when no Chrome is found. `task ui-visual` uses the Playwright CLI for screenshots at the DESIGN.md widths, writes them to `dist/ui-screenshots/`, and skips when Playwright or its browsers are absent. `task docs-screenshots` uses Playwright to regenerate the committed Quickstart images in `docs-site/public/images/screenshots/` from `testdata/db.xml`; it skips the same way and never runs in CI. Curl remains for HTTP/header checks; neither browser task replaces the Go suite.
@@ -86,6 +91,8 @@ Optional browser checks: `task ui-smoke` uses Lightpanda (CDP) to verify app.js/
 - Use `xml.CopyToken` (decoder buffers are reused); manually escape `&`, `<`, `>` in char data; normalize `\r` → `\n`.
 - Preserve XML structure, whitespace and indentation — golden files depend on it.
 - Keep library code under `internal/`, grouped by domain; there is no `pkg/`. Export only what another package needs, and keep unexported helpers unexported.
+- Custom browser JavaScript lives in `web/src/js/` as ES modules; only the generated, minified `web/static/js/app.js` is served. Add behavior to a cohesive module and import it from the entry instead of adding a new `<script>` or a `window.FGCE*` global.
+- Pin `esbuild` exactly in the root `package.json`; run `task js-build` and commit the bundle after source changes. The bundle is generated output like `*_templ.go`, so release builds stay Node-free. The root `package.json`/`package-lock.json` are tracked; refresh them with npm 11.19.1 (the devbox/CI version) so esbuild and Playwright stay reproducible.
 - Conventional Commits (`feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert|deps(scope): …`); PR titles are linted too.
 - Merge commits are disabled for this repository. Merge PRs with a squash merge (`gh pr merge --squash`); never use a merge commit.
 - Pin GitHub Actions to a full 40-char SHA with `# vX.Y.Z`; dependency PRs run `.github/scripts/check-action-pins.sh`.
@@ -106,7 +113,7 @@ Optional browser checks: `task ui-smoke` uses Lightpanda (CDP) to verify app.js/
 - Docs are versioned (SPEC D-48): the docs from `main` are labelled Latest and served at `/`, the frozen one-page v0.2 archive sits at `/0.2/`, and a header version dropdown (styled like the nav dropdowns) is the only version signal — there is no “Latest release” chip. `task docs-build` fails if a build rewrites the archived sources. Archive v0.3 only at release time. Spike #55 recommended serving the latest release at `/` with Canary at `/canary/` via a single staged build (SPEC D-49, `docs-site/LATEST-RELEASE-DEFAULT.md`); production stays on D-48 until the follow-up implementation. After a release-please release, `.github/workflows/release-please.yml` opens a docs PR generated from the release tag; merging that PR adds the archive to the switcher (SPEC D-50). Set the optional `RELEASE_DOCS_TOKEN` secret so the bot PR triggers the normal PR checks.
 - List badges and previews show each class with its level (`Barbarian 4 / Wizard 3`) and fall back to `Level <total>` when a character has no `<classes>` data (SPEC D-39).
 - Goal: polish docs and character-extraction accuracy, then ship through release-please (latest tag `fg-char-extract-v0.2.0`).
-- Before finishing: `task generate-check`, `task test`, `go test -race ./...`, `task test-e2e`, `task test-scripts`, `task gosec`, and `task docs-build` must pass; keep cross-platform builds green.
+- Before finishing: `task generate-check`, `task js-check`, `task test`, `go test -race ./...`, `task test-e2e`, `task test-scripts`, `task gosec`, and `task docs-build` must pass; keep cross-platform builds green.
 
 ## License
 MIT
