@@ -141,6 +141,22 @@ func TestRunVersion(t *testing.T) {
 	}
 }
 
+func TestRunVersionStripsReleaseTag(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+
+	code := cli.New("fg-char-extract-v0.3.0").Run([]string{"--version"}, &stdout, &stderr)
+
+	if code != 0 {
+		t.Errorf("Run() = %d, want 0", code)
+	}
+	if want := "fg-char-extract version v0.3.0\n"; stdout.String() != want {
+		t.Errorf("stdout = %q, want %q", stdout.String(), want)
+	}
+	if stderr.Len() != 0 {
+		t.Errorf("stderr = %q, want empty", stderr.String())
+	}
+}
+
 func TestRunVersionWinsOverUsageError(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 
@@ -227,6 +243,12 @@ func TestRunServe(t *testing.T) {
 			version: "dev",
 			args:    []string{"--serve"},
 			want:    server.Config{Dev: true, Version: "dev"},
+		},
+		{
+			name:    "release tag is displayed short",
+			version: "fg-char-extract-v1.2.3",
+			args:    []string{"--serve"},
+			want:    server.Config{Version: "v1.2.3"},
 		},
 	}
 
