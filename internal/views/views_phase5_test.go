@@ -30,6 +30,7 @@ func TestLayoutAddsHTMXConfigWithoutInlineStyles(t *testing.T) {
 		`src="/static/js/prism-markup.min.js"`,
 		`src="/static/js/htmx.min.js"`,
 		`src="/static/js/character-filter.js"`,
+		`src="/static/js/character-sort.js"`,
 		`src="/static/js/app.js"`,
 		`data-manual`,
 	} {

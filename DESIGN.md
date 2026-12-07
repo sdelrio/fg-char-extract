@@ -294,10 +294,12 @@ vertical space.
 extraction toolbar. Its list heading shows only “Characters” and the count; it
 does not repeat the campaign path or the switch action. Above the list, a
 JavaScript-only toolbar adds the labeled **Filter characters** search field, a
-polite live count, **Select shown**, and **Clear**; non-matching rows are hidden
-rather than removed, and an inline empty-filter row offers **Clear filter**.
-Filtering never changes checkbox, filename, or directory state, and the toolbar
-uses the existing panel, input, helper, and secondary-button tokens.
+**Sort characters** select, a polite live count, **Select shown**, and
+**Clear**; non-matching rows are hidden rather than removed, and an inline
+empty-filter row offers **Clear filter**. Filtering never changes checkbox,
+filename, or directory state; sorting moves the existing rows and re-applies the
+filter without resetting those values. The toolbar uses the existing panel,
+input, helper, and secondary-button tokens.
 
 **Switch loader:** a loaded campaign adds a secondary **Load another…** action to
 the Campaign page. It opens the same loader panel with the current campaign path

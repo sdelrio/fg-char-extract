@@ -274,13 +274,15 @@ Rules:
    action. `aria-current` marks the active row. The badge stays on one line with
    ellipsis and exposes the full text through `title`.
 4. A JavaScript-only toolbar above the list offers the **Filter characters**
-   search field (name, ID, or class), a live `role="status"` count
-   (`3 selected · 12 shown of 42`), **Select shown**, and **Clear**. Filtering
-   toggles row visibility only: hidden rows keep their checkbox, filename, and
-   directory state, so **Extract selected** and **Download ZIP** still submit
-   them. When nothing matches, an inline row offers **Clear filter**. Without
-   JavaScript the toolbar and that row stay hidden, leaving the roster and its
-   counts unchanged.
+   search field (name, ID, or class), a **Sort characters** select, a live
+   `role="status"` count (`3 selected · 12 shown of 42`), **Select shown**, and
+   **Clear**. Filtering toggles row visibility only: hidden rows keep their
+   checkbox, filename, and directory state, so **Extract selected** and
+   **Download ZIP** still submit them. Sorting moves the existing rows by
+   document order, name, level, or class without resetting selection or edits,
+   and is disabled for fewer than two rows. When nothing matches, an inline row
+   offers **Clear filter**. Without JavaScript the toolbar and that row stay
+   hidden, leaving the roster and its counts unchanged.
 5. Clicking anywhere in a character row swaps only the preview
    (`hx-target="#detail"`), preserving checkbox state and any edited filenames.
 6. Preview: name, a `Class` row with the same class summary (or `Level` plus
@@ -319,7 +321,9 @@ preview's single-character **Download XML** action. Phase 7 keeps the ZIP
 response for every selection size, including one character, and adds a toolbar
 note about macOS Safari's automatic ZIP extraction (issue #32). Phase 24 adds a
 JavaScript-only roster toolbar: search, live count, **Select shown**, and
-**Clear**, with hidden rows keeping their form state. Detail links
+**Clear**, with hidden rows keeping their form state. Phase 25 adds a
+**Sort characters** select that reorders the existing rows without resetting
+selection, filenames, directories, or the active filter. Detail links
 still swap only `#detail`; extraction swaps only `#extract-result`, so checkbox
 and filename state outside those targets survive. Browse controls are rendered for
 JavaScript users only (`html.fgce-js`), while the inline filename fields and the
@@ -642,12 +646,15 @@ chrome, §7 components, §8 motion, and §9 htmx 4 rules.
 - Each list row's filename field is monospace, full-width within the row, and
   prefilled with the default. A small secondary “Browse…” button sits beside it.
 - The roster toolbar is JavaScript-only (`fgce-js-only`): the labeled
-  **Filter characters** field, **Select shown**, **Clear**, live count, and
-  empty-filter row. Filtering changes only row visibility; selection, filename,
-  and directory fields are never reset. The count is a
+  **Filter characters** field, **Sort characters** select, **Select shown**,
+  **Clear**, live count, and empty-filter row. Filtering changes only row
+  visibility; sorting moves the existing row nodes; selection, filename, and
+  directory fields are never reset. The count is a
   `role="status" aria-live="polite"` line, debounced by 150 ms so keystrokes do
   not spam screen readers, and it reads
-  `<selected> selected · <shown> shown of <total>`.
+  `<selected> selected · <shown> shown of <total>`. The sort select is a native
+  control described by screen-reader text that says sorting changes display
+  order only and reloading restores document order.
 - The preview metadata keeps the `<dt>`/`<dd>` grid. Labels stay short and
   uppercase; the proficiency row reads `PROF` followed by an explicit-sign
   value (`+2`, `+0`, `-1`).
@@ -753,11 +760,12 @@ save dialog after an htmx swap.
   filename derivation, and filesystem writes stay in Go.
 - `app.js` is limited to focus/announcement glue, the save-dialog field fill,
   forwarding the row's current filename to preview/download requests, roster
-  filter/selection wiring, and lazy Prism highlighting of an opened XML
-  disclosure; no business logic, no framework. The pure search and count rules
-  live in `web/static/js/character-filter.js` so `node --test` can exercise them
-  without a browser; `app.js` only toggles `hidden`, reads/writes checkboxes,
-  and updates the status line.
+  filter/sort/selection wiring, and lazy Prism highlighting of an opened XML
+  disclosure; no business logic, no framework. The pure search/count rules live
+  in `web/static/js/character-filter.js` and the pure sort comparators in
+  `web/static/js/character-sort.js`, so `node --test` can exercise them without
+  a browser; `app.js` only toggles `hidden`, moves row nodes, reads/writes
+  checkboxes, and updates the status line.
 
 ## 5. Requirements
 
@@ -802,6 +810,7 @@ save dialog after an htmx swap.
 | FR-35 | The preview shall list every parsed `<skilllist>` entry in document order as a signed total plus name, marking proficiency 1 and 2 with a visual marker and screen-reader text (“proficient”, “expertise”); the section is omitted when there are no skills, totals use the encoder's `skillTotal` formula, and the exported XML is unchanged. | `TestParseCapturesSkills`, `TestSkillsMatchGoldenTotals`, `TestCharacterDetailShowsSkills`, `TestCharacterDetailOmitsSkillsWhenMissing`, `TestDetailSkillTotalsMatchGolden`, `TestServeWithCampaign` (e2e) |
 | FR-36 | The campaign page shall offer **Load another…**, and `GET /load` shall render the loader prefilled with the current path, a replacement warning, and a hidden `replace=1`; `GET /browse` shall remain usable while loaded and its file form shall carry `replace=1`. | `TestCampaignPageShowsPathCountAndSwitchAction`, `TestLoaderReplacingWarnsAndPreselectsCurrentCampaign`, `TestLoadRouteWhenEmpty`, `TestLoadRouteWhenLoaded`, `TestBrowseWorksWhenLoaded`, `TestTokenAuth`, `TestServeLoaderThenLoad` (e2e) |
 | FR-37 | The header nav shall expose **Campaign** (`/campaign`) and **Characters** (`/`) with the active page marked; the campaign path, character count, and switch action shall live on the Campaign page, while the Characters page keeps only the list, extraction controls, and preview. | `TestLayoutShowsCampaignAndCharactersNav`, `TestCampaignPageShowsPathCountAndSwitchAction`, `TestLibraryOmitsCampaignChrome`, `TestRouterIndexLoaded`, `TestServeLoaderThenLoad` (e2e) |
+| FR-38 | The Characters page shall provide a JavaScript-only **Sort characters** select (document order, name A–Z/Z–A, level high→low/low→high, class A–Z) that moves the existing rows without cloning them, applies stable name/ID/document-order tie-breakers, re-applies the active filter after sorting, and preserves selection, filename, and directory state. The control shall be disabled for fewer than two rows and absent without JavaScript. | `TestCharacterListRendersSortControl`, `TestCharacterListDisablesSortForSingleRow`, `TestCharacterListRendersSortKeys`, `character-sort.test.mjs`, `task ui-smoke` |
 
 ### 5.2 Non-Functional
 
@@ -833,6 +842,7 @@ save dialog after an htmx swap.
 | NFR-24 | The docs site shall version its pages with `starlight-versions` 0.10.2: the docs from `main` at `/` labelled **Latest** and archived snapshots under `/<slug>/`, a version dropdown in the custom header at 360–1440px styled like the nav dropdowns (the only version signal; no “Latest release” chip), and search scoped per version. Archived pages and `src/content/versions/*.json` are committed and frozen; a build shall not create or rewrite them, and archived pages shall not copy shared images. | `node --test docs-site/src/lib/version-url.test.ts`, `scripts/check-docs-versions.test.mjs`, `task docs-build` (`--build` guard + dist checks) |
 | NFR-25 | Release artifacts shall be built with `-trimpath -buildvcs=false` and stripped with `-s -w`; local `task build` keeps DWARF so debuggers resolve symbols. The stripped release binary shall stay under 8 MiB, so a new dependency that drags in reflection or JSON machinery fails the suite instead of silently doubling the download. | `TestReleaseBinaryFitsBudget` (`task test-e2e`), `task build-all` |
 | NFR-26 | Roster filtering shall be progressive enhancement: the toolbar, live count, and empty-filter row are `fgce-js-only`, no-JavaScript pages show no filter controls or stale counts, count changes are announced through a polite live region debounced by 150 ms, and filter state is never persisted. | `TestCharacterListFilterIsProgressiveEnhancement`, `task ui-smoke` |
+| NFR-27 | Roster sorting shall be progressive enhancement: the sort select is `fgce-js-only`, its screen-reader description explains that display order is temporary, moving rows shall not clone or re-render them, hidden filtered rows keep their state, and sort state is never persisted or reflected in the URL. | `TestCharacterListRendersSortControl`, `character-sort.test.mjs`, `task ui-smoke` |
 
 ## 6. Acceptance Scenarios
 
@@ -982,6 +992,16 @@ ZIP**, **Select shown** ticks the visible rows, **Clear** unticks every row,
 and **Clear filter** restores the full list. With JavaScript disabled the
 toolbar, live count, and empty-filter row are absent.
 
+**A-39 Roster sorting**
+Given a loaded roster with characters in document order and one ticked
+character,
+when I choose **Name A–Z** in **Sort characters**,
+then the rows move into name order without cloning, the ticked row stays ticked,
+any active filter still hides the same non-matching rows, and **Document order**
+restores the original sequence. The select is disabled for a one-character
+roster, absent without JavaScript, and reloading the page restores document
+order.
+
 **A-15 Port fallback**
 Given 8080 is occupied,
 when I start with the default address,
@@ -1098,7 +1118,7 @@ redirects to `/campaign`.
 | Parser | Name capture (plain and entity-split), missing name fallback, skill capture with computed totals (`TestParseCapturesSkills`), existing golden fixture |
 | Encoder | `Encode` bytes equal `testdata/expected_character_id-00001_4.xml`; `WriteFile` and `WriteToWorkingDir` write the same bytes; ZIP entry bytes match; `TestSkillsMatchGoldenTotals` proves parsed totals equal the encoder's `<total>` values |
 | Filenames | `TestCampaignStem` (extension stripping, spaces, multiple dots, empty stem); `TestCharacterFilename` (campaign prefix, level trimming/default); `TestNormalizeFilename` (defaults, extension normalization, invalid names, reserved names, 255-byte limit); `TestAssignUniqueNames` (case-insensitive collisions, `_1` suffixes, per-directory namespaces) |
-| Views | Render `Layout`, `Loader`, `Campaign`, `Browse`, `CharacterDetail`, `CharacterList`, `ExtractResult`, `Library`, and `SaveDialog` to a buffer; assert escaped XML/user data, active row, extraction fields, the signed `PROF` row (`TestSignedBonus`, `TestCharacterDetailShowsSignedProfBonus`), the Skills section with totals and proficiency markers (`TestCharacterDetailShowsSkills`, `TestCharacterDetailOmitsSkillsWhenMissing`), the switch loader (`TestLoaderShowsEmptyState`, `TestLoaderReplacingWarnsAndPreselectsCurrentCampaign`), the Campaign/Characters split and nav (`TestCampaignPageShowsPathCountAndSwitchAction`, `TestLibraryOmitsCampaignChrome`, `TestLayoutShowsCampaignAndCharactersNav`), the roster filter toolbar, search haystack, and no-JS hooks (`TestCharacterListRendersFilterToolbar`, `TestCharacterListFilterIsProgressiveEnhancement`, `TestCharacterSearch`, `TestLibraryExplainsExtractAll`), the Download XML `href`/`download`/`aria-label`, the campaign-named Download ZIP note (`TestLibraryShowsCampaignZipFilename`), htmx targets, the htmx config meta, the header version, and no inline styles |
+| Views | Render `Layout`, `Loader`, `Campaign`, `Browse`, `CharacterDetail`, `CharacterList`, `ExtractResult`, `Library`, and `SaveDialog` to a buffer; assert escaped XML/user data, active row, extraction fields, the signed `PROF` row (`TestSignedBonus`, `TestCharacterDetailShowsSignedProfBonus`), the Skills section with totals and proficiency markers (`TestCharacterDetailShowsSkills`, `TestCharacterDetailOmitsSkillsWhenMissing`), the switch loader (`TestLoaderShowsEmptyState`, `TestLoaderReplacingWarnsAndPreselectsCurrentCampaign`), the Campaign/Characters split and nav (`TestCampaignPageShowsPathCountAndSwitchAction`, `TestLibraryOmitsCampaignChrome`, `TestLayoutShowsCampaignAndCharactersNav`), the roster filter toolbar, search haystack, and no-JS hooks (`TestCharacterListRendersFilterToolbar`, `TestCharacterListFilterIsProgressiveEnhancement`, `TestCharacterSearch`, `TestLibraryExplainsExtractAll`), the roster sort control and sort keys (`TestCharacterListRendersSortControl`, `TestCharacterListDisablesSortForSingleRow`, `TestCharacterListRendersSortKeys`), the Download XML `href`/`download`/`aria-label`, the campaign-named Download ZIP note (`TestLibraryShowsCampaignZipFilename`), htmx targets, the htmx config meta, the header version, and no inline styles |
 | Loader | `TestServeEmptyLoader`, `TestCampaignPageEmpty`, `TestRouterIndexEmpty`, `TestRouterIndexLoaded`, `TestLoadRouteWhenEmpty`, `TestLoadRouteWhenLoaded`, `TestLoadCampaignRoute`, `TestLoadCampaignReplaceSwapsCampaign`, `TestLoadCampaignReplaceFailureKeepsCurrent`, `TestLoadCampaignRouteInvalidPathKeepsServerAlive`, `TestBrowse`, `TestBrowseWorksWhenLoaded`, `TestBrowseInvalidPath` |
 | Handlers | `TestRouterIndexEmpty`, `TestRouterIndexLoaded`, `TestIndexListsCharacters`, `TestCharacterDetail`, `TestDetailSkillTotalsMatchGolden` (rendered totals equal the golden `<total>` values), `TestFragmentNegotiation`, static cache/missing, 404, 405 |
 | Extraction | `TestExtractSelected`, `TestExtractDefaultFilename`, `TestCampaignBasenameDefaults`, `TestExtractPerCharacterDirs`, `TestExtractAll`, `TestExtractOnly`, `TestExtractNoSelection`, `TestExtractUnknownID`, `TestExtractBadOutDir`, `TestExtractInvalidFilenameWritesNothing`, `TestExtractCollisions`, `TestExtractFullPagePreservesForm`, `TestExtractWithoutCampaign` (`t.TempDir()` + `t.Chdir()`) |
@@ -1112,8 +1132,8 @@ redirects to `/campaign`.
 | Server | `TestHTTPServerTimeouts`, `TestLoadCampaign`, `TestServeBadFileBeforeListen`, `TestServeGracefulShutdown`, `TestServerShowsVersion`, `-race` |
 | Layout | `TestLayout`: entry point in `cmd/fg-char-extract`, no Go files at the module root, every library package under `internal/`, no `pkg/`, fixtures in `testdata/` |
 | End to end (`//go:build e2e`) | `TestVersionReportsInjectedVersion` (release-style `-X main.version` build), `TestCLIExtract` (golden bytes from the compiled binary, explicit path and default `db.xml`), `TestCLIUsageErrors`, `TestServeWithCampaign` (page, header version, startup log, SIGINT shutdown), `TestServeLoaderThenLoad` (loader at `/campaign`, `/` redirect, bad path keeps the server up, load from the UI, Campaign/Characters pages, switch campaign through `/load`, `409` without `replace=1`), `TestServeBadFileExitsBeforeListen`, `TestServeNonLoopbackRequiresToken`; run with `task test-e2e` |
-| Browser (optional) | `task ui-smoke` (Lightpanda: app.js/htmx boot, accessibility labels, save dialog, extraction, roster filter and live count, selection preserved while filtered; Chrome when installed: native loader and Download ZIP form POSTs), `task ui-visual` (Playwright screenshots at 360/768/1024/1440), and `task docs-screenshots` (Playwright Quickstart library/dialog/campaign/loader captures from `testdata/db.xml`); all skip cleanly when the tool is absent |
-| Scripts | `task test-scripts` (`node --test`): `parseNumber`, `parseArgs`, `linkedIssue`, `selectPRForIssue`, `hasLabel`, and `parseNumberList`; the roster filter's `normalizeQuery`, `matchesSearch`, and `statusText` (`character-filter.test.mjs`); the docs screenshot plan plus committed 1440×900 PNG size checks; `check-docs-versions` helpers (`parsePorcelain`, `newChanges`, `versionedImageCopies`, `checkDistHtml`); `version-url` helpers (`normalizeBase`, `activeVersion`, `versionHref`, `archivedHref`); `docs-base-surface` helpers (`matchDocLinks`, `matchRelativeImports`, `matchCssBaseUrls`, `matchBaseUrlUsages`, `summarize`); `archive-release-docs` helpers (`parseReleaseTag`, `compareDocsVersions`, `addDocsVersion`, `branchName`); helpers stay pure so the tests never call `gh`, launch a browser, or build the site |
+| Browser (optional) | `task ui-smoke` (Lightpanda: app.js/htmx boot, accessibility labels, save dialog, extraction, roster filter and live count, selection preserved while filtered, multi-row sort with selection/filter preserved; Chrome when installed: native loader and Download ZIP form POSTs), `task ui-visual` (Playwright screenshots at 360/768/1024/1440), and `task docs-screenshots` (Playwright Quickstart library/dialog/campaign/loader captures from `testdata/db.xml`); all skip cleanly when the tool is absent |
+| Scripts | `task test-scripts` (`node --test`): `parseNumber`, `parseArgs`, `linkedIssue`, `selectPRForIssue`, `hasLabel`, and `parseNumberList`; the roster filter's `normalizeQuery`, `matchesSearch`, and `statusText` (`character-filter.test.mjs`); the roster sort's document/name/level/class comparators and tie-breakers (`character-sort.test.mjs`); the docs screenshot plan plus committed 1440×900 PNG size checks; `check-docs-versions` helpers (`parsePorcelain`, `newChanges`, `versionedImageCopies`, `checkDistHtml`); `version-url` helpers (`normalizeBase`, `activeVersion`, `versionHref`, `archivedHref`); `docs-base-surface` helpers (`matchDocLinks`, `matchRelativeImports`, `matchCssBaseUrls`, `matchBaseUrlUsages`, `summarize`); `archive-release-docs` helpers (`parseReleaseTag`, `compareDocsVersions`, `addDocsVersion`, `branchName`); helpers stay pure so the tests never call `gh`, launch a browser, or build the site |
 | Manual | Keyboard-only pass, screen-reader spot check, save dialog, four viewport widths, no external requests |
 
 Tests shall not depend on port 8080 being free. Tests that change directory must
@@ -1124,8 +1144,9 @@ Optional browser checks are local-only and never required by CI. `task ui-smoke`
 uses Lightpanda's CDP endpoint and patches `Headers.prototype[Symbol.iterator]`
 in the test page because htmx 4 iterates response headers; the patch is test
 harness code, not production code. It also types into the roster filter, checks
-the live count and empty-filter row, and proves that a filtered-out selection
-stays checked. When Chrome or Chromium is installed,
+the live count and empty-filter row, proves that a filtered-out selection
+stays checked, and sorts a multi-character fixture while checking that the
+selection and filter survive. When Chrome or Chromium is installed,
 `task ui-smoke` also drives a real browser to submit the loader and selection
 download forms natively, covering the `Origin: null` regression from issue #30.
 `task ui-visual` uses the Playwright CLI and writes review screenshots under
@@ -1519,6 +1540,17 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
       `task test-scripts`, and extend `task ui-smoke` with filter, count, and
       selection checks (FR-34, NFR-26, A-34, D-53).
 
+### Phase 25 — Roster sorting `[x]`
+- [x] Add the JavaScript-only **Sort characters** select to the roster toolbar:
+      document order, name A–Z/Z–A, level high→low/low→high, and class A–Z.
+- [x] Render name/ID/level/class sort keys on each row; move the existing nodes
+      without cloning, reapply the active filter, and keep selection, filename,
+      and directory state.
+- [x] Put the pure comparators and stable tie-breakers in
+      `web/static/js/character-sort.js`, cover them with `node --test` and
+      `task test-scripts`, and extend `task ui-smoke` with a multi-row sort
+      journey (FR-38, NFR-27, A-39, D-57).
+
 ## 10. Definition of Done
 
 - [x] All FR/NFR rows have passing automated verification; the remaining manual
@@ -1629,10 +1661,11 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
 | D-50 | Automated release docs PR | `docs-site/src/lib/docs-versions.json` is the single archive list (newest first) for `astro.config.mjs`, `DOCS_VERSIONS`, and the sidebar archive group. After release-please creates a release, `release-please.yml` runs `scripts/archive-release-docs.mjs --tag <tag>`: it maps `fg-char-extract-v0.3.0` to `0.3` / `v0.3`, inserts the entry, builds the docs from the tag in a temporary worktree so `starlight-versions` generates `src/content/docs/<slug>/` and `src/content/versions/<slug>.json`, and copies them into the checkout. The job pushes `docs/release-<slug>` and opens a PR; it does not deploy. Merging the PR triggers the normal Pages workflow, which updates the archive and the version switcher. Patch releases (`v0.3.1`) reuse `0.3` and produce no docs PR. The optional `RELEASE_DOCS_TOKEN` lets the bot branch trigger PR checks; with only `GITHUB_TOKEN`, GitHub suppresses those events, so the release job runs the archive build (links validator) and the release/version helper tests itself. Prereleases and malformed tags fail the job instead of creating a wrong archive (#55) |
 | D-51 | Smaller, reproducible release binary | Replace `github.com/rs/zerolog` with a self-contained `internal/logging` console writer. It keeps the documented contract — `time.Kitchen` timestamp, `DBG`/`INF`/`WRN`/`ERR` markers, alphabetized `key=value` fields with `error` first, per-stream color, level routing, and the injected `logging.Logger` — and the same `Str`/`Strs`/`Int`/`Err`/`Msg` call shape. The saving comes from zerolog's package-level `InterfaceMarshalFunc = json.Marshal` initializer, which linked Go's reflection-based JSON encoder even though no record ever passed an interface value (verified: 267 KB of `encoding/json` in a one-line program). Removing it drops ~253 KB of JSON code plus zerolog/slog, and the stripped binary fell from 8.02 MB to 7.32 MB. Parse the ignored-tag rule (`^(public|holder.*)$`) with `strings.HasPrefix` instead of a regexp; `html/template` (imported by templ) keeps `regexp` linked either way, so this is a readability change, not a size one. Release builds add `-trimpath -buildvcs=false` and `-s -w` (11.8 MB → 7.3 MB, −38%), while `task build` keeps DWARF; `TestReleaseBinaryFitsBudget` enforces the 8 MiB ceiling. Runtime memory is unchanged (~9 MB RSS); the 32 MB `crypto/internal/fips140/drbg` region is demand-paged BSS and stays while `net/http` and `crypto/rand` are used |
 | D-52 | Short version display | `internal/cli` normalizes the injected version before printing or rendering it: a release tag such as `fg-char-extract-v0.3.0` becomes `v0.3.0` by stripping the component prefix up to `-v<digit>`, while `dev`, already-short `vX.Y.Z`, prerelease suffixes (`v0.4.0-rc.1`), and plain `0.3.0` pass through unchanged. The same value feeds `--version` and `server.Config.Version`, so the header matches the CLI and the dev cache policy still keys off `dev`. The release workflow asserts the stripped value (`${tag_name#fg-char-extract-}`) instead of the full tag. The tag itself is unchanged, so release-please, the docs archive mapping, and the artifact names stay as they are (D-30, D-36) |
-| D-53 | Roster filter and bulk selection | The Characters page filters client-side: each row carries a server-rendered, lowercased `data-search` haystack (display name + ID + class summary), and `app.js` toggles only the row's `hidden` attribute, so checkbox, filename, and directory inputs keep their state and hidden selections still submit. The toolbar, live `role="status"` count, and empty-filter row are `fgce-js-only`, so the no-JavaScript roster and its counts are unchanged. Input is debounced by 150 ms before the polite live region updates; **Select shown** ticks only visible rows, **Clear** unticks every row, and **Clear filter** empties the query. The pure `normalizeQuery`/`matchesSearch`/`statusText` rules live in `character-filter.js` and are unit-tested with `node --test`, while `task ui-smoke` checks the DOM behavior when a browser is available. There is no server search, saved filter, sort, or persistence (#72) |
+| D-53 | Roster filter and bulk selection | The Characters page filters client-side: each row carries a server-rendered, lowercased `data-search` haystack (display name + ID + class summary), and `app.js` toggles only the row's `hidden` attribute, so checkbox, filename, and directory inputs keep their state and hidden selections still submit. The toolbar, live `role="status"` count, and empty-filter row are `fgce-js-only`, so the no-JavaScript roster and its counts are unchanged. Input is debounced by 150 ms before the polite live region updates; **Select shown** ticks only visible rows, **Clear** unticks every row, and **Clear filter** empties the query. The pure `normalizeQuery`/`matchesSearch`/`statusText` rules live in `character-filter.js` and are unit-tested with `node --test`, while `task ui-smoke` checks the DOM behavior when a browser is available. There is no server search, saved filter, or persistence; sorting is client-side only (D-57) (#72) |
 | D-54 | One skill-total formula | `character.skillTotal(abilityBonus, prof, profBonus)` is the only implementation of the 5e total. The parser computes `CharacterSkill.Total` at the character end tag (so `<profbonus>`/`<abilities>` order does not matter) and `Encode` uses the same helper when injecting `<total>`; the preview projects `Character.Skills` instead of re-deriving anything. Proficiency 1/2 render a decorative marker plus screen-reader text (“proficient”, “expertise”) so the level is never color-only, and the section is omitted when the sheet has no skills. The feature is presentation-only: token order, whitespace, and golden XML are unchanged (#73) |
 | D-55 | Explicit campaign replacement | Keep one campaign in memory, but allow a controlled swap. The library's **Load another…** action opens `GET /load`, which reuses the loader with the current path prefilled, a warning that selection and filename edits are discarded, a hidden `replace=1`, and a “Replace campaign” button. `POST /campaign` parses the new campaign first and only then swaps it under the existing mutex, so a bad path returns `400` and leaves the current campaign in place; without `replace=1` the documented `409` still protects a loaded campaign from a stale tab. `GET /browse` no longer redirects and its file form carries `replace=1`, so the switch loader can browse to the replacement; the error page returns to `/load` and preserves the flag on retry. Token auth and same-origin checks are unchanged because they run before routing (#74) |
 | D-56 | Campaign and Characters pages | The loaded UI splits along the header nav: **Campaign** (`/campaign`) owns campaign metadata — absolute path, character count, and **Load another…** — while **Characters** (`/`) owns the roster, extraction toolbar, and preview. `GET /` redirects `303` to `/campaign` when nothing is loaded, so there is one canonical loader; `GET /load` remains the switch form. Full pages use a three-zone header — brand left, nav centered, version top right — and mark the active nav link with `aria-current="page"`; the links reuse the docs-home chrome (15px padded uppercase items, 13px below 1440px, gold hover/active; below 900px the hamburger panel), while loader/browse/switch pages keep **Campaign** active and the roster and character deep links keep **Characters** active. Campaign metadata is no longer repeated in the list heading, which also removes the old “Load another…”-to-“Output directory” spacing defect. The split is presentational and route-level: campaign state, extraction, downloads, and `replace=1` behavior are unchanged (#74) |
+| D-57 | Client-side roster sorting | Each list row carries `data-sort-name`, `data-sort-id`, `data-sort-level`, and `data-sort-class` rendered from the same values as the visible name, ID, level, and badge. The JavaScript-only select sorts a copy of the row descriptors and moves the existing `<li>` nodes into a `DocumentFragment` before the empty-filter row, so checkbox, filename, and directory inputs are never cloned or re-rendered. Name and class comparisons are case-insensitive; levels parse as integers with empty/missing values treated as `0`; every non-document mode falls back to display name, then ID, then original document order, and `document` restores that original index order. After a move, the active filter is re-applied so hidden rows stay hidden. The pure comparators live in `character-sort.js` and are Node-tested; `app.js` owns only the DOM wiring. The select is disabled for fewer than two rows, hidden without JavaScript, and never persisted or reflected in the URL (#78) |
 
 No open questions remain. New questions should be added here with a proposed
 default before implementation changes.

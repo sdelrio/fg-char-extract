@@ -834,6 +834,7 @@ func TestNoExternalAssets(t *testing.T) {
 		"/static/js/prism-core.min.js",
 		"/static/js/prism-markup.min.js",
 		"/static/js/character-filter.js",
+		"/static/js/character-sort.js",
 		"/static/js/PRISM-LICENSE.txt",
 		"/static/js/PRISM_VERSION",
 		"/static/css/tokens.css",

@@ -620,6 +620,26 @@ code {
 	gap: 8px;
 }
 
+.fgce-sort-field {
+	grid-column: 1 / -1;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 12px;
+}
+
+.fgce-sort-field .fgce-label {
+	flex: none;
+}
+
+.fgce-sort-field .fgce-input {
+	width: auto;
+	min-width: 12rem;
+	max-width: 100%;
+	font-family: var(--fgce-font-body);
+	cursor: pointer;
+}
+
 .fgce-filter-status {
 	grid-column: 1 / -1;
 	margin: 0;
@@ -1034,6 +1054,15 @@ code {
 
 	.fgce-filter-actions {
 		flex-direction: column;
+	}
+
+	.fgce-sort-field {
+		align-items: stretch;
+		flex-direction: column;
+	}
+
+	.fgce-sort-field .fgce-input {
+		width: 100%;
 	}
 
 	.fgce-form-actions,

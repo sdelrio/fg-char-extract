@@ -71,12 +71,14 @@
 		return null;
 	}
 
-	// Filter and selection tools for the character list. The list is
-	// server-rendered; filtering only toggles `hidden` and never touches
-	// checkbox state, filename inputs, or directory inputs.
-	function wireCharacterFilter(root) {
+	// Filter, sort, and selection tools for the character list. The list is
+	// server-rendered; filtering only toggles `hidden`, sorting moves the
+	// existing rows, and neither touches checkbox state, filename inputs, or
+	// directory inputs.
+	function wireCharacterTools(root) {
 		const rules = window.FGCECharacterFilter;
-		if (!rules || !root || typeof root.querySelectorAll !== "function") {
+		const sorter = window.FGCECharacterSort;
+		if (!root || typeof root.querySelectorAll !== "function") {
 			return;
 		}
 
@@ -89,27 +91,37 @@
 		}
 
 		for (const toolbar of toolbars) {
-			if (toolbar.dataset.filterWired === "true") {
+			if (toolbar.dataset.toolsWired === "true") {
 				continue;
 			}
-			toolbar.dataset.filterWired = "true";
-			setUpCharacterFilter(toolbar, rules);
+			toolbar.dataset.toolsWired = "true";
+			setUpCharacterTools(toolbar, rules, sorter);
 		}
 	}
 
-	function setUpCharacterFilter(toolbar, rules) {
+	function setUpCharacterTools(toolbar, rules, sorter) {
 		const form = toolbar.closest("form");
 		const input = toolbar.querySelector("[data-character-filter]");
 		const status = toolbar.querySelector("[data-character-status]");
 		const selectShown = toolbar.querySelector("[data-select-shown]");
 		const clearSelection = toolbar.querySelector("[data-clear-selection]");
+		const sortSelect = toolbar.querySelector("[data-character-sort]");
 		const empty = form && form.querySelector("[data-character-empty]");
 		const clearFilter = empty && empty.querySelector("[data-clear-filter]");
-		if (!form || !input || !status) {
+		if (!form || !input || !status || !rules) {
 			return;
 		}
 
 		const rows = Array.from(form.querySelectorAll("[data-character-row]"));
+		const sortItems = rows.map((row, index) => ({
+			row,
+			index,
+			name: row.getAttribute("data-sort-name") || "",
+			id: row.getAttribute("data-sort-id") ||
+				row.getAttribute("data-character-row") || "",
+			level: row.getAttribute("data-sort-level") || "",
+			className: row.getAttribute("data-sort-class") || "",
+		}));
 		let shown = rows.length;
 		let debounce;
 
@@ -148,6 +160,19 @@
 				empty.hidden = !(query !== "" && shown === 0);
 			}
 			refreshStatus();
+		}
+
+		function applySort() {
+			const list = form.querySelector(".fgce-character-list");
+			if (!list) {
+				return;
+			}
+			const emptyRow = list.querySelector("[data-character-empty]");
+			const fragment = document.createDocumentFragment();
+			for (const item of sorter.sortCharacters(sortItems, sortSelect.value)) {
+				fragment.appendChild(item.row);
+			}
+			list.insertBefore(fragment, emptyRow);
 		}
 
 		input.addEventListener("input", () => {
@@ -192,6 +217,16 @@
 				refreshStatus();
 			}
 		});
+
+		if (sorter && sortSelect && typeof sorter.sortCharacters === "function") {
+			sortSelect.addEventListener("change", () => {
+				applySort();
+				applyFilter();
+			});
+			if (!sortSelect.disabled && sortSelect.value !== "document") {
+				applySort();
+			}
+		}
 
 		applyFilter();
 	}
@@ -247,7 +282,7 @@
 				: event.target;
 
 		wireXMLDisclosures(root);
-		wireCharacterFilter(root);
+		wireCharacterTools(root);
 
 		const dialog = saveDialog();
 		if (dialog && (root === dialog || dialog.contains(root)) &&
@@ -310,7 +345,7 @@
 	function boot() {
 		focusAutofocus(document);
 		wireXMLDisclosures(document);
-		wireCharacterFilter(document);
+		wireCharacterTools(document);
 	}
 
 	if (document.readyState === "loading") {

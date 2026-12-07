@@ -5,7 +5,7 @@
 // an htmx click-through of the save dialog and extraction flow, then real
 // Chrome (when installed) for native form POSTs. Run with `task ui-smoke`; it
 // skips cleanly when Lightpanda is not installed.
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import {
@@ -99,6 +99,110 @@ async function checkChromeNativeForms() {
 		await loaderApp?.stop();
 	}
 }
+
+// checkRosterSort exercises the client-side roster sort with a multi-character
+// fixture, including selection and active-filter preservation.
+async function checkRosterSort() {
+	const fixtureDir = await makeTempDir("fgce-sort-fixture-");
+	const fixture = join(fixtureDir, "db.xml");
+	await writeFile(
+		fixture,
+		`<?xml version="1.0"?><root version="3.1" release="7|CoreRPG:3"><charsheet>
+			<id-1><name>Zed</name><level>2</level></id-1>
+			<id-2><name>Alice</name><level>10</level></id-2>
+			<id-3><name>Bob</name><level>3</level></id-3>
+		</charsheet></root>`,
+	);
+	let app;
+	let browser;
+	let cdp;
+	try {
+		app = await startApp({ fixture });
+		browser = await startLightpanda({ port: await findFreePort() });
+		cdp = await connectCDP(browser.url);
+		const page = await cdp.open(app.url);
+		await page.waitFor(
+			"document.readyState === 'complete' && document.documentElement.classList.contains('fgce-js')",
+			"sort page and app.js",
+		);
+
+		const initialNames = await page.evaluate(
+			"[...document.querySelectorAll('[data-character-row] .fgce-character-name')].map((el) => el.textContent)",
+		);
+		assert(
+			initialNames.join(",") === "Zed,Alice,Bob",
+			`unexpected document order: ${initialNames.join(",")}`,
+		);
+		const sortDisabled = await page.evaluate(
+			"document.querySelector('#character-sort').disabled",
+		);
+		assert(!sortDisabled, "sort control is disabled for a three-row roster");
+
+		await page.evaluate(
+			"(() => { const box = document.querySelector('input[name=id][value=id-2]'); box.checked = true; box.dispatchEvent(new Event('change', { bubbles: true })); })()",
+		);
+		await page.waitFor(
+			"document.querySelector('[data-character-status]').textContent === '1 selected · 3 shown of 3'",
+			"multi-row selection status",
+		);
+
+		await page.evaluate(
+			"(() => { const input = document.querySelector('#character-filter'); input.value = 'o'; input.dispatchEvent(new Event('input', { bubbles: true })); })()",
+		);
+		await page.waitFor(
+			"document.querySelector('[data-character-status]').textContent === '1 selected · 1 shown of 3'",
+			"multi-row filtered status",
+		);
+
+		await page.evaluate(
+			"(() => { const select = document.querySelector('#character-sort'); select.value = 'name'; select.dispatchEvent(new Event('change', { bubbles: true })); })()",
+		);
+		await page.waitFor(
+			"document.querySelector('[data-character-row] .fgce-character-name').textContent === 'Alice'",
+			"name-sorted roster",
+		);
+		const sortedNames = await page.evaluate(
+			"[...document.querySelectorAll('[data-character-row] .fgce-character-name')].map((el) => el.textContent)",
+		);
+		assert(
+			sortedNames.join(",") === "Alice,Bob,Zed",
+			`unexpected name sort: ${sortedNames.join(",")}`,
+		);
+		const preserved = await page.evaluate(
+			"document.querySelector('input[name=id][value=id-2]').checked && document.querySelector('#character-filter').value === 'o' && document.querySelector('[data-character-row=\"id-2\"]').hidden && !document.querySelector('[data-character-row=\"id-3\"]').hidden",
+		);
+		assert(preserved, "sorting lost the selection or the active filter");
+
+		await page.evaluate(
+			"(() => { const select = document.querySelector('#character-sort'); select.value = 'level-asc'; select.dispatchEvent(new Event('change', { bubbles: true })); })()",
+		);
+		await page.waitFor(
+			"document.querySelector('[data-character-row] .fgce-character-name').textContent === 'Zed'",
+			"level-sorted roster",
+		);
+
+		await page.evaluate(
+			"(() => { const select = document.querySelector('#character-sort'); select.value = 'document'; select.dispatchEvent(new Event('change', { bubbles: true })); })()",
+		);
+		await page.waitFor(
+			"document.querySelector('[data-character-row] .fgce-character-name').textContent === 'Zed'",
+			"restored document order",
+		);
+
+		await page.evaluate("document.querySelector('[data-clear-filter]').click()");
+		await page.waitFor(
+			"document.querySelector('[data-character-status]').textContent === '1 selected · 3 shown of 3' && document.querySelector('input[name=id][value=id-2]').checked",
+			"clear filter after sorting",
+		);
+		console.log("  - sort reordered the roster and preserved selection plus filter state");
+	} finally {
+		cdp?.close();
+		await browser?.stop();
+		await app?.stop();
+		await removeTempDir(fixtureDir);
+	}
+}
+
 
 if (!commandExists("lightpanda", ["fetch", "--help"])) {
 	skip("lightpanda is not installed (https://lightpanda.io/).");
@@ -283,6 +387,8 @@ try {
 	} else {
 		console.log("  - skipped Chrome native-form check: Chrome is not installed");
 	}
+
+	await checkRosterSort();
 
 	console.log("ui-smoke passed");
 	console.log("  - app.js and htmx loaded; Browse control is visible");
