@@ -306,13 +306,13 @@ authenticated URL once to set the cookie.
 ### Error: "not a Fantasy Grounds campaign database"
 
 The file is not a campaign database. This usually means you pointed the extractor at an exported
-character, another XML file, or a folder. Load the `db.xml` from the campaign folder instead; see
+character or another XML file. Load the `db.xml` from the campaign folder instead; see
 [Common Errors](/fg-char-extract/command-reference/#common-errors) for the exact messages.
 
 ### Error: "campaign has no characters"
 
-The campaign loaded, but its `<charsheet>`/`<charsheets>` section has no entries. Create a
-character in Fantasy Grounds, save the campaign, and run the extractor again.
+The campaign loaded, but it has no characters to extract. Create a character in Fantasy Grounds,
+save the campaign, and run the extractor again.
 
 A successful run always extracts at least one character; invalid input exits `1` with one of the
 messages above instead of writing nothing silently.
@@ -386,9 +386,10 @@ $ ls -lh db_*.xml
 ```
 
 :::note
-On a terminal, diagnostics are colorized: the timestamp is dim, the level is green for `INF` and
-red for `ERR`, the message is bold, and field names are cyan. Redirected, piped, and CI output —
-and this sample — stay plain. `NO_COLOR`, `CLICOLOR=0`, or `TERM=dumb` disables color.
+On a terminal, diagnostics are colorized: the timestamp is dim, the level marker is green for `INF`
+and red for `ERR`, the message is bold, field names are cyan, and an `error` field is red.
+Redirected, piped, and CI output — and this sample — stay plain. `NO_COLOR`, `CLICOLOR=0`, or
+`TERM=dumb` disables color.
 :::
 
 :::tip
@@ -396,8 +397,8 @@ You can safely re-run the extractor — it will overwrite existing character fil
 data from your campaign.
 :::
 
-If the file is not a Fantasy Grounds campaign database — an exported character, another XML file,
-or a folder — the extractor stops before writing anything and exits `1`:
+If the file is not a Fantasy Grounds campaign database — an exported character or another XML
+file — the extractor stops before writing anything and exits `1`:
 
 ```bash
 $ fg-char-extract "$HOME/Downloads/Thorin Ironforge.xml"
