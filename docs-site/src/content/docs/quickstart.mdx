@@ -73,9 +73,9 @@ Before starting, make sure you have [installed FG Character Extractor](/fg-char-
    messages:
 
     ```bash
-    INFO Character extracted successfully filename=db_id-00001_5.xml
-    INFO Character extracted successfully filename=db_id-00002_3.xml
-    INFO Character extracted successfully filename=db_id-00003_7.xml
+    12:30PM INF Character extracted successfully filename=db_id-00001_5.xml
+    12:30PM INF Character extracted successfully filename=db_id-00002_3.xml
+    12:30PM INF Character extracted successfully filename=db_id-00003_7.xml
     ```
 
     Each character is saved as `<campaign>_<ID>_<Level>.xml` in your current directory, where
@@ -303,15 +303,19 @@ authenticated URL once to set the cookie.
 
 ## Troubleshooting
 
-### No Characters Extracted
+### Error: "not a Fantasy Grounds campaign database"
 
-:::caution
-If no characters are extracted, verify that:
+The file is not a campaign database. This usually means you pointed the extractor at an exported
+character, another XML file, or a folder. Load the `db.xml` from the campaign folder instead; see
+[Common Errors](/fg-char-extract/command-reference/#common-errors) for the exact messages.
 
-1. Your `db.xml` file contains a `<charsheet>` or `<charsheets>` section
-2. The file is a valid Fantasy Grounds campaign database
-3. You have read permissions for the file
-:::
+### Error: "campaign has no characters"
+
+The campaign loaded, but its `<charsheet>`/`<charsheets>` section has no entries. Create a
+character in Fantasy Grounds, save the campaign, and run the extractor again.
+
+A successful run always extracts at least one character; invalid input exits `1` with one of the
+messages above instead of writing nothing silently.
 
 ### Error: "opening db.xml: no such file or directory"
 
@@ -369,10 +373,10 @@ Here's what a successful extraction looks like:
 
 ```bash
 $ fg-char-extract "$HOME/SmiteWorks/Fantasy Grounds/campaigns/LostMineOfPhandelver/db.xml"
-INFO Character extracted successfully filename=db_id-00001_4.xml
-INFO Character extracted successfully filename=db_id-00002_3.xml
-INFO Character extracted successfully filename=db_id-00003_4.xml
-INFO Character extracted successfully filename=db_id-00004_4.xml
+12:30PM INF Character extracted successfully filename=db_id-00001_4.xml
+12:30PM INF Character extracted successfully filename=db_id-00002_3.xml
+12:30PM INF Character extracted successfully filename=db_id-00003_4.xml
+12:30PM INF Character extracted successfully filename=db_id-00004_4.xml
 
 $ ls -lh db_*.xml
 -rw-r--r--  1 user  staff    48K Mar  8 14:23 db_id-00001_4.xml
@@ -385,6 +389,17 @@ $ ls -lh db_*.xml
 You can safely re-run the extractor — it will overwrite existing character files with the latest
 data from your campaign.
 :::
+
+If the file is not a Fantasy Grounds campaign database — an exported character, another XML file,
+or a folder — the extractor stops before writing anything and exits `1`:
+
+```bash
+$ fg-char-extract "$HOME/Downloads/Thorin Ironforge.xml"
+12:31PM ERR Execution failed error="loading campaign /Users/user/Downloads/Thorin Ironforge.xml: not a Fantasy Grounds campaign database: the document has no <charsheet> or <charsheets> section"
+```
+
+See [Common Errors](/fg-char-extract/command-reference/#common-errors) for the empty-campaign and
+malformed-XML cases.
 
 ## Getting Help
 
