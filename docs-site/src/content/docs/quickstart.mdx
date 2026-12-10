@@ -385,6 +385,12 @@ $ ls -lh db_*.xml
 -rw-r--r--  1 user  staff    51K Mar  8 14:23 db_id-00004_4.xml
 ```
 
+:::note
+On a terminal, diagnostics are colorized: the timestamp is dim, the level is green for `INF` and
+red for `ERR`, the message is bold, and field names are cyan. Redirected, piped, and CI output —
+and this sample — stay plain. `NO_COLOR`, `CLICOLOR=0`, or `TERM=dumb` disables color.
+:::
+
 :::tip
 You can safely re-run the extractor — it will overwrite existing character files with the latest
 data from your campaign.
