@@ -24,20 +24,7 @@ templ Layout(data PageData) {
 					<img class="fgce-logo" src="/static/images/logo.svg" alt="FG Character Extractor" width="300" height="72"/>
 				</a>
 				<nav class="fgce-nav" aria-label="Main">
-					<a
-						href="/campaign"
-						if data.ActiveNav == "campaign" {
-							aria-current="page"
-						}
-					>Campaign</a>
-					<a
-						href="/"
-						if data.ActiveNav == "characters" {
-							aria-current="page"
-						}
-					>Characters</a>
-					<a href="https://sdelrio.github.io/fg-char-extract/">Documentation</a>
-					<a href="https://github.com/sdelrio/fg-char-extract">GitHub</a>
+					@MainNav(data.ActiveNav)
 				</nav>
 				<div class="fgce-topbar-end">
 					if data.Version != "" {
@@ -50,20 +37,7 @@ templ Layout(data PageData) {
 							</svg>
 						</summary>
 						<nav class="fgce-nav-mobile-links" aria-label="Main">
-							<a
-								href="/campaign"
-								if data.ActiveNav == "campaign" {
-									aria-current="page"
-								}
-							>Campaign</a>
-							<a
-								href="/"
-								if data.ActiveNav == "characters" {
-									aria-current="page"
-								}
-							>Characters</a>
-							<a href="https://sdelrio.github.io/fg-char-extract/">Documentation</a>
-							<a href="https://github.com/sdelrio/fg-char-extract">GitHub</a>
+							@MainNav(data.ActiveNav)
 						</nav>
 					</details>
 				</div>
@@ -80,4 +54,22 @@ templ Layout(data PageData) {
 			</footer>
 		</body>
 	</html>
+}
+
+// MainNav renders the four primary links once for each copy of the header nav,
+// marking the active page with aria-current.
+templ MainNav(active string) {
+	@NavLink(NavLinkData{Href: "/campaign", Label: "Campaign", Active: active == "campaign"})
+	@NavLink(NavLinkData{Href: "/", Label: "Characters", Active: active == "characters"})
+	@NavLink(NavLinkData{Href: "https://sdelrio.github.io/fg-char-extract/", Label: "Documentation"})
+	@NavLink(NavLinkData{Href: "https://github.com/sdelrio/fg-char-extract", Label: "GitHub"})
+}
+
+templ NavLink(data NavLinkData) {
+	<a
+		href={ templ.URL(data.Href) }
+		if data.Active {
+			aria-current="page"
+		}
+	>{ data.Label }</a>
 }

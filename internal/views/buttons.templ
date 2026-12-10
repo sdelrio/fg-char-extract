@@ -1,0 +1,20 @@
+package views
+
+templ Button(data ButtonData) {
+	<button
+		class={ joinClasses(buttonClass(data.Variant), data.Class) }
+		if data.Type != "" {
+			type={ data.Type }
+		}
+		disabled?={ data.Disabled }
+		{ data.Attrs... }
+	>{ data.Label }</button>
+}
+
+templ LinkButton(data LinkButtonData) {
+	<a
+		class={ buttonClass(data.Variant) }
+		href={ templ.URL(data.Href) }
+		{ data.Attrs... }
+	>{ data.Label }</a>
+}

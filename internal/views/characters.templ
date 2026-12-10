@@ -2,81 +2,44 @@ package views
 
 templ Library(data LibraryData) {
 	<div class="fgce-library">
-		<section class="fgce-panel fgce-library-list" aria-labelledby="characters-title">
+		@Panel(PanelData{
+			Class: "fgce-library-list",
+			Attrs: templ.Attributes{"aria-labelledby": "characters-title"},
+		}) {
 			<div class="fgce-list-heading">
-				<h2 id="characters-title" class="fgce-panel-title">Characters</h2>
-				<p class="fgce-helper">{ characterSummary(len(data.Characters)) }</p>
+				@PanelTitle("characters-title", "Characters")
+				@Helper(HelperData{}) {
+					{ characterSummary(len(data.Characters)) }
+				}
 			</div>
 			<form id="extract-form" class="fgce-extract-form" method="post" action="/extract">
-				<div class="fgce-output-field">
-					<label class="fgce-label" for="output-dir">Output directory</label>
+				@Field("fgce-output-field") {
+					@Label("output-dir", "Output directory")
 					<div class="fgce-output-input-row">
-						<input
-							class="fgce-input"
-							id="output-dir"
-							name="out"
-							type="text"
-							value={ data.OutputDir }
-							autocomplete="off"
-							spellcheck="false"
-						/>
-						<button
-							class="fgce-button fgce-button--secondary fgce-js-only"
-							type="button"
-							data-output-dialog
-							hx-get="/output-dialog"
-							hx-target="#output-dialog"
-							hx-swap="innerHTML"
-							aria-haspopup="dialog"
-						>Browse…</button>
+						@Input(InputData{
+							ID:    "output-dir",
+							Name:  "out",
+							Type:  "text",
+							Value: data.OutputDir,
+						})
+						@Button(ButtonData{
+							Label:   "Browse…",
+							Variant: ButtonSecondary,
+							Type:    "button",
+							Class:   "fgce-js-only",
+							Attrs: templ.Attributes{
+								"data-output-dialog": true,
+								"hx-get":             templ.URL("/output-dialog"),
+								"hx-target":          "#output-dialog",
+								"hx-swap":            "innerHTML",
+								"aria-haspopup":      "dialog",
+							},
+						})
 					</div>
-				</div>
+				}
 				@CharacterList(data.Characters, data.SelectedID)
-				<div class="fgce-form-actions fgce-extract-actions">
-					<button
-						class="fgce-button fgce-button--primary"
-						type="submit"
-						hx-post="/extract"
-						hx-target="#extract-result"
-						hx-swap="innerMorph"
-						hx-disable="this"
-						hx-indicator="#extract-progress"
-					>Extract selected</button>
-					<button
-						class="fgce-button fgce-button--secondary"
-						type="submit"
-						name="all"
-						value="1"
-						title="Extracts every character in the loaded campaign, ignoring the filter and selection."
-						hx-post="/extract"
-						hx-target="#extract-result"
-						hx-swap="innerMorph"
-						hx-disable="this"
-						hx-indicator="#extract-progress"
-					>Extract all</button>
-					<button
-						class="fgce-button fgce-button--secondary fgce-js-only"
-						type="button"
-						data-bulk-rename
-						aria-haspopup="dialog"
-						disabled
-						title="Select at least one character to rename."
-					>Bulk rename…</button>
-					<button
-						class="fgce-button fgce-button--green"
-						type="submit"
-						formaction="/download"
-						formnovalidate
-						aria-describedby="download-note"
-					>Download ZIP</button>
-					<p id="extract-progress" class="htmx-indicator fgce-progress" role="status">
-						<span class="fgce-spinner" aria-hidden="true"></span>
-						Extracting…
-					</p>
-				</div>
-				<p id="download-note" class="fgce-helper">
-					Always saves { data.ZipFilename }. On macOS Safari, disable “Open safe files after downloading” to keep the archive.
-				</p>
+				@ExtractActions()
+				@DownloadNote(data.ZipFilename)
 			</form>
 			if data.BulkError != "" {
 				@ErrorPanel(data.BulkError)
@@ -86,16 +49,16 @@ templ Library(data LibraryData) {
 					@ExtractResult(data.Result)
 				}
 			</div>
-			<dialog id="save-dialog" class="fgce-dialog" aria-labelledby="save-dialog-title"></dialog>
-			<dialog id="output-dialog" class="fgce-dialog" aria-labelledby="output-dialog-title"></dialog>
-			<dialog id="bulk-rename-dialog" class="fgce-dialog" aria-labelledby="bulk-rename-title">
+			@Dialog("save-dialog", "save-dialog-title")
+			@Dialog("output-dialog", "output-dialog-title")
+			@Dialog("bulk-rename-dialog", "bulk-rename-title") {
 				@BulkRenameDialog(BulkRenameData{
 					DefaultPattern: DefaultBulkPattern,
 					CampaignStem:   data.CampaignStem,
 					Pattern:        data.BulkPattern,
 				})
-			</dialog>
-		</section>
+			}
+		}
 		<section id="detail" class="fgce-detail" aria-live="polite" aria-busy="false">
 			@CharacterDetail(data.Detail)
 		</section>
@@ -104,211 +67,359 @@ templ Library(data LibraryData) {
 
 templ CharacterList(characters []CharacterItem, selectedID string) {
 	if len(characters) > 1 {
-		<div class="fgce-character-toolbar fgce-js-only" data-character-toolbar>
-			<div class="fgce-filter-field">
-				<label class="fgce-label" for="character-filter">Filter characters</label>
-				<input
-					class="fgce-input"
-					id="character-filter"
-					type="search"
-					placeholder="Name, ID, or class"
-					autocomplete="off"
-					spellcheck="false"
-					data-character-filter
-				/>
-			</div>
-			<div class="fgce-filter-actions">
-				<button
-					class="fgce-button fgce-button--secondary"
-					type="button"
-					data-select-shown
-				>Select shown</button>
-				<button
-					class="fgce-button fgce-button--secondary"
-					type="button"
-					data-clear-selection
-				>Clear</button>
-			</div>
-			<div class="fgce-sort-field">
-				<label class="fgce-label" for="character-sort">Sort characters</label>
-				<select
-					class="fgce-input fgce-select"
-					id="character-sort"
-					data-character-sort
-					aria-describedby="character-sort-note"
-				>
-					<option value="document">Document order</option>
-					<option value="name">Name A–Z</option>
-					<option value="name-desc">Name Z–A</option>
-					<option value="level-desc">Level high→low</option>
-					<option value="level-asc">Level low→high</option>
-					<option value="class">Class A–Z</option>
-				</select>
-			</div>
-			<p id="character-sort-note" class="fgce-sr-only">
-				Sorting changes display order only; reloading restores document order.
-			</p>
-			<p
-				class="fgce-helper fgce-filter-status fgce-js-only"
-				role="status"
-				aria-live="polite"
-				data-character-status
-			></p>
-		</div>
+		@CharacterToolbar()
 	}
 	<ul class="fgce-character-list">
 		for _, character := range characters {
-			<li
-				class="fgce-character-row"
-				data-character-row={ character.ID }
-				data-search={ characterSearch(character) }
-				data-sort-name={ displayName(character) }
-				data-sort-id={ character.ID }
-				data-sort-level={ character.Level }
-				data-sort-class={ classBadge(character.Classes, character.Level) }
-				if character.ID == selectedID {
-					aria-current="true"
-				}
-			>
-				<div class="fgce-character-head">
-					<input
-						class="fgce-checkbox"
-						type="checkbox"
-						id={ "select-" + character.ID }
-						name="id"
-						value={ character.ID }
-						checked?={ character.Selected }
-					/>
-					<label class="fgce-sr-only" for={ "select-" + character.ID }>
-						Select { displayName(character) }
-					</label>
-					<a
-						class="fgce-character-link"
-						href={ templ.URL("/characters/" + character.ID) }
-						hx-get={ templ.URL("/characters/" + character.ID) }
-						hx-target="#detail"
-						hx-swap="innerMorph"
-					>
-						<span class="fgce-character-name">{ displayName(character) }</span>
-						<span class="fgce-level-badge" title={ classBadge(character.Classes, character.Level) }>{ classBadge(character.Classes, character.Level) }</span>
-						<span class="fgce-character-id">{ character.ID }</span>
-					</a>
-				</div>
-				<div class="fgce-filename-row">
-					<label class="fgce-sr-only" for={ "file-" + character.ID }>
-						Filename for { displayName(character) }
-					</label>
-					<input
-						class="fgce-input fgce-filename-input"
-						id={ "file-" + character.ID }
-						name={ "file_" + character.ID }
-						type="text"
-						value={ character.Filename }
-						autocomplete="off"
-						spellcheck="false"
-						data-filename-input
-					/>
-					<input type="hidden" name={ "dir_" + character.ID } value={ character.Dir } data-dir-input/>
-					<button
-						class="fgce-button fgce-button--secondary fgce-js-only"
-						type="button"
-						data-save-dialog={ character.ID }
-						hx-get={ templ.URL(character.SaveDialogHref) }
-						hx-target="#save-dialog"
-						hx-swap="innerHTML"
-						aria-haspopup="dialog"
-					>Browse…</button>
-				</div>
-			</li>
+			@CharacterRow(character, selectedID)
 		}
 		if len(characters) > 1 {
-			<li class="fgce-character-empty fgce-js-only" data-character-empty hidden>
-				<p>No characters match the filter.</p>
-				<button
-					class="fgce-button fgce-button--secondary"
-					type="button"
-					data-clear-filter
-				>Clear filter</button>
+			@FilterEmptyRow()
+		}
+	</ul>
+}
+
+// CharacterToolbar renders the JavaScript-only roster filter, sort, and
+// selection controls. The sort select stays inline because nothing else uses
+// it, and the toolbar is omitted for rosters smaller than two rows.
+templ CharacterToolbar() {
+	<div class="fgce-character-toolbar fgce-js-only" data-character-toolbar>
+		@Field("fgce-filter-field") {
+			@Label("character-filter", "Filter characters")
+			@Input(InputData{
+				ID:          "character-filter",
+				Type:        "search",
+				Placeholder: "Name, ID, or class",
+				Attrs:       templ.Attributes{"data-character-filter": true},
+			})
+		}
+		<div class="fgce-filter-actions">
+			@Button(ButtonData{
+				Label:   "Select shown",
+				Variant: ButtonSecondary,
+				Type:    "button",
+				Attrs:   templ.Attributes{"data-select-shown": true},
+			})
+			@Button(ButtonData{
+				Label:   "Clear",
+				Variant: ButtonSecondary,
+				Type:    "button",
+				Attrs:   templ.Attributes{"data-clear-selection": true},
+			})
+		</div>
+		@Field("fgce-sort-field") {
+			@Label("character-sort", "Sort characters")
+			<select
+				class="fgce-input fgce-select"
+				id="character-sort"
+				data-character-sort
+				aria-describedby="character-sort-note"
+			>
+				<option value="document">Document order</option>
+				<option value="name">Name A–Z</option>
+				<option value="name-desc">Name Z–A</option>
+				<option value="level-desc">Level high→low</option>
+				<option value="level-asc">Level low→high</option>
+				<option value="class">Class A–Z</option>
+			</select>
+		}
+		<p id="character-sort-note" class="fgce-sr-only">
+			Sorting changes display order only; reloading restores document order.
+		</p>
+		@Helper(HelperData{
+			Class: "fgce-filter-status fgce-js-only",
+			Attrs: templ.Attributes{
+				"role":                "status",
+				"aria-live":           "polite",
+				"data-character-status": true,
+			},
+		})
+	</div>
+}
+
+templ CharacterRow(character CharacterItem, selectedID string) {
+	<li
+		class="fgce-character-row"
+		data-character-row={ character.ID }
+		data-search={ characterSearch(character) }
+		data-sort-name={ displayName(character) }
+		data-sort-id={ character.ID }
+		data-sort-level={ character.Level }
+		data-sort-class={ classBadge(character.Classes, character.Level) }
+		if character.ID == selectedID {
+			aria-current="true"
+		}
+	>
+		<div class="fgce-character-head">
+			@CharacterCheckbox(character)
+			@CharacterLink(character)
+		</div>
+		<div class="fgce-filename-row">
+			@FilenameField(character)
+			@HiddenInput(HiddenInputData{
+				Name:  "dir_" + character.ID,
+				Value: character.Dir,
+				Attrs: templ.Attributes{"data-dir-input": true},
+			})
+			@Button(ButtonData{
+				Label:   "Browse…",
+				Variant: ButtonSecondary,
+				Type:    "button",
+				Class:   "fgce-js-only",
+				Attrs: templ.Attributes{
+					"data-save-dialog": character.ID,
+					"hx-get":           templ.URL(character.SaveDialogHref),
+					"hx-target":        "#save-dialog",
+					"hx-swap":          "innerHTML",
+					"aria-haspopup":    "dialog",
+				},
+			})
+		</div>
+	</li>
+}
+
+templ CharacterCheckbox(character CharacterItem) {
+	<input
+		class="fgce-checkbox"
+		type="checkbox"
+		id={ "select-" + character.ID }
+		name="id"
+		value={ character.ID }
+		checked?={ character.Selected }
+	/>
+	@SrLabel("select-" + character.ID) {
+		Select { displayName(character) }
+	}
+}
+
+templ CharacterLink(character CharacterItem) {
+	<a
+		class="fgce-character-link"
+		href={ templ.URL("/characters/" + character.ID) }
+		hx-get={ templ.URL("/characters/" + character.ID) }
+		hx-target="#detail"
+		hx-swap="innerMorph"
+	>
+		<span class="fgce-character-name">{ displayName(character) }</span>
+		<span class="fgce-level-badge" title={ classBadge(character.Classes, character.Level) }>{ classBadge(character.Classes, character.Level) }</span>
+		<span class="fgce-character-id">{ character.ID }</span>
+	</a>
+}
+
+templ FilenameField(character CharacterItem) {
+	@SrLabel("file-" + character.ID) {
+		Filename for { displayName(character) }
+	}
+	@Input(InputData{
+		ID:    "file-" + character.ID,
+		Name:  "file_" + character.ID,
+		Type:  "text",
+		Value: character.Filename,
+		Class: "fgce-filename-input",
+		Attrs: templ.Attributes{"data-filename-input": true},
+	})
+}
+
+templ AbilityCells(abilities []CharacterAbility) {
+	<dl class="fgce-abilities">
+		for _, ability := range abilities {
+			<div class="fgce-ability">
+				<dt>{ ability.Label }</dt>
+				<dd>{ signedBonus(ability.Bonus) }</dd>
+			</div>
+		}
+	</dl>
+}
+
+templ SkillList(skills []CharacterSkill) {
+	<ul class="fgce-skills">
+		for _, skill := range skills {
+			<li class="fgce-skill">
+				<span class="fgce-skill-total">{ signedBonus(skill.Total) }</span>
+				<span class="fgce-skill-name">{ skill.Name }</span>
+				if label := skillProficiencyLabel(skill.Prof); label != "" {
+					<span class="fgce-skill-marker" aria-hidden="true">◆</span>
+					<span class="fgce-sr-only">{ label }</span>
+				}
 			</li>
 		}
 	</ul>
 }
 
+templ StatusList() {
+	<dl class="fgce-status">
+		{ children... }
+	</dl>
+}
+
+templ StatusItem(data StatusItemData) {
+	<dt>{ data.Label }</dt>
+	<dd
+		if data.ValueClass != "" {
+			class={ data.ValueClass }
+		}
+	>
+		if data.Code {
+			<code>{ data.Value }</code>
+		} else {
+			{ data.Value }
+		}
+	</dd>
+}
+
+templ ExtractActions() {
+	<div class="fgce-form-actions fgce-extract-actions">
+		@Button(ButtonData{
+			Label:   "Extract selected",
+			Variant: ButtonPrimary,
+			Type:    "submit",
+			Attrs: templ.Attributes{
+				"hx-post":      "/extract",
+				"hx-target":    "#extract-result",
+				"hx-swap":      "innerMorph",
+				"hx-disable":   "this",
+				"hx-indicator": "#extract-progress",
+			},
+		})
+		@Button(ButtonData{
+			Label:   "Extract all",
+			Variant: ButtonSecondary,
+			Type:    "submit",
+			Attrs: templ.Attributes{
+				"name":         "all",
+				"value":        "1",
+				"title":        "Extracts every character in the loaded campaign, ignoring the filter and selection.",
+				"hx-post":      "/extract",
+				"hx-target":    "#extract-result",
+				"hx-swap":      "innerMorph",
+				"hx-disable":   "this",
+				"hx-indicator": "#extract-progress",
+			},
+		})
+		@Button(ButtonData{
+			Label:    "Bulk rename…",
+			Variant:  ButtonSecondary,
+			Type:     "button",
+			Class:    "fgce-js-only",
+			Disabled: true,
+			Attrs: templ.Attributes{
+				"data-bulk-rename": true,
+				"aria-haspopup":    "dialog",
+				"title":            "Select at least one character to rename.",
+			},
+		})
+		@Button(ButtonData{
+			Label:   "Download ZIP",
+			Variant: ButtonGreen,
+			Type:    "submit",
+			Attrs: templ.Attributes{
+				"formaction":        "/download",
+				"formnovalidate":    true,
+				"aria-describedby":  "download-note",
+			},
+		})
+		<p id="extract-progress" class="htmx-indicator fgce-progress" role="status">
+			<span class="fgce-spinner" aria-hidden="true"></span>
+			Extracting…
+		</p>
+	</div>
+}
+
+templ DownloadNote(zipFilename string) {
+	@Helper(HelperData{ID: "download-note"}) {
+		Always saves { zipFilename }. On macOS Safari, disable “Open safe files after downloading” to keep the archive.
+	}
+}
+
+templ FilterEmptyRow() {
+	<li class="fgce-character-empty fgce-js-only" data-character-empty hidden>
+		<p>No characters match the filter.</p>
+		@Button(ButtonData{
+			Label:   "Clear filter",
+			Variant: ButtonSecondary,
+			Type:    "button",
+			Attrs:   templ.Attributes{"data-clear-filter": true},
+		})
+	</li>
+}
+
 templ CharacterDetail(data CharacterDetailData) {
 	if data.Character.ID == "" {
-		<section class="fgce-panel fgce-detail-panel fgce-empty" aria-labelledby="detail-empty-title">
-			<h2 id="detail-empty-title" class="fgce-panel-title">Preview</h2>
-			<p class="fgce-helper">Select a character to preview the sheet.</p>
-		</section>
+		@EmptyPanel("detail-empty-title", "Preview", "Select a character to preview the sheet.")
 	} else {
-		<article class="fgce-panel fgce-detail-panel" aria-labelledby="detail-title">
-			<h2 id="detail-title" class="fgce-panel-title">{ displayName(data.Character) }</h2>
-			<dl class="fgce-status">
-				<dt>{ classLabel(data.Character.Classes) }</dt>
-				<dd>{ classBadge(data.Character.Classes, data.Character.Level) }</dd>
-				<dt>ID</dt>
-				<dd><code>{ data.Character.ID }</code></dd>
-				<dt>PROF</dt>
-				<dd>{ signedBonus(data.ProfBonus) }</dd>
+		@ArticlePanel(PanelData{
+			Class:   "fgce-detail-panel",
+			Title:   displayName(data.Character),
+			TitleID: "detail-title",
+			Attrs:   templ.Attributes{"aria-labelledby": "detail-title"},
+		}) {
+			@StatusList() {
+				@StatusItem(StatusItemData{
+					Label: classLabel(data.Character.Classes),
+					Value: classBadge(data.Character.Classes, data.Character.Level),
+				})
+				@StatusItem(StatusItemData{
+					Label: "ID",
+					Value: data.Character.ID,
+					Code:  true,
+				})
+				@StatusItem(StatusItemData{
+					Label: "PROF",
+					Value: signedBonus(data.ProfBonus),
+				})
 				if data.ExperienceCurrent != nil {
-					<dt>XP</dt>
-					<dd class="fgce-xp-value">{ formatNumber(*data.ExperienceCurrent) }</dd>
+					@StatusItem(StatusItemData{
+						Label:      "XP",
+						Value:      formatNumber(*data.ExperienceCurrent),
+						ValueClass: "fgce-xp-value",
+					})
 				}
 				if data.ExperienceNeeded != nil {
-					<dt>XP NEEDED</dt>
-					<dd class="fgce-xp-value">{ formatNumber(*data.ExperienceNeeded) }</dd>
+					@StatusItem(StatusItemData{
+						Label:      "XP NEEDED",
+						Value:      formatNumber(*data.ExperienceNeeded),
+						ValueClass: "fgce-xp-value",
+					})
 				}
-			</dl>
+			}
 			if len(data.Abilities) > 0 {
-				<h3 class="fgce-subheading">Abilities</h3>
-				<dl class="fgce-abilities">
-					for _, ability := range data.Abilities {
-						<div class="fgce-ability">
-							<dt>{ ability.Label }</dt>
-							<dd>{ signedBonus(ability.Bonus) }</dd>
-						</div>
-					}
-				</dl>
+				@Subheading("", "Abilities")
+				@AbilityCells(data.Abilities)
 			}
 			if len(data.Skills) > 0 {
-				<h3 class="fgce-subheading">Skills</h3>
-				<ul class="fgce-skills">
-					for _, skill := range data.Skills {
-						<li class="fgce-skill">
-							<span class="fgce-skill-total">{ signedBonus(skill.Total) }</span>
-							<span class="fgce-skill-name">{ skill.Name }</span>
-							if label := skillProficiencyLabel(skill.Prof); label != "" {
-								<span class="fgce-skill-marker" aria-hidden="true">◆</span>
-								<span class="fgce-sr-only">{ label }</span>
-							}
-						</li>
-					}
-				</ul>
+				@Subheading("", "Skills")
+				@SkillList(data.Skills)
 			}
 			<div class="fgce-detail-actions">
-				<button
-					class="fgce-button fgce-button--secondary"
-					type="submit"
-					form="extract-form"
-					name="only"
-					value={ data.Character.ID }
-					hx-post="/extract"
-					hx-target="#extract-result"
-					hx-swap="innerMorph"
-					hx-disable="this"
-					hx-indicator="#extract-progress"
-				>Extract this character</button>
-				<a
-					class="fgce-button fgce-button--green"
-					href={ templ.URL(data.DownloadHref) }
-					download={ data.Character.Filename }
-					aria-label={ "Download " + displayName(data.Character) + " XML" }
-				>Download XML</a>
+				@Button(ButtonData{
+					Label:   "Extract this character",
+					Variant: ButtonSecondary,
+					Type:    "submit",
+					Attrs: templ.Attributes{
+						"form":         "extract-form",
+						"name":         "only",
+						"value":        data.Character.ID,
+						"hx-post":      "/extract",
+						"hx-target":    "#extract-result",
+						"hx-swap":      "innerMorph",
+						"hx-disable":   "this",
+						"hx-indicator": "#extract-progress",
+					},
+				})
+				@LinkButton(LinkButtonData{
+					Label:   "Download XML",
+					Variant: ButtonGreen,
+					Href:    data.DownloadHref,
+					Attrs: templ.Attributes{
+						"download":   data.Character.Filename,
+						"aria-label": "Download " + displayName(data.Character) + " XML",
+					},
+				})
 			</div>
 			<details class="fgce-disclosure">
 				<summary>Filtered XML</summary>
 				<pre class="fgce-xml"><code class="language-xml">{ data.XML }</code></pre>
 			</details>
-		</article>
+		}
 	}
 }

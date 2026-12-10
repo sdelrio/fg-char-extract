@@ -1,0 +1,62 @@
+package views
+
+templ Panel(data PanelData) {
+	<section class={ joinClasses("fgce-panel", data.Class) } { data.Attrs... }>
+		@panelContents(data) {
+			{ children... }
+		}
+	</section>
+}
+
+templ ArticlePanel(data PanelData) {
+	<article class={ joinClasses("fgce-panel", data.Class) } { data.Attrs... }>
+		@panelContents(data) {
+			{ children... }
+		}
+	</article>
+}
+
+// panelContents renders the optional PanelTitle and the panel children, so
+// both shells share one heading and body structure.
+templ panelContents(data PanelData) {
+	if data.Title != "" {
+		@PanelTitle(data.TitleID, data.Title)
+	}
+	{ children... }
+}
+
+templ PanelTitle(id, text string) {
+	<h2 id={ id } class="fgce-panel-title">{ text }</h2>
+}
+
+templ Subheading(id, text string) {
+	<h3
+		if id != "" {
+			id={ id }
+		}
+		class="fgce-subheading"
+	>{ text }</h3>
+}
+
+templ Helper(data HelperData) {
+	<p
+		class={ joinClasses("fgce-helper", data.Class) }
+		if data.ID != "" {
+			id={ data.ID }
+		}
+		{ data.Attrs... }
+	>{ children... }</p>
+}
+
+templ EmptyPanel(id, title, message string) {
+	@Panel(PanelData{
+		Class:   "fgce-detail-panel fgce-empty",
+		Title:   title,
+		TitleID: id,
+		Attrs:   templ.Attributes{"aria-labelledby": id},
+	}) {
+		@Helper(HelperData{}) {
+			{ message }
+		}
+	}
+}

@@ -1,19 +1,21 @@
 package views
 
 templ Campaign(data CampaignData) {
-	<section class="fgce-panel fgce-campaign" aria-labelledby="campaign-title">
-		<h2 id="campaign-title" class="fgce-panel-title">Campaign</h2>
-		<dl class="fgce-status">
-			<dt>Path</dt>
-			<dd><code>{ data.Path }</code></dd>
-			<dt>Characters</dt>
-			<dd>{ characterSummary(data.Count) }</dd>
-		</dl>
-		<p class="fgce-helper">
+	@Panel(PanelData{
+		Class:   "fgce-campaign",
+		Title:   "Campaign",
+		TitleID: "campaign-title",
+		Attrs:   templ.Attributes{"aria-labelledby": "campaign-title"},
+	}) {
+		@StatusList() {
+			@StatusItem(StatusItemData{Label: "Path", Value: data.Path, Code: true})
+			@StatusItem(StatusItemData{Label: "Characters", Value: characterSummary(data.Count)})
+		}
+		@Helper(HelperData{}) {
 			Loading another campaign replaces this one. Your current selection and filename edits are discarded.
-		</p>
+		}
 		<div class="fgce-detail-actions">
-			<a class="fgce-button fgce-button--secondary" href="/load">Load another…</a>
+			@LinkButton(LinkButtonData{Label: "Load another…", Variant: ButtonSecondary, Href: "/load"})
 		</div>
-	</section>
+	}
 }
