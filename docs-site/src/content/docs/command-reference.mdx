@@ -239,7 +239,7 @@ If an error occurs, the tool will:
 <summary>File not found</summary>
 
 ```text
-ERROR Execution failed error="opening db.xml: no such file or directory"
+12:30PM ERR Execution failed error="loading campaign /path/to/db.xml: opening /path/to/db.xml: open /path/to/db.xml: no such file or directory"
 ```
 
 **Solution**: Verify the file path and ensure the file exists. Use an absolute path if needed.
@@ -250,7 +250,7 @@ ERROR Execution failed error="opening db.xml: no such file or directory"
 <summary>Permission denied</summary>
 
 ```text
-ERROR Execution failed error="opening /path/to/db.xml: permission denied"
+12:30PM ERR Execution failed error="loading campaign /path/to/db.xml: opening /path/to/db.xml: open /path/to/db.xml: permission denied"
 ```
 
 **Solution**: Check file permissions. You may need read access to the source file and write access
@@ -262,7 +262,7 @@ to the output directory.
 <summary>Invalid XML</summary>
 
 ```text
-ERROR Execution failed error="decoding token: XML syntax error on line 42: unexpected EOF"
+12:30PM ERR Execution failed error="loading campaign /path/to/db.xml: decoding token: XML syntax error on line 42: unexpected EOF"
 ```
 
 **Solution**: The db.xml file may be corrupted or incomplete. Verify the file integrity or restore
@@ -274,7 +274,7 @@ from backup.
 <summary>Not a campaign file</summary>
 
 ```text
-ERROR Execution failed error="loading campaign /tmp/notes.xml: not a Fantasy Grounds campaign database: document element is <note>, want <root>"
+12:30PM ERR Execution failed error="loading campaign /tmp/notes.xml: not a Fantasy Grounds campaign database: document element is <note>, want <root>"
 ```
 
 **Solution**: Load the campaign's `db.xml` from the Fantasy Grounds campaign folder. Exported
@@ -286,7 +286,7 @@ character XML (`<root><character>…`) and other XML files are not campaign data
 <summary>Empty campaign</summary>
 
 ```text
-ERROR Execution failed error="loading campaign /tmp/db.xml: campaign has no characters: the <charsheet> section is empty"
+12:30PM ERR Execution failed error="loading campaign /tmp/db.xml: campaign has no characters: the <charsheet> section is empty"
 ```
 
 **Solution**: Create a character in Fantasy Grounds, save the campaign, and load the updated
@@ -298,7 +298,7 @@ ERROR Execution failed error="loading campaign /tmp/db.xml: campaign has no char
 <summary>Write failure</summary>
 
 ```text
-ERROR Execution failed error="writing character id-00001: no space left on device"
+12:30PM ERR Execution failed error="creating db_id-00001_4.xml: no space left on device"
 ```
 
 **Solution**: Free up disk space or write to a different directory with available space.

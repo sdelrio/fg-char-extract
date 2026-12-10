@@ -303,6 +303,9 @@ authenticated URL once to set the cookie.
 
 ## Troubleshooting
 
+A successful run always extracts at least one character; invalid input exits `1` with one of the
+messages below instead of failing silently.
+
 ### Error: "not a Fantasy Grounds campaign database"
 
 The file is not a campaign database. This usually means you pointed the extractor at an exported
@@ -314,10 +317,7 @@ character or another XML file. Load the `db.xml` from the campaign folder instea
 The campaign loaded, but it has no characters to extract. Create a character in Fantasy Grounds,
 save the campaign, and run the extractor again.
 
-A successful run always extracts at least one character; invalid input exits `1` with one of the
-messages above instead of writing nothing silently.
-
-### Error: "opening db.xml: no such file or directory"
+### Error: "no such file or directory"
 
 This means the tool can't find the `db.xml` file. Either:
 
@@ -397,11 +397,11 @@ You can safely re-run the extractor — it will overwrite existing character fil
 data from your campaign.
 :::
 
-If the file is not a Fantasy Grounds campaign database — an exported character or another XML
-file — the extractor stops before writing anything and exits `1`:
+If the file is not a campaign database, the extractor stops before writing anything and exits
+`1`:
 
 ```bash
-$ fg-char-extract "$HOME/Downloads/Thorin Ironforge.xml"
+$ fg-char-extract "/Users/user/Downloads/Thorin Ironforge.xml"
 12:31PM ERR Execution failed error="loading campaign /Users/user/Downloads/Thorin Ironforge.xml: not a Fantasy Grounds campaign database: the document has no <charsheet> or <charsheets> section"
 ```
 
