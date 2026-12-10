@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/sdelrio/fg-char-extract/compare/fg-char-extract-v1.0.0...fg-char-extract-v1.1.0) (2026-12-10)
+
+
+### Features
+
+* **loader:** reject XML files that are not Fantasy Grounds campaigns ([#90](https://github.com/sdelrio/fg-char-extract/issues/90)) ([#92](https://github.com/sdelrio/fg-char-extract/issues/92)) ([7de1613](https://github.com/sdelrio/fg-char-extract/commit/7de16132e9a1e00aa459318d6951f4d6bb1196a1))
+
 ## [1.0.0](https://github.com/sdelrio/fg-char-extract/compare/fg-char-extract-v0.3.0...fg-char-extract-v1.0.0) (2026-12-07)
 
 
