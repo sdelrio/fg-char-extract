@@ -5,7 +5,7 @@ templ ExtractResult(data ExtractResultData) {
 		@ErrorPanel(data.Error)
 	} else if data.Count > 0 {
 		<section class="fgce-result fgce-result--success" aria-labelledby="extract-result-title">
-			<h3 id="extract-result-title" class="fgce-subheading">Extracted { characterSummary(data.Count) }</h3>
+			@Subheading("extract-result-title", "Extracted "+characterSummary(data.Count))
 			<ul class="fgce-result-list">
 				for _, file := range data.Files {
 					<li class="fgce-result-row">
@@ -25,38 +25,49 @@ templ SaveDialog(data SaveDialogData) {
 		data-character-id={ data.ID }
 		data-dir={ data.Dir }
 	>
-		<h2 id="save-dialog-title" class="fgce-panel-title">Save { data.CharacterName }</h2>
+		@PanelTitle("save-dialog-title", "Save "+data.CharacterName)
 		if data.Error != "" {
 			@ErrorPanel(data.Error)
 		}
 		if data.Dir != "" {
-			<p class="fgce-helper">Current directory: <code>{ data.Dir }</code></p>
+			@CurrentDirectory(data.Dir)
 		}
 		if data.ParentHref != "" || len(data.Dirs) > 0 {
-			@dialogDirectories(data.ParentHref, data.Dirs, "#save-dialog", "")
+			<nav class="fgce-dialog-nav" aria-label="Directories">
+				@DirectoryList(DirectoryListData{
+					ParentHref: data.ParentHref,
+					Dirs:       data.Dirs,
+					Target:     "#save-dialog",
+				})
+			</nav>
 		}
-		<div class="fgce-dialog-file">
-			<label class="fgce-label" for="save-dialog-filename">Filename</label>
-			<input
-				class="fgce-input"
-				id="save-dialog-filename"
-				name="filename"
-				type="text"
-				value={ data.Filename }
-				autocomplete="off"
-				spellcheck="false"
-				data-autofocus
-			/>
-		</div>
+		@Field("fgce-dialog-file") {
+			@Label("save-dialog-filename", "Filename")
+			@Input(InputData{
+				ID:    "save-dialog-filename",
+				Name:  "filename",
+				Type:  "text",
+				Value: data.Filename,
+				Attrs: templ.Attributes{"data-autofocus": true},
+			})
+		}
 		<div class="fgce-form-actions">
-			<button class="fgce-button fgce-button--secondary" type="button" data-save-cancel>Cancel</button>
+			@Button(ButtonData{
+				Label:   "Cancel",
+				Variant: ButtonSecondary,
+				Type:    "button",
+				Attrs:   templ.Attributes{"data-save-cancel": true},
+			})
 			if data.Dir != "" {
-				<button
-					class="fgce-button fgce-button--primary"
-					type="button"
-					data-save-confirm
-					data-dir={ data.Dir }
-				>Use this location</button>
+				@Button(ButtonData{
+					Label:   "Use this location",
+					Variant: ButtonPrimary,
+					Type:    "button",
+					Attrs: templ.Attributes{
+						"data-save-confirm": true,
+						"data-dir":          data.Dir,
+					},
+				})
 			}
 		</div>
 	</div>
@@ -68,73 +79,44 @@ templ OutputDialog(data OutputDialogData) {
 		data-output-dialog-content
 		data-dir={ data.Dir }
 	>
-		<h2 id="output-dialog-title" class="fgce-panel-title">Choose output directory</h2>
+		@PanelTitle("output-dialog-title", "Choose output directory")
 		if data.Error != "" {
 			@ErrorPanel(data.Error)
 		}
 		if data.Dir != "" {
-			<p class="fgce-helper">Current directory: <code>{ data.Dir }</code></p>
+			@CurrentDirectory(data.Dir)
 		}
 		if data.ParentHref != "" || len(data.Dirs) > 0 {
-			@dialogDirectories(data.ParentHref, data.Dirs, "#output-dialog", data.AutofocusHref)
+			<nav class="fgce-dialog-nav" aria-label="Directories">
+				@DirectoryList(DirectoryListData{
+					ParentHref:    data.ParentHref,
+					Dirs:          data.Dirs,
+					Target:        "#output-dialog",
+					AutofocusHref: data.AutofocusHref,
+				})
+			</nav>
 		}
 		<div class="fgce-form-actions">
-			<button class="fgce-button fgce-button--secondary" type="button" data-output-cancel>Cancel</button>
+			@Button(ButtonData{
+				Label:   "Cancel",
+				Variant: ButtonSecondary,
+				Type:    "button",
+				Attrs:   templ.Attributes{"data-output-cancel": true},
+			})
 			if data.Dir != "" {
-				<button
-					class="fgce-button fgce-button--primary"
-					type="button"
-					data-output-confirm
-					data-dir={ data.Dir }
-					if data.AutofocusHref == "" {
-						data-autofocus
-					}
-				>Use this directory</button>
+				@Button(ButtonData{
+					Label:   "Use this directory",
+					Variant: ButtonPrimary,
+					Type:    "button",
+					Attrs: templ.Attributes{
+						"data-output-confirm": true,
+						"data-dir":            data.Dir,
+						"data-autofocus":      data.AutofocusHref == "",
+					},
+				})
 			}
 		</div>
 	</div>
-}
-
-// dialogDirectories renders the shared parent/child directory navigation for
-// the save and output dialogs. autofocusHref marks the first row a screen
-// reader should land on; an empty value leaves focus to the caller.
-templ dialogDirectories(parentHref string, dirs []BrowseEntry, target, autofocusHref string) {
-	<nav class="fgce-dialog-nav" aria-label="Directories">
-		if parentHref != "" {
-			<ul class="fgce-browser-list">
-				<li>
-					<a
-						class="fgce-browse-row"
-						href={ templ.URL(parentHref) }
-						hx-get={ templ.URL(parentHref) }
-						hx-target={ target }
-						hx-swap="innerHTML"
-						if parentHref == autofocusHref {
-							data-autofocus
-						}
-					>↑ Parent directory</a>
-				</li>
-			</ul>
-		}
-		if len(dirs) > 0 {
-			<ul class="fgce-browser-list">
-				for _, dir := range dirs {
-					<li>
-						<a
-							class="fgce-browse-row"
-							href={ templ.URL(dir.Href) }
-							hx-get={ templ.URL(dir.Href) }
-							hx-target={ target }
-							hx-swap="innerHTML"
-							if dir.Href == autofocusHref {
-								data-autofocus
-							}
-						>{ dir.Name }/</a>
-					</li>
-				}
-			</ul>
-		}
-	</nav>
 }
 
 // BulkRenameDialog lets JavaScript users apply a filename pattern to the
@@ -149,40 +131,52 @@ templ BulkRenameDialog(data BulkRenameData) {
 		method="post"
 		action="/filenames"
 	>
-		<h2 id="bulk-rename-title" class="fgce-panel-title">Rename selected characters</h2>
-		<p class="fgce-helper" data-bulk-scope>Applies to 0 selected characters</p>
+		@PanelTitle("bulk-rename-title", "Rename selected characters")
+		@Helper(HelperData{Attrs: templ.Attributes{"data-bulk-scope": true}}) {
+			Applies to 0 selected characters
+		}
 		<div data-bulk-form-state></div>
-		<div class="fgce-dialog-file">
-			<label class="fgce-label" for="bulk-pattern">Filename pattern</label>
-			<input
-				class="fgce-input"
-				id="bulk-pattern"
-				name="pattern"
-				type="text"
-				value={ bulkPattern(data) }
-				autocomplete="off"
-				spellcheck="false"
-				data-bulk-pattern
-				data-autofocus
-			/>
-		</div>
+		@Field("fgce-dialog-file") {
+			@Label("bulk-pattern", "Filename pattern")
+			@Input(InputData{
+				ID:    "bulk-pattern",
+				Name:  "pattern",
+				Type:  "text",
+				Value: bulkPattern(data),
+				Attrs: templ.Attributes{
+					"data-bulk-pattern": true,
+					"data-autofocus":    true,
+				},
+			})
+		}
 		<ul class="fgce-token-list">
 			<li><code>{ "{name}" }</code> character name (falls back to the ID)</li>
 			<li><code>{ "{id}" }</code> character ID</li>
 			<li><code>{ "{level}" }</code> character level</li>
 			<li><code>{ "{campaign}" }</code> campaign file stem</li>
 		</ul>
-		<p class="fgce-helper">
+		@Helper(HelperData{}) {
 			.xml is appended automatically; patterns cannot contain paths or extensions.
-		</p>
-		<p class="fgce-helper">
+		}
+		@Helper(HelperData{}) {
 			Example: <code>{ "{name}" }_{ "{id}" }</code> → <code>Alice_id-00001.xml</code>
-		</p>
+		}
 		<p class="fgce-bulk-preview" aria-live="polite" data-bulk-preview></p>
 		<p class="fgce-error" role="alert" data-bulk-error hidden></p>
 		<div class="fgce-form-actions">
-			<button class="fgce-button fgce-button--secondary" type="button" data-bulk-cancel>Cancel</button>
-			<button class="fgce-button fgce-button--primary" type="submit" data-bulk-apply disabled>Apply</button>
+			@Button(ButtonData{
+				Label:   "Cancel",
+				Variant: ButtonSecondary,
+				Type:    "button",
+				Attrs:   templ.Attributes{"data-bulk-cancel": true},
+			})
+			@Button(ButtonData{
+				Label:    "Apply",
+				Variant:  ButtonPrimary,
+				Type:     "submit",
+				Disabled: true,
+				Attrs:    templ.Attributes{"data-bulk-apply": true},
+			})
 		</div>
 	</form>
 }

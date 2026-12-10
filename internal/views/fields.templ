@@ -1,0 +1,41 @@
+package views
+
+templ Label(id, text string) {
+	<label class="fgce-label" for={ id }>{ text }</label>
+}
+
+templ SrLabel(id string) {
+	<label class="fgce-sr-only" for={ id }>{ children... }</label>
+}
+
+templ Input(data InputData) {
+	<input
+		class={ joinClasses("fgce-input", data.Class) }
+		if data.ID != "" {
+			id={ data.ID }
+		}
+		if data.Name != "" {
+			name={ data.Name }
+		}
+		if data.Type != "" {
+			type={ data.Type }
+		}
+		if data.Value != "" {
+			value={ data.Value }
+		}
+		if data.Placeholder != "" {
+			placeholder={ data.Placeholder }
+		}
+		autocomplete="off"
+		spellcheck="false"
+		{ data.Attrs... }
+	/>
+}
+
+templ HiddenInput(data HiddenInputData) {
+	<input type="hidden" name={ data.Name } value={ data.Value } { data.Attrs... }/>
+}
+
+templ Field(class string) {
+	<div class={ class }>{ children... }</div>
+}

@@ -41,7 +41,7 @@ _Last updated: 2026-12-06_
 | Imagery | `docs-site/public/images/` |
 | Docs screenshots | `docs-site/src/components/DocFigure.astro` (shared across versions) |
 | Font licensing | `docs-site/FONT-LICENSES.md` |
-| Binary views | `internal/views/*.templ` (composition) + `web/static/css/` (tokens/styles) + vendored Prism for XML highlighting |
+| Binary views | `internal/views/*.templ` (page roots composed from shared button, panel, field, dialog, and character primitives declared once) + `components.go` (typed props) + `web/static/css/` (tokens/styles) + vendored Prism for XML highlighting |
 
 The binary carries an extracted `tokens.css` plus an `app.css` that ports
 the shared components, rendered through `templ` components in `internal/views/`. Do

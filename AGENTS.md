@@ -18,7 +18,9 @@ internal/extract/           # Target, Select, ResolveDir, BuildTargets/BuildDown
 internal/auth/              # GenerateToken, Authorize, SameOriginRequest, SetSecurityHeaders, RenderUnauthorized
 internal/logging/           # New/NewWithOptions, self-contained console Logger, per-stream TTY/NO_COLOR color
 internal/server/            # Config, New, Serve, campaign state/replacement, router, handlers (loader, switch, campaign page, browse, preview, extract, download, save dialog, output dialog, bulk rename), static handler, port scan, shutdown
-internal/views/             # templ sources + committed *_templ.go (Layout, Loader, Campaign, Browse, list/detail with filter/sort toolbar, save/output/bulk dialogs, result, errors)
+internal/views/             # templ sources + committed *_templ.go: page roots (Layout, Loader, Campaign, Browse,
+                            # Library, CharacterList, CharacterDetail, ExtractResult, ErrorPanel) plus shared primitives
+                            # in buttons/panels/fields/dialogs/characters .templ with typed props in components.go
 web/                        # embed.go (web.Static()) + embedded static tree: tokens.css, app.css, prism.css, bundled app.js, htmx 4.0.2 + version/license, Prism core/markup + version/license, logo, favicon.svg
 web/src/js/                 # ESM sources bundled into web/static/js/app.js: app entry, roster, bulk-rename, dialogs, dom, xml, pure filter/sort/filename
 package.json, package-lock.json # tracked root npm project: pinned esbuild + @playwright/test

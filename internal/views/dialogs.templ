@@ -1,0 +1,79 @@
+package views
+
+templ Dialog(id, labelID string) {
+	<dialog id={ id } class="fgce-dialog" aria-labelledby={ labelID }>{ children... }</dialog>
+}
+
+templ CurrentDirectory(dir string) {
+	@Helper(HelperData{}) {
+		Current directory: <code>{ dir }</code>
+	}
+}
+
+// DirectoryList renders the parent and child directory rows. A non-empty
+// Target upgrades the rows to htmx swaps inside a dialog; otherwise they stay
+// plain links for the browse page.
+templ DirectoryList(data DirectoryListData) {
+	if data.ParentHref != "" {
+		<ul class="fgce-browser-list">
+			<li>
+				@DirectoryRow(DirectoryRowData{
+					Href:      data.ParentHref,
+					Label:     "↑ Parent directory",
+					Target:    data.Target,
+					Autofocus: data.ParentHref == data.AutofocusHref,
+				})
+			</li>
+		</ul>
+	}
+	if len(data.Dirs) > 0 {
+		<ul class="fgce-browser-list">
+			for _, dir := range data.Dirs {
+				<li>
+					@DirectoryRow(DirectoryRowData{
+						Href:      dir.Href,
+						Label:     dir.Name + "/",
+						Target:    data.Target,
+						Autofocus: dir.Href == data.AutofocusHref,
+					})
+				</li>
+			}
+		</ul>
+	}
+}
+
+templ DirectoryRow(data DirectoryRowData) {
+	if data.Target != "" {
+		<a
+			class="fgce-browse-row"
+			href={ templ.URL(data.Href) }
+			hx-get={ templ.URL(data.Href) }
+			hx-target={ data.Target }
+			hx-swap="innerHTML"
+			if data.Autofocus {
+				data-autofocus
+			}
+		>{ data.Label }</a>
+	} else {
+		<a class="fgce-browse-row" href={ templ.URL(data.Href) }>{ data.Label }</a>
+	}
+}
+
+templ FileList(files []BrowseEntry, replacing bool) {
+	if len(files) > 0 {
+		<ul class="fgce-browser-list fgce-file-list">
+			for _, file := range files {
+				<li class="fgce-file-row">
+					<span class="fgce-file-name">{ file.Name }</span>
+					<form method="post" action="/campaign">
+						@HiddenInput(HiddenInputData{Name: "path", Value: file.Path})
+						if replacing {
+							@HiddenInput(HiddenInputData{Name: "replace", Value: "1"})
+						}
+						@Button(ButtonData{Label: "Use this file", Variant: ButtonPrimary, Type: "submit"})
+					</form>
+				</li>
+			}
+		</ul>
+	}
+}
