@@ -60,6 +60,7 @@ fg-char-extract --serve [--addr host:port] [filename]
 | `--help`, `-h` | Prints usage; exits 0 |
 | usage error | Prints the error and usage to stderr; exits 2 |
 | any failure | Logs to stderr with the internal logger; exits 1 |
+| invalid campaign | Wrong document element, missing character section, or zero characters: logs the reason to stderr and exits 1 without writing |
 
 Version defaults to `dev`; release builds inject it with
 `-ldflags="-X main.version=<tag>"`. Release tags carry the component prefix
@@ -67,7 +68,10 @@ Version defaults to `dev`; release builds inject it with
 semantic version (`v0.3.0`, D-52). The `main` package lives in
 `cmd/fg-char-extract`, so the flag targets it when building
 `./cmd/fg-char-extract` (D-36). Output files are written to the current
-working directory.
+working directory. The CLI loads and validates the whole campaign with
+`character.LoadCampaign` before the first write, so a wrong file, an empty
+campaign, or duplicate character IDs exits `1` and leaves the working directory
+untouched (FR-42, NFR-33).
 
 ### 3.2 Extraction and Output Contract
 
@@ -235,7 +239,12 @@ Rules:
 4. Browser lists parent, directories, and `*.xml` files. Directories navigate;
    a file row has a “Use this file” action that loads it.
 5. A successful load redirects to `/` (Characters). A failed load re-renders
-   the loader with an error and keeps the server alive.
+   the loader with an error and keeps the server alive. A non-campaign file
+   shows “That file is not a Fantasy Grounds campaign database…” and an empty
+   campaign shows “That campaign database has no characters to extract…”;
+   unreadable or corrupt files keep the generic “Could not load that
+   campaign…” message. The submitted path stays in the form and the technical
+   reason is logged (FR-42).
 
 #### Campaign page (campaign loaded)
 
@@ -260,7 +269,9 @@ Rules:
    form carries `replace=1` and returns to `/load` on error, so the browser can
    pick the replacement.
 6. A failed replacement re-renders the switch loader with the error, the
-   prefilled path, and `replace=1`; the current campaign stays loaded.
+   prefilled path, and `replace=1`; the current campaign stays loaded. The same
+   non-campaign and empty-campaign messages apply, so an invalid replacement
+   never clobbers the current campaign (FR-42).
 
 #### Characters page (campaign loaded)
 
@@ -378,7 +389,7 @@ selected when the binary version is `dev`.
 | ID | Method / Path | HX-Request | Response |
 | --- | --- | --- | --- |
 | API-01 | `GET /` | no | Characters page; `303` to `/campaign` when no campaign is loaded |
-| API-02 | `POST /campaign` | no | Load path; `303` to `/` or `400` loader with error |
+| API-02 | `POST /campaign` | no | Load path; `303` to `/`, or `400` loader with a campaign-identity or generic error |
 | API-03 | `GET /browse?path=` | no | Server-side file browser page |
 | API-04 | `GET /characters/{id}` | yes | `CharacterDetail` fragment |
 | API-05 | `GET /characters/{id}` | no | Full Characters page with selected preview |
@@ -402,6 +413,11 @@ Request/response details:
   loaded and `replace` is not `1`, return `409` and keep the current one. With
   `replace=1`, parse the new campaign first, then swap it under the server
   mutex; a parse failure returns `400` and leaves the current campaign in place.
+  A file whose document element is not `<root>`, that has no
+  `<charsheet>`/`<charsheets>` section, or that contains zero characters is
+  rejected with its own `400` message and never installed; malformed XML and
+  filesystem errors keep the generic “Could not load that campaign…” copy. The
+  technical reason stays in the `Campaign load failed` warning log.
   `GET /browse` stays available while a campaign is loaded.
 - `GET /campaign` renders the Campaign page: the loader when no campaign is
   loaded, otherwise the campaign path, character count, and **Load another…**
@@ -961,6 +977,7 @@ save dialog after an htmx swap.
 | FR-39 | The Characters page shall offer a JavaScript-only **Browse…** action beside the global output directory. `GET /output-dialog?dir=` shall return a directory-only picker fragment titled “Choose output directory” with the current path, parent/directory rows, **Use this directory**, and **Cancel**; confirming shall fill `#output-dir` with the absolute path, close the dialog, and return focus without submitting or writing. A missing, NUL, or non-directory path shall return `400` with a usable working-directory listing, and an unreadable directory shall return a generic `500`. | `TestOutputDialog`, `TestOutputDialogInvalidDir`, `TestOutputDialogUnreadableDir`, `TestLibraryShowsOutputDirectoryBrowse`, `TestOutputDialogRendersDirectoryPicker`, `task ui-smoke` |
 | FR-40 | The Characters page shall offer a JavaScript-only **Bulk rename…** dialog that applies a filename pattern to the selected characters. The pattern supports `{name}`, `{id}`, `{level}`, and `{campaign}`, appends `.xml`, previews the first three expansions, and disables **Apply** when nothing is selected or a preview is invalid. `POST /filenames` shall expand and validate every selected name, preserve selection, non-selected edits, directories, output directory, and the current preview, and never write or extract. Invalid patterns, unknown IDs, and an empty selection shall return `400` and change nothing. | `TestBulkRenameDialog`, `TestBulkRenameSelected`, `TestBulkRenameNoSelection`, `TestBulkRenameInvalid`, `TestBulkRenameSanitizesName`, `TestBulkRenameWritesNothing`, `TestFilenameFromPattern`, `character-filename.test.mjs`, `task ui-smoke` |
 | FR-41 | `Layout` shall declare exactly one `<link rel="icon" type="image/svg+xml" href="/static/favicon.svg"/>` and the embedded `/static/*` tree shall serve `favicon.svg` — a verbatim copy of `docs-site/public/favicon.svg` — with an SVG content type and the standard asset cache policy. The header logo, CSP, routes, and golden XML shall be unchanged; there is no ICO/PNG fallback, web manifest, or `theme-color`. | `TestLayoutDeclaresFavicon`, `TestStaticServesFavicon`, `TestNoExternalAssets` |
+| FR-42 | The loader, CLI, and `--serve` startup shall reject files that are not Fantasy Grounds campaign databases. The document element must be `<root>` (namespace ignored, case-sensitive), a `<charsheet>`/`<charsheets>` section must exist, and at least one character must parse. Wrong or missing document elements, empty files, and section-less exports return `ErrNotCampaign`; a section with no entries returns `ErrEmptyCampaign`; malformed XML keeps its decoder error. | `TestLoadCampaignRejectsNonCampaign`, `TestLoadCampaignRejectsCharacterExport`, `TestLoadCampaignRejectsEmptyCampaign`, `TestLoadCampaignMalformedIsNotNotCampaign`, `TestLoadCampaignRouteRejectsNonCampaign`, `TestLoadCampaignRouteRejectsEmptyCampaign`, `TestRunRejectsInvalidCampaign`, `TestCLIRejectsNonCampaignFile`, `TestServeRejectsNonCampaignBeforeListen` |
 
 ### 5.2 Non-Functional
 
@@ -998,6 +1015,7 @@ save dialog after an htmx swap.
 | NFR-30 | `testdata/` shall keep a committed regression fixture from a modern Fantasy Grounds database (`release="11\|CoreRPG:8"`) with two top-level characters, its two LF goldens generated by the current encoder, and the supplied raw FG blocks under `testdata/reference/` (documented as reference data, never goldens). The unit test shall parse both characters in document order, assert IDs, display names, and levels, and compare `Encode` bytes with the goldens; the e2e test shall prove the compiled binary writes exactly the two default campaign-stem files with those bytes. `testdata/db.xml` and its golden stay byte-identical. | `TestTwoCharacterCampaignMatchesGoldens`, `TestCLIExtractTwoCharacters` |
 | NFR-31 | The two-character fixture shall be checked against the supplied Fantasy Grounds exports under `testdata/reference/`, not only against its own goldens. The parity test shall normalize both sides (whitespace-only text and indentation ignored, `public`/`holder*` filtered elements and encoder-injected `skilllist` totals dropped, CR/CRLF collapsed to LF, wrapper metadata ignored) and require every reference node, attribute, and text value to appear in the extraction in document order. Extraction-only nodes shall be limited to an explicit allowlist keyed by normalized path with a reason per entry, and every allowlisted path must still exist, so the fixture cannot silently drop content or the allowlist rot into a blanket exemption. Goldens, output format, and `db.xml` stay byte-identical. | `TestTwoCharacterReferenceParity`, `TestReferenceParityDetectsDifferences`, `TestReferenceParityRejectsStaleAllowlist` |
 | NFR-32 | Every repeated view primitive (button, link button, panel, helper paragraph, field, hidden input, dialog shell, directory row, status row, character row, nav link) shall be declared once in the shared `internal/views` components and adopted at every call site, with typed props plus a `templ.Attributes` escape hatch and no CSS, JavaScript, class, hook, route, or copy change. The generated `*_templ.go` files shall stay regenerable by `task generate`. | `TestButtonVariants`, `TestLinkButtonKeepsAttrsAndSanitizesHref`, `TestPanelRendersClassesTitleAndChildren`, `TestInputRendersDefaultsAndOmitsEmptyAttributes`, `TestStatusItemRendersCodeAndValueClass`, `TestAbilityCells`, `TestSkillList`, `TestDirectoryListRendersPlainLinksWithoutTarget`, `TestDirectoryListRendersHTMXLinksAndSingleAutofocus`, `TestCharacterRowPreservesRosterHooks`, `TestLayoutMarksActiveNavInBothCopies`, `task generate-check` |
+| NFR-33 | Campaign identity shall be validated before any write or install: `LoadCampaign` applies its structural rules before returning, so the CLI writes nothing for a non-campaign or empty campaign (or duplicate IDs), the server never installs or replaces a campaign on rejection, and `--serve` fails before binding a listener. | `TestLoadCampaignRejectsNonCampaign`, `TestLoadCampaignRejectsEmptyCampaign`, `TestLoadCampaignDuplicateID`, `TestRunRejectsInvalidCampaign`, `TestRunRejectsDuplicateIDs`, `TestServeBadFileBeforeListen`, `TestServeRejectsNonCampaignBeforeListen` |
 
 ## 6. Acceptance Scenarios
 
@@ -1221,6 +1239,16 @@ then the markup keeps the pre-refactor classes, `data-*`/`hx-*`/`aria-*`
 attributes, routes, and visible text, the JavaScript-only controls stay hidden
 without JavaScript, and only attribute order and inter-element whitespace inside
 flex/grid containers may differ.
+
+**A-46 Reject a non-campaign file**
+Given a loaded campaign or no campaign,
+when I load an HTML file, a single-character Fantasy Grounds export, or an empty
+campaign,
+then `POST /campaign` returns `400` with “That file is not a Fantasy Grounds
+campaign database…” or “That campaign database has no characters to extract…”,
+the loader keeps the submitted path, the current campaign stays loaded (or none
+is installed), and `fg-char-extract <file>` exits `1` with the reason on stderr
+without writing files. `--serve <file>` fails before binding a listener.
 
 **A-15 Port fallback**
 Given 8080 is occupied,
@@ -1887,6 +1915,32 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
       `task test`, `go test -race ./...`, `task test-e2e`, `task test-scripts`,
       `task gosec`, and the release budget (D-64).
 
+### Phase 33 — Campaign identity validation `[x]`
+- [x] Extract the token loop into an unexported `parseDocument` returning a
+      `documentInfo` (root name, section seen, visited count); keep `Parse`
+      permissive and behavior-identical (`TestLoadCampaignAcceptsMinimalCampaign`,
+      `TestLoadCampaignAcceptsNamespacedRoot`, existing parse/golden suites).
+- [x] Add `ErrNotCampaign` and `ErrEmptyCampaign` sentinels and validate the
+      four structural rules in `LoadCampaign` before it returns; keep malformed
+      XML and visitor/duplicate-ID errors distinct
+      (`TestLoadCampaignRejectsNonCampaign`,
+      `TestLoadCampaignRejectsCharacterExport`,
+      `TestLoadCampaignRejectsEmptyCampaign`,
+      `TestLoadCampaignMalformedIsNotNotCampaign`, FR-42, D-65).
+- [x] Map the sentinels to dedicated loader 400 copy while preserving the
+      submitted path and the current campaign; log the technical reason
+      (`TestLoadCampaignRouteRejectsNonCampaign`,
+      `TestLoadCampaignRouteRejectsEmptyCampaign`,
+      `TestLoadCampaignReplaceRejectsInvalidKeepsCurrent`).
+- [x] Validate in the CLI before writing and in `--serve` before listening, so
+      invalid files exit 1 with no output files, including duplicate IDs
+      (`TestRunRejectsInvalidCampaign`, `TestRunRejectsDuplicateIDs`,
+      `TestServeRejectsNonCampaignBeforeListen`,
+      `TestCLIRejectsNonCampaignFile`, NFR-33, A-46).
+- [x] Document the CLI behavior, loader copy, and `POST /campaign` cases in
+      §3.1, §4.5, and §4.6; update the command reference and `AGENTS.md`; verify
+      valid fixtures, goldens, and rendered HTML stay byte-identical.
+
 ## 10. Definition of Done
 
 - [x] All FR/NFR rows have passing automated verification; the remaining manual
@@ -1925,6 +1979,9 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
       sites, with typed props and a `templ.Attributes` escape hatch, so a
       class, `data-*`, `hx-*`, or `aria-*` change touches one component
       (NFR-32, A-45, D-64).
+- [x] The loader, CLI, and `--serve` startup reject files that are not Fantasy
+      Grounds campaign databases, so wrong files and empty campaigns fail with
+      distinct errors before any write or install (FR-42, NFR-33, A-46, D-65).
 - [x] The preview downloads one character's filtered XML without writing files.
 - [x] The preview lists computed skill totals from the shared `skillTotal`
       formula, marks proficiency without relying on color, and omits the section
@@ -2025,6 +2082,7 @@ mentioned in earlier phases (for example `main.go`, `parse.go`, or
 | D-62 | Two-character modern golden fixture | `testdata/db-2-chars.xml` is the committed source from a modern FG database (`release="11\|CoreRPG:8"`, CRLF, ~186 KB) with two top-level characters, Fistson (`id-00001`) and Healman (`id-00002`), both level 4. The supplied single-character blocks are raw FG exports, not extractor output — they keep the campaign wrapper, CRLF, and native whitespace — so they live under `testdata/reference/` behind their own `.gitignore` negation with a README that documents them as reference-only (D-63 later reads them as a parity oracle, never as goldens). The real goldens (`expected_character_fistson_4.xml`, `expected_character_healman_4.xml`) were produced by running the current binary on the renamed fixture and are compared byte for byte; the extractor, filter rules, and encoder are unchanged, and `db.xml` plus `expected_character_id-00001_4.xml` stay byte-identical. `TestTwoCharacterCampaignMatchesGoldens` proves document order, IDs, display names, levels, LF-only goldens, and encoder parity, while `TestCLIExtractTwoCharacters` proves the compiled binary writes exactly `db-2-chars_id-00001_4.xml` and `db-2-chars_id-00002_4.xml`, logs both extractions, and leaves stderr empty (#83) |
 | D-63 | Reference-export parity | The goldens are produced by the extractor, so `TestTwoCharacterReferenceParity` adds an independent oracle: it parses the supplied FG exports from `testdata/reference/` and compares them with the encoded extraction as ordered `(path, attributes, text)` nodes. Both sides are normalized the same way: whitespace-only text/indentation ignored, `public`/`holder*` dropped, the encoder's `skilllist/id-*/total` elements dropped (with the dropped count asserted equal to the parsed skill count, so the rule cannot hide a missing total), CR/CRLF collapsed to LF, and the `<root>` wrapper ignored. The measured result is 0 missing and 0 changed nodes; the extraction-only nodes are an explicit allowlist with a reason each (`/locked[1]` for both characters, and Healman's `powers/id-00005` second damage action plus its stored `atkmod`/`atkprof`/damage modifiers), all of which exist in `db-2-chars.xml` but not in the export. The allowlist is also checked for stale entries, and the oracle is proven non-vacuous by mutation tests (missing node, changed text, changed attribute, reordered pair, unexplained extra). This corrects #86's count of 29 allowlisted nodes: normalization removes the 10 injected skill totals, so 19 source-only nodes remain. No production code, output format, or golden changes (#86) |
 | D-64 | Shared view primitives | Repeated markup in `internal/views` is declared once as exported PascalCase templ components in `buttons.templ`, `panels.templ`, `fields.templ`, `dialogs.templ`, and `characters.templ`, with typed Go props and helpers in `components.go` and a `templ.Attributes` escape hatch for one-off attributes. `Button` covers the primary/secondary/green variants, submit/button/omitted type, `disabled`, an extra `fgce-js-only` class, and htmx/data/aria attributes. `templ.Attributes` sorts keys, so rendered attribute order is deterministic but alphabetic, and `class` never goes in `Attrs`. `Panel`/`ArticlePanel` share `panelContents`, so children reach the body and `PanelTitle` supplies the dialog heading. `Input` always emits `autocomplete="off" spellcheck="false"` and omits empty name/value/placeholder; `StatusItem` wraps `Code` in `<code>` and applies `ValueClass` only when set; `DirectoryList` renders plain links on the browse page and htmx links with a single autofocus row in dialogs. The refactor keeps every class, hook, route, and string and leaves `app.css` and `web/src/js` untouched, so only attribute order and whitespace between flex/grid items may differ. A rendered-page comparison against `main`, normalized for attribute order and inter-element whitespace, proved identical markup, and the 24 buttons, 14 helpers, 7 inputs, 5 panels, 3 dialog shells, directory rows, status rows, character rows, and nav links are all adopted. Generated `*_templ.go` files stay committed and are regenerated with `task generate` (#89) |
+| D-65 | Campaign identity rules | A Fantasy Grounds campaign database is defined structurally: well-formed XML, a document element named `<root>` (namespace ignored via `Name.Local`, case-sensitive, so `<ROOT>` is rejected), a `<charsheet>` or `<charsheets>` section, and at least one parsed character under the existing skip rules. `LoadCampaign` owns the policy and returns `ErrNotCampaign` for a missing or wrong document element, an empty file, or a missing section, and `ErrEmptyCampaign` for a section with no entries; both are wrapped with the concrete reason so `errors.Is` works and logs keep the detail. `Parse` stays the permissive streaming primitive: the token loop moved to an unexported `parseDocument` that also reports a `documentInfo` (root name, section seen, visited count), so other callers and parser tests keep their contract. Visitor errors such as duplicate IDs are returned before structural validation, and malformed XML keeps its decoder error instead of being misclassified. The loader maps the sentinels to dedicated 400 copy, the CLI loads and validates the whole campaign before its first write (also rejecting duplicate IDs) and exits 1, and `--serve` validates before binding. No extraction, encoding, filename, golden, or rendered-HTML change (#90) |
 
 No open questions remain. New questions should be added here with a proposed
 default before implementation changes.

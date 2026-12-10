@@ -43,20 +43,27 @@ func New(version string) *CLI {
 	}
 }
 
-// extractToWorkingDir keeps the CLI behavior: parse the file and write each
-// character to the working directory under its default filename. The default
-// prefix is the campaign file's stem, matching server mode. Each write emits
-// one Info record on the injected logger.
+// extractToWorkingDir loads and validates the whole campaign before writing
+// anything, so a wrong file, an empty campaign, or duplicate IDs fail without
+// partial output. Each character is written to the working directory under its
+// default filename; the prefix is the campaign file's stem, matching server
+// mode. Each write emits one Info record on the injected logger.
 func extractToWorkingDir(filename string, log logging.Logger) error {
-	base := character.CampaignStem(filename)
-	return character.Parse(filename, func(c *character.Character) error {
+	campaign, err := character.LoadCampaign(filename)
+	if err != nil {
+		return err
+	}
+
+	base := character.CampaignStem(campaign.Path)
+	for i := range campaign.Characters {
+		c := &campaign.Characters[i]
 		name := character.Filename(base, c)
 		if err := character.WriteFile(".", name, c); err != nil {
 			return err
 		}
 		log.Info().Str("filename", name).Msg("Character extracted successfully")
-		return nil
-	})
+	}
+	return nil
 }
 
 // Run executes the CLI and returns the process exit code: 0 on success, 2 for

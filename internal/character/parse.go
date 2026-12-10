@@ -80,12 +80,33 @@ func parseInt(raw string) (int, bool) {
 	return value, err == nil
 }
 
+// documentInfo records the structural facts LoadCampaign validates: the
+// document element name, whether a character section was seen, and how many
+// characters were visited. Parse discards it; the campaign loader owns the
+// identity policy.
+type documentInfo struct {
+	root       string
+	hasSection bool
+	characters int
+}
+
 // Parse streams characters from filename and calls visit once per character.
+// It stays permissive: only LoadCampaign decides whether the document is a
+// campaign database.
 func Parse(filename string, visit func(*Character) error) error {
+	_, err := parseDocument(filename, visit)
+	return err
+}
+
+// parseDocument is the shared token loop. It reports the document structure
+// alongside the streaming behavior of Parse.
+func parseDocument(filename string, visit func(*Character) error) (documentInfo, error) {
+	var info documentInfo
+
 	// The campaign path is user input; opening it is the feature.
 	f, err := os.Open(filename) // #nosec G304 -- user-supplied campaign path
 	if err != nil {
-		return fmt.Errorf("opening %s: %w", filename, err)
+		return info, fmt.Errorf("opening %s: %w", filename, err)
 	}
 	defer f.Close()
 
@@ -104,7 +125,7 @@ func Parse(filename string, visit func(*Character) error) error {
 			break
 		}
 		if err != nil {
-			return fmt.Errorf("decoding token: %w", err)
+			return info, fmt.Errorf("decoding token: %w", err)
 		}
 
 		// Ensure we work with a copy to avoid internal buffer reuse issues.
@@ -112,8 +133,13 @@ func Parse(filename string, visit func(*Character) error) error {
 
 		switch token := tok.(type) {
 		case xml.StartElement:
+			if info.root == "" {
+				info.root = token.Name.Local
+			}
+
 			if !inCharsheet && (token.Name.Local == "charsheet" || token.Name.Local == "charsheets") {
 				inCharsheet = true
+				info.hasSection = true
 				continue
 			}
 
@@ -121,7 +147,7 @@ func Parse(filename string, visit func(*Character) error) error {
 				if currentChar == nil {
 					if ignored(token.Name.Local) {
 						if err := skipElement(decoder, token); err != nil {
-							return err
+							return info, err
 						}
 						continue
 					}
@@ -134,7 +160,7 @@ func Parse(filename string, visit func(*Character) error) error {
 				} else {
 					if ignored(token.Name.Local) {
 						if err := skipElement(decoder, token); err != nil {
-							return err
+							return info, err
 						}
 						continue
 					}
@@ -165,8 +191,9 @@ func Parse(filename string, visit func(*Character) error) error {
 					if xmlDepth == 1 && token.Name.Local == currentChar.ID {
 						// End of character.
 						currentChar.computeSkillTotals()
+						info.characters++
 						if err := visit(currentChar); err != nil {
-							return fmt.Errorf("visiting character %s: %w", currentChar.ID, err)
+							return info, fmt.Errorf("visiting character %s: %w", currentChar.ID, err)
 						}
 						currentChar = nil
 						xmlDepth = 0
@@ -242,7 +269,7 @@ func Parse(filename string, visit func(*Character) error) error {
 		}
 	}
 
-	return nil
+	return info, nil
 }
 
 // skipElement consumes the rest of a nested element and its subtree.

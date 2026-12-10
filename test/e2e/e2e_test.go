@@ -281,6 +281,86 @@ func TestCLIExtractTwoCharacters(t *testing.T) {
 	}
 }
 
+// TestCLIRejectsNonCampaignFile covers A-46 on the compiled binary: wrong-root,
+// missing-section, and empty-campaign files exit 1 with the reason on stderr and
+// write no files.
+func TestCLIRejectsNonCampaignFile(t *testing.T) {
+	tests := []struct {
+		name string
+		body string
+		want string
+	}{
+		{
+			name: "html document",
+			body: `<!DOCTYPE html><html><body>not a campaign</body></html>`,
+			want: "not a Fantasy Grounds campaign database",
+		},
+		{
+			name: "missing character section",
+			body: `<root><character><id-1/></character></root>`,
+			want: "no <charsheet> or <charsheets> section",
+		},
+		{
+			name: "empty campaign",
+			body: `<root><charsheet><public><id-1/></public></charsheet></root>`,
+			want: "campaign has no characters",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			input := filepath.Join(t.TempDir(), "input.xml")
+			if err := os.WriteFile(input, []byte(tt.body), 0o600); err != nil {
+				t.Fatalf("writing invalid campaign: %v", err)
+			}
+			workDir := t.TempDir()
+
+			stdout, stderr, code := runBinary(t, workDir, input)
+
+			if code != 1 {
+				t.Fatalf("exit code = %d, want 1; stderr: %s", code, stderr)
+			}
+			if !strings.Contains(stderr, "Execution failed") {
+				t.Errorf("stderr missing the failure log: %s", stderr)
+			}
+			if !strings.Contains(stderr, tt.want) {
+				t.Errorf("stderr missing %q: %s", tt.want, stderr)
+			}
+			if stdout != "" {
+				t.Errorf("stdout = %q, want empty", stdout)
+			}
+			entries, err := os.ReadDir(workDir)
+			if err != nil {
+				t.Fatalf("reading working directory: %v", err)
+			}
+			if len(entries) != 0 {
+				t.Errorf("wrote %d files for an invalid campaign", len(entries))
+			}
+		})
+	}
+
+	t.Run("single-character export", func(t *testing.T) {
+		workDir := t.TempDir()
+
+		_, stderr, code := runBinary(t, workDir,
+			filepath.Join(repoRoot, "testdata", "reference", "db-2-chars-fistson-raw.xml"))
+
+		if code != 1 {
+			t.Fatalf("exit code = %d, want 1; stderr: %s", code, stderr)
+		}
+		if !strings.Contains(stderr, "not a Fantasy Grounds campaign database") {
+			t.Errorf("stderr missing the campaign identity reason: %s", stderr)
+		}
+		entries, err := os.ReadDir(workDir)
+		if err != nil {
+			t.Fatalf("reading working directory: %v", err)
+		}
+		if len(entries) != 0 {
+			t.Errorf("wrote %d files for a character export", len(entries))
+		}
+	})
+}
+
 func entryNames(entries []os.DirEntry) []string {
 	names := make([]string, len(entries))
 	for i, entry := range entries {
@@ -507,6 +587,30 @@ func TestServeBadFileExitsBeforeListen(t *testing.T) {
 	}
 	if !strings.Contains(stderr, "opening") {
 		t.Errorf("stderr missing the parse error: %s", stderr)
+	}
+	if conn, err := net.DialTimeout("tcp", fmt.Sprintf("127.0.0.1:%d", port), time.Second); err == nil {
+		conn.Close()
+		t.Errorf("a listener is still bound on port %d", port)
+	}
+}
+
+// TestServeRejectsNonCampaignBeforeListen covers FR-42: --serve validates the
+// campaign file before binding a listener.
+func TestServeRejectsNonCampaignBeforeListen(t *testing.T) {
+	port := freePort(t)
+	input := filepath.Join(t.TempDir(), "notes.xml")
+	if err := os.WriteFile(input, []byte(`<note><body/></note>`), 0o600); err != nil {
+		t.Fatalf("writing invalid campaign: %v", err)
+	}
+
+	_, stderr, code := runBinary(t, repoRoot,
+		"--serve", "--addr", fmt.Sprintf("127.0.0.1:%d", port), input)
+
+	if code != 1 {
+		t.Fatalf("exit code = %d, want 1; stderr: %s", code, stderr)
+	}
+	if !strings.Contains(stderr, "not a Fantasy Grounds campaign database") {
+		t.Errorf("stderr missing the campaign identity reason: %s", stderr)
 	}
 	if conn, err := net.DialTimeout("tcp", fmt.Sprintf("127.0.0.1:%d", port), time.Second); err == nil {
 		conn.Close()

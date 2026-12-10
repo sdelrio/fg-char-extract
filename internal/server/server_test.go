@@ -375,6 +375,147 @@ func TestLoadCampaignRouteInvalidPathKeepsServerAlive(t *testing.T) {
 	}
 }
 
+// TestLoadCampaignRouteRejectsNonCampaign covers FR-42: a wrong document
+// element or missing character section returns 400 with the specific copy,
+// preserves the submitted path, and never installs a campaign.
+func TestLoadCampaignRouteRejectsNonCampaign(t *testing.T) {
+	tests := []struct {
+		name string
+		body string
+		want []string
+	}{
+		{
+			name: "html document",
+			body: `<!DOCTYPE html><html><body>not a campaign</body></html>`,
+			want: []string{
+				"That file is not a Fantasy Grounds campaign database.",
+				"not an exported character or another XML file.",
+			},
+		},
+		{
+			name: "root without a character section",
+			body: `<root><character><id-1/></character></root>`,
+			want: []string{
+				"That file is not a Fantasy Grounds campaign database.",
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s := server.New(server.Config{})
+			path := writeFixture(t, tt.body)
+
+			rec := postForm(t, s, "/campaign", url.Values{"path": {path}})
+
+			if rec.Code != http.StatusBadRequest {
+				t.Fatalf("status = %d, want 400; body: %s", rec.Code, rec.Body.String())
+			}
+			body := rec.Body.String()
+			for _, want := range append(tt.want, `value="`+path+`"`) {
+				if !strings.Contains(body, want) {
+					t.Errorf("400 body missing %q", want)
+				}
+			}
+			if s.Campaign() != nil {
+				t.Error("campaign was installed for a non-campaign file")
+			}
+		})
+	}
+}
+
+// TestLoadCampaignRouteRejectsEmptyCampaign covers FR-42: a character section
+// with no entries is its own 400 case.
+func TestLoadCampaignRouteRejectsEmptyCampaign(t *testing.T) {
+	tests := []struct {
+		name string
+		body string
+	}{
+		{name: "empty charsheet", body: `<root><charsheet/></root>`},
+		{name: "public only", body: `<root><charsheet><public><id-1/></public></charsheet></root>`},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s := server.New(server.Config{})
+			path := writeFixture(t, tt.body)
+
+			rec := postForm(t, s, "/campaign", url.Values{"path": {path}})
+
+			if rec.Code != http.StatusBadRequest {
+				t.Fatalf("status = %d, want 400; body: %s", rec.Code, rec.Body.String())
+			}
+			body := rec.Body.String()
+			for _, want := range []string{
+				"That campaign database has no characters to extract.",
+				"Create a character in Fantasy Grounds and load the file again.",
+				`value="` + path + `"`,
+			} {
+				if !strings.Contains(body, want) {
+					t.Errorf("400 body missing %q", want)
+				}
+			}
+			if s.Campaign() != nil {
+				t.Error("campaign was installed for an empty campaign")
+			}
+		})
+	}
+}
+
+// TestLoadCampaignReplaceRejectsInvalidKeepsCurrent covers the replace flow:
+// the 400 body stays a switch form carrying the submitted path and replace=1,
+// and the previously loaded campaign is untouched.
+func TestLoadCampaignReplaceRejectsInvalidKeepsCurrent(t *testing.T) {
+	tests := []struct {
+		name string
+		body string
+		want string
+	}{
+		{
+			name: "non-campaign",
+			body: `<note/>`,
+			want: "That file is not a Fantasy Grounds campaign database.",
+		},
+		{
+			name: "empty campaign",
+			body: `<root><charsheet/></root>`,
+			want: "That campaign database has no characters to extract.",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s := loadedServer(t, fixturePath)
+			before := s.Campaign()
+			path := writeFixture(t, tt.body)
+
+			rec := postForm(t, s, "/campaign", url.Values{
+				"path":    {path},
+				"replace": {"1"},
+			})
+
+			if rec.Code != http.StatusBadRequest {
+				t.Fatalf("status = %d, want 400; body: %s", rec.Code, rec.Body.String())
+			}
+			body := rec.Body.String()
+			for _, want := range []string{
+				tt.want,
+				`name="replace"`,
+				`value="1"`,
+				`value="` + path + `"`,
+				">Replace campaign</button>",
+			} {
+				if !strings.Contains(body, want) {
+					t.Errorf("replacement error body missing %q", want)
+				}
+			}
+			if s.Campaign() != before {
+				t.Error("a failed replacement swapped the campaign")
+			}
+		})
+	}
+}
+
 // TestServerDiagnosticsRouteByLevel covers the injected logger: warnings go to
 // stderr while informational campaign loads go to stdout.
 func TestServerDiagnosticsRouteByLevel(t *testing.T) {

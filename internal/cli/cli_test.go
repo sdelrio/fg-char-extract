@@ -125,6 +125,119 @@ func TestRunExtractFailureExitsOne(t *testing.T) {
 	}
 }
 
+// writeRejectedCampaign writes body to a file outside the working directory,
+// so a rejected run can prove the working directory stays empty.
+func writeRejectedCampaign(t *testing.T, body string) string {
+	t.Helper()
+
+	path := filepath.Join(t.TempDir(), "input.xml")
+	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+		t.Fatalf("writing invalid campaign: %v", err)
+	}
+	return path
+}
+
+// absPath resolves a fixture path before the test changes directory.
+func absPath(t *testing.T, path string) string {
+	t.Helper()
+
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		t.Fatalf("filepath.Abs(%q): %v", path, err)
+	}
+	return abs
+}
+
+// TestRunRejectsInvalidCampaign covers FR-42/NFR-33: the CLI validates the
+// whole campaign before writing, exits 1 with the reason on stderr, and leaves
+// the working directory empty.
+func TestRunRejectsInvalidCampaign(t *testing.T) {
+	tests := []struct {
+		name string
+		path string
+		want string
+	}{
+		{
+			name: "wrong document element",
+			path: writeRejectedCampaign(t, `<!DOCTYPE html><html><body>not a campaign</body></html>`),
+			want: "not a Fantasy Grounds campaign database",
+		},
+		{
+			name: "missing character section",
+			path: writeRejectedCampaign(t, `<root><character><id-1/></character></root>`),
+			want: "no <charsheet> or <charsheets> section",
+		},
+		{
+			name: "empty campaign",
+			path: writeRejectedCampaign(t, `<root><charsheet><public><id-1/></public></charsheet></root>`),
+			want: "campaign has no characters",
+		},
+		{
+			name: "single-character export",
+			path: absPath(t, "../../testdata/reference/db-2-chars-fistson-raw.xml"),
+			want: "not a Fantasy Grounds campaign database",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			workDir := t.TempDir()
+			t.Chdir(workDir)
+
+			var stdout, stderr bytes.Buffer
+			code := cli.New("dev").Run([]string{tt.path}, &stdout, &stderr)
+
+			if code != 1 {
+				t.Fatalf("Run() = %d, want 1; stderr: %s", code, stderr.String())
+			}
+			if !strings.Contains(stderr.String(), "Execution failed") {
+				t.Errorf("stderr = %q, want the failure log", stderr.String())
+			}
+			if !strings.Contains(stderr.String(), tt.want) {
+				t.Errorf("stderr = %q, want the reason %q", stderr.String(), tt.want)
+			}
+			if stdout.Len() != 0 {
+				t.Errorf("stdout = %q, want empty", stdout.String())
+			}
+			entries, err := os.ReadDir(workDir)
+			if err != nil {
+				t.Fatalf("reading working directory: %v", err)
+			}
+			if len(entries) != 0 {
+				t.Errorf("wrote %d files for an invalid campaign", len(entries))
+			}
+		})
+	}
+}
+
+// TestRunRejectsDuplicateIDs proves the CLI now validates the campaign the same
+// way the server does, so duplicate IDs fail before the first write.
+func TestRunRejectsDuplicateIDs(t *testing.T) {
+	path := writeRejectedCampaign(t, `<?xml version="1.0"?><root><charsheet>
+		<id-1><name>Alice</name></id-1>
+		<id-1><name>Bob</name></id-1>
+	</charsheet></root>`)
+	workDir := t.TempDir()
+	t.Chdir(workDir)
+
+	var stdout, stderr bytes.Buffer
+	code := cli.New("dev").Run([]string{path}, &stdout, &stderr)
+
+	if code != 1 {
+		t.Fatalf("Run() = %d, want 1; stderr: %s", code, stderr.String())
+	}
+	if !strings.Contains(stderr.String(), "duplicate character ID") {
+		t.Errorf("stderr = %q, want the duplicate ID reason", stderr.String())
+	}
+	entries, err := os.ReadDir(workDir)
+	if err != nil {
+		t.Fatalf("reading working directory: %v", err)
+	}
+	if len(entries) != 0 {
+		t.Errorf("wrote %d files for a duplicate-ID campaign", len(entries))
+	}
+}
+
 func TestRunVersion(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 
