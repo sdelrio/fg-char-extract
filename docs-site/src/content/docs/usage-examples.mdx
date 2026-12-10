@@ -27,8 +27,8 @@ fg-char-extract
 **Output:**
 
 ```text
-2026/03/08 14:30:15 INFO Character extracted successfully filename=db_id-00001_5.xml
-2026/03/08 14:30:15 INFO Character extracted successfully filename=db_id-00002_3.xml
+12:30PM INF Character extracted successfully filename=db_id-00001_5.xml
+12:30PM INF Character extracted successfully filename=db_id-00002_3.xml
 ```
 
 ### Extract from Specific File
@@ -59,7 +59,7 @@ The same binary can serve a local browser UI for selecting and extracting charac
 
 ```bash
 fg-char-extract --serve ~/SmiteWorks/Fantasy\ Grounds/campaigns/MyCampaign/db.xml
-# INFO Server listening url=http://127.0.0.1:8080/
+# 12:30PM INF Server listening url=http://127.0.0.1:8080/
 ```
 
 Open the URL to:
@@ -454,8 +454,9 @@ time fg-char-extract large-campaign.xml
 ```
 
 :::note
-The tool is memory-efficient and uses streaming XML parsing, so it can handle large databases
-without loading everything into memory.
+The extractor streams the XML and validates the whole campaign before writing, so an invalid file
+produces no partial output. A typical campaign (tens to a few hundred characters) is held in memory
+briefly while the files are written.
 :::
 
 ### Parallel Processing
