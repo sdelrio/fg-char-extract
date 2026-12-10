@@ -3,6 +3,7 @@
 ## Project
 Go CLI + local web UI (`github.com/sdelrio/fg-char-extract`, Go 1.27.4) that reads a Fantasy Grounds `db.xml` and writes one `<campaign>_<ID>_<Level>.xml` per entry under `<charsheet>`/`<charsheets>`.
 - Skips tags matching `^(public|holder.*)$`.
+- `character.LoadCampaign` rejects XML that is not a Fantasy Grounds campaign (document element `<root>`, a `<charsheet>`/`<charsheets>` section, at least one parsed character) with `ErrNotCampaign`/`ErrEmptyCampaign`; the loader maps them to dedicated 400 copy, and the CLI and `--serve` validate before writing or listening.
 - Injects `skilllist` `<total>` = ability bonus + `prof` × `profbonus` through the shared `skillTotal` helper, which also feeds the preview's Skills section.
 - Wraps output in `<root version="3.1" release="7|CoreRPG:3"><character>…`.
 - `--serve` starts the local UI: `GET /campaign` (loader/campaign info), `GET /` (characters), `POST /campaign`, `GET /load` (switch campaign), `GET /browse`, `GET /characters/{id}`, `GET /characters/{id}/download`, `GET /save-dialog`, `GET /output-dialog`, `POST /filenames` (bulk rename), `POST /extract`, and `POST /download`. The header nav switches between Campaign and Characters using the docs-home link chrome. Non-loopback binds require a startup token; loopback stays token-free. The ZIP download is named `<campaign-stem>-characters.zip` (for example `db-characters.zip`) from the loaded campaign file's basename. A loaded campaign is replaced only with `replace=1` from `/load`; requests without it keep the `409` contract.
@@ -13,7 +14,7 @@ Go CLI + local web UI (`github.com/sdelrio/fg-char-extract`, Go 1.27.4) that rea
 ```
 cmd/fg-char-extract/main.go # main + var version (release builds inject it with -X main.version)
 internal/cli/               # CLI, Run/parseArgs/usage, exit codes, serve/extract dispatch
-internal/character/         # Character, CharacterSkill/skillTotal, Parse, skipElement, Campaign/LoadCampaign/ByID, Encode, CampaignStem, Filename, NormalizeFilename, WriteFile, WriteToWorkingDir
+internal/character/         # Character, CharacterSkill/skillTotal, Parse/parseDocument/documentInfo, skipElement, Campaign/LoadCampaign/ByID, ErrNotCampaign/ErrEmptyCampaign, Encode, CampaignStem, Filename, NormalizeFilename, WriteFile, WriteToWorkingDir
 internal/extract/           # Target, Select, ResolveDir, BuildTargets/BuildDownloadTargets, collision suffixes, Write, Zip, Paths
 internal/auth/              # GenerateToken, Authorize, SameOriginRequest, SetSecurityHeaders, RenderUnauthorized
 internal/logging/           # New/NewWithOptions, self-contained console Logger, per-stream TTY/NO_COLOR color

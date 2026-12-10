@@ -5,6 +5,7 @@ package server
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -210,8 +211,7 @@ func (s *Server) handleCampaign(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		s.log.Warn().Str("path", raw).Err(err).Msg("Campaign load failed")
 		s.renderLoaderError(w, r, http.StatusBadRequest,
-			loaderData(raw, replacing,
-				"Could not load that campaign. Check that the path points to a readable db.xml file."))
+			loaderData(raw, replacing, loadFailureMessage(err)))
 		return
 	}
 
@@ -240,6 +240,30 @@ func (s *Server) handleLoad(w http.ResponseWriter, r *http.Request) {
 	}
 	s.renderHTML(w, r, http.StatusOK, views.Layout(s.pageData(
 		"Load a Campaign", "Campaign", "campaign", views.Loader(data))))
+}
+
+// Loader error copy. Campaign identity failures get their own guidance;
+// everything else keeps the generic readable-file message.
+const (
+	loadNotCampaignMessage = "That file is not a Fantasy Grounds campaign database. " +
+		"Choose the campaign's db.xml, not an exported character or another XML file."
+	loadEmptyCampaignMessage = "That campaign database has no characters to extract. " +
+		"Create a character in Fantasy Grounds and load the file again."
+	loadGenericMessage = "Could not load that campaign. " +
+		"Check that the path points to a readable db.xml file."
+)
+
+// loadFailureMessage maps a campaign load failure to the loader copy, so a
+// wrong file, an empty campaign, and a corrupt file stay distinguishable.
+func loadFailureMessage(err error) string {
+	switch {
+	case errors.Is(err, character.ErrNotCampaign):
+		return loadNotCampaignMessage
+	case errors.Is(err, character.ErrEmptyCampaign):
+		return loadEmptyCampaignMessage
+	default:
+		return loadGenericMessage
+	}
 }
 
 // loaderWarning explains what replacing discards.
