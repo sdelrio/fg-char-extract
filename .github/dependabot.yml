@@ -5,7 +5,7 @@ updates:
     schedule:
       interval: "weekly"
     commit-message:
-      prefix: "deps(github-actions):"
+      prefix: "chore(github-actions):"
 
   - package-ecosystem: "gomod"
     directory: "/"
@@ -19,4 +19,4 @@ updates:
     schedule:
       interval: "weekly"
     commit-message:
-      prefix: "deps(npm):"
+      prefix: "chore(npm):"

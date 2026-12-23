@@ -3,7 +3,8 @@
     ".": {
       "initial-version": "0.1.0",
       "release-type": "go",
-      "package-name": "fg-char-extract"
+      "package-name": "fg-char-extract",
+      "exclude-paths": [".github", "docs-site"]
     }
   },
   "changelog-sections": [
